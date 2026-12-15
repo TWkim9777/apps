@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1218">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  
+  <title>풀업 + 인클라인 프레스 트래커</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --card: #181d27;
+      --card-2: #222938;
+      --text: #f5f7fb;
+      --muted: #a4b0c4;
+      --accent: #4f8cff;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #f87171;
+      --border: #313b4f;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      padding: 12px 12px 90px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    button { font-family: inherit; cursor: pointer; }
+    .wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    h1 { margin: 0 0 4px; font-size: 19px; letter-spacing: -0.3px; }
+    h2 { margin: 0; font-size: 16px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0; }
+    .label-sm { color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+
+    /* 상단 */
+    .head-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; }
+    .mode-switch {
+      display: inline-flex; background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 3px; gap: 3px;
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 700;
+    }
+    .mode-btn.active { background: var(--accent); color: #fff; }
+    .link-btn {
+      min-height: 38px; padding: 8px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card-2);
+      color: #b7d0ff; font-size: 13.5px; font-weight: 700;
+    }
+    .day-tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+    .day-btn {
+      position: relative; min-height: 44px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--card-2);
+      color: var(--text); font-size: 15px; font-weight: 800;
+    }
+    .day-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .day-btn.today::after {
+      content: ''; position: absolute; left: 50%; bottom: 5px; width: 5px; height: 5px;
+      margin-left: -2.5px; border-radius: 50%; background: var(--accent-2);
+    }
+    .day-btn.active.today::after { background: #fff; }
+    .routine-box {
+      margin-top: 12px; background: var(--card-2); border-radius: 13px;
+      padding: 14px; display: grid; gap: 8px; font-size: 15px;
+    }
+    .routine-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      background: rgba(79, 140, 255, 0.2); color: #b7d0ff;
+      padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    }
+
+    /* 세트 */
+    .set-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+    .set-count { font-size: 44px; font-weight: 900; color: var(--accent-2); line-height: 1; }
+    .set-count small { font-size: 17px; color: var(--muted); font-weight: 700; }
+    .pill {
+      padding: 6px 11px; border-radius: 999px; font-size: 13px; font-weight: 800;
+      background: var(--card-2); border: 1px solid var(--border); white-space: nowrap;
+    }
+    .progress { height: 8px; background: var(--card-2); border-radius: 999px; margin-top: 12px; overflow: hidden; }
+    .progress-bar { height: 100%; width: 0; background: var(--accent-2); border-radius: 999px; transition: width .25s ease; }
+    .btn-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .btn-secondary {
+      min-height: 46px; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); padding: 8px 10px; border-radius: 11px;
+      font-size: 15px; font-weight: 700;
+    }
+    .btn-secondary.armed { border-color: var(--danger); color: var(--danger); }
+
+    .rep-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .stepper { display: grid; grid-template-columns: 44px 1fr 44px; gap: 6px; }
+    .stepper button {
+      min-height: 50px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-size: 22px; font-weight: 700;
+    }
+    .stepper input { text-align: center; font-size: 22px; font-weight: 800; padding: 6px 4px; min-height: 50px; }
+
+    .action-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+    .action-btn {
+      min-height: 66px; border: none; border-radius: 14px;
+      font-size: 18px; font-weight: 800; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 2px;
+      transition: transform .05s ease;
+    }
+    .action-btn small { font-size: 13px; font-weight: 700; opacity: .75; }
+    .action-btn:active { transform: scale(0.98); }
+    .btn-pullup { background: var(--warn); color: #111; }
+    .btn-press { background: var(--accent-2); color: #09140c; }
+
+    .timer-box {
+      margin-top: 14px; background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; text-align: center;
+    }
+    .timer-label { font-size: 14px; color: var(--muted); }
+    .timer-num {
+      font-size: 60px; font-weight: 900; font-variant-numeric: tabular-nums;
+      letter-spacing: 1px; line-height: 1.1; margin: 2px 0 4px;
+    }
+    .timer-box.running .timer-num { color: #b7d0ff; }
+    .timer-box.done { animation: flash 0.5s ease 4; border-color: var(--accent-2); }
+    .timer-box.done .timer-num, .timer-box.done .timer-label { color: var(--accent-2); }
+    @keyframes flash { 50% { background: rgba(34, 197, 94, 0.25); } }
+
+    /* 기록 폼 */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .f-date, .f-press, .f-pullup, .f-note { grid-column: 1 / -1; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    input, select {
+      width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+      font-size: 16px; font-family: inherit;
+    }
+    input::placeholder { color: #6b7790; }
+    .save-actions { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+    .save-btn {
+      min-height: 52px; border: none; border-radius: 12px; background: var(--accent);
+      color: #fff; font-size: 16px; font-weight: 800;
+    }
+    .save-btn.saved-locked { background: #2b3a55; color: #cbd5e1; cursor: default; }
+    .open-sheet-btn {
+      min-height: 46px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--card-2); color: #b7d0ff; font-size: 14.5px; font-weight: 800;
+    }
+    .status { margin-top: 10px; font-size: 14px; min-height: 20px; color: #86efac; }
+
+    /* 주간 루틴 */
+    .week-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .week-header .btn-secondary { min-height: 38px; font-size: 14px; }
+    .week-list { display: grid; gap: 8px; margin-top: 12px; }
+    .week-list.collapsed { display: none; }
+    .week-row {
+      display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center;
+      background: var(--card-2); border-radius: 11px; padding: 10px 12px;
+    }
+    .week-row.is-today { outline: 1px solid var(--accent); }
+    .week-row .wd { font-size: 16px; text-align: center; }
+    .week-row .wt { font-weight: 700; }
+    .week-row .ws { color: var(--muted); font-size: 13.5px; }
+
+    /* 자동 추천·지난 기록·정체 알림 */
+    .rec { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35); border-radius: 11px; padding: 10px 12px; font-size: 14px; display: grid; gap: 4px; }
+    .rec .rec-main { font-size: 15px; }
+    .rec .rec-why { color: #c7f0d4; font-size: 13px; }
+    .last-line { color: var(--muted); font-size: 13.5px; }
+    .stall { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a; border-radius: 11px; padding: 10px 12px; font-size: 13.5px; }
+    .hint { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+    .acc-list { display: grid; gap: 8px; margin-top: 12px; }
+    .acc-row { background: var(--card-2); border-radius: 11px; padding: 10px 12px; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .acc-row .an { font-weight: 700; }
+    .acc-row .aw { color: var(--muted); font-size: 13px; }
+    .acc-row .as { font-weight: 800; color: #b7d0ff; white-space: nowrap; }
+
+    /* 화면 아래 떠 있는 타이머 (위 타이머가 안 보일 때만) */
+    .float-timer {
+      position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50;
+      display: none; align-items: center; gap: 12px;
+      background: #1e2a44; border: 1px solid var(--accent); border-radius: 14px;
+      padding: 10px 12px 10px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.45);
+    }
+    .float-timer.show { display: flex; }
+    .float-timer .fl-label { flex: 1; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .float-timer .fl-num { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .float-timer button {
+      min-height: 40px; padding: 6px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-weight: 700;
+    }
+
+    /* PC 화면 */
+    body.is-desktop { padding: 24px 24px 90px; }
+    .is-desktop .wrap { max-width: 920px; gap: 16px; }
+    .is-desktop .card { padding: 20px; }
+    .is-desktop h1 { font-size: 22px; }
+    .is-desktop .action-grid { grid-template-columns: 1fr 1fr; }
+    .is-desktop .form-grid { grid-template-columns: repeat(6, 1fr); }
+    .is-desktop .f-date, .is-desktop .f-kg, .is-desktop .f-target { grid-column: span 2; }
+    .is-desktop .f-press, .is-desktop .f-pullup { grid-column: span 3; }
+    .is-desktop .f-note { grid-column: 1 / -1; }
+    .is-desktop .save-actions { grid-template-columns: 2fr 1fr; }
+    .is-desktop .week-list.collapsed { display: grid; }
+    .is-desktop #toggleWeekBtn { display: none; }
+    .is-desktop .week-list { grid-template-columns: 1fr 1fr; }
+    .is-desktop .float-timer { left: auto; right: 24px; width: 340px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>풀업 + 인클라인 프레스</h1>
+      <p class="sub">풀업 끝 → 30초 휴식 · 프레스 끝 → 세트 +1, 75초 휴식</p>
+
+      <div class="head-tools">
+        <div class="mode-switch">
+          <button type="button" class="mode-btn" id="modeAuto" onclick="setViewMode('auto')">자동</button>
+          <button type="button" class="mode-btn" id="modeMobile" onclick="setViewMode('mobile')">모바일</button>
+          <button type="button" class="mode-btn" id="modeDesktop" onclick="setViewMode('desktop')">PC</button>
+        </div>
+        <button type="button" class="link-btn" onclick="openLogSheet()">시트 열기 ↗</button>
+      </div>
+
+      <div class="day-tabs" id="dayTabs"></div>
+      <div class="routine-box" id="routineDetail"></div>
+    </div>
+
+    <div class="card">
+      <div class="set-head">
+        <div>
+          <div class="label-sm">완료 세트</div>
+          <div class="set-count"><span id="setNum">0</span><small> / <span id="targetSetNum">6</span>세트</small></div>
+        </div>
+        <span class="pill" id="extraSetBadge"></span>
+      </div>
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="btn-row3">
+        <button type="button" class="btn-secondary" onclick="changeSet(-1)">−1</button>
+        <button type="button" class="btn-secondary" onclick="changeSet(1)">+1</button>
+        <button type="button" class="btn-secondary" id="resetBtn" onclick="resetSets()">초기화</button>
+      </div>
+      <div class="hint">+1은 아래 두 횟수를 같이 기록하고, −1은 마지막 기록을 같이 지워요.</div>
+
+      <div class="rep-quick">
+        <div>
+          <div class="label-sm">방금 풀업 횟수</div>
+          <div class="stepper">
+            <button type="button" onclick="stepRep('lastPullupRep', -1)">−</button>
+            <input type="number" inputmode="numeric" id="lastPullupRep" min="0" value="6" oninput="persist()" />
+            <button type="button" onclick="stepRep('lastPullupRep', 1)">+</button>
+          </div>
+        </div>
+        <div>
+          <div class="label-sm">방금 프레스 횟수</div>
+          <div class="stepper">
+            <button type="button" onclick="stepRep('lastPressRep', -1)">−</button>
+            <input type="number" inputmode="numeric" id="lastPressRep" min="0" value="11" oninput="persist()" />
+            <button type="button" onclick="stepRep('lastPressRep', 1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <button type="button" class="action-btn btn-pullup" onclick="onPullupDone()">
+          풀업 끝<small>30초 휴식</small>
+        </button>
+        <button type="button" class="action-btn btn-press" onclick="onPressDone()">
+          프레스 끝<small>+1세트 · 75초 휴식</small>
+        </button>
+      </div>
+
+      <div class="timer-box" id="timerBox">
+        <div class="timer-label" id="timerMode">대기 중</div>
+        <div class="timer-num" id="timerDisplay">00:00</div>
+        <div class="btn-row3" style="margin-top:6px;">
+          <button type="button" class="btn-secondary" onclick="startTimer(30, '풀업 후 휴식 (30초)')">30초</button>
+          <button type="button" class="btn-secondary" onclick="startTimer(75, '세트 간 휴식 (75초)')">75초</button>
+          <button type="button" class="btn-secondary" onclick="stopTimer()">정지</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>오늘 운동 기록 저장</h2>
+      <div class="form-grid">
+        <div class="f-date">
+          <label for="workoutDate">운동 날짜</label>
+          <input type="date" id="workoutDate" oninput="onFormChanged()" />
+        </div>
+        <div class="f-kg">
+          <label for="dumbbellKg">덤벨 무게</label>
+          <select id="dumbbellKg" onchange="kgTouched = true; onFormChanged()">
+            <option value="16">16kg</option>
+            <option value="18">18kg</option>
+            <option value="20.5" selected>20.5kg</option>
+            <option value="22.5">22.5kg</option>
+            <option value="24">24kg</option>
+          </select>
+        </div>
+        <div class="f-target">
+          <label for="targetSetsInput">목표 세트</label>
+          <input type="number" inputmode="numeric" id="targetSetsInput" min="1" value="6" oninput="updateSetDisplay(); onFormChanged();" />
+        </div>
+        <div class="f-press">
+          <label for="actualPressReps">프레스 횟수 (쉼표로 구분)</label>
+          <input type="text" id="actualPressReps" placeholder="예: 12, 11, 10, 10, 9" oninput="onFormChanged()" />
+        </div>
+        <div class="f-pullup">
+          <label for="actualPullupReps">풀업 횟수 (쉼표로 구분)</label>
+          <input type="text" id="actualPullupReps" placeholder="예: 6, 6, 5, 5, 5" oninput="onFormChanged()" />
+        </div>
+        <div class="f-note">
+          <label for="note">메모 (컨디션 / 음주 여부 / 적응 주차 등)</label>
+          <input type="text" id="note" placeholder="예: 75초 휴식 템포 좋음" oninput="onFormChanged()" />
+        </div>
+      </div>
+
+      <div class="save-actions">
+        <button type="button" class="save-btn" id="saveBtn" onclick="saveLog()">시트에 기록 저장</button>
+        <button type="button" class="open-sheet-btn" onclick="openLogSheet()">기록 시트 보기 ↗</button>
+      </div>
+      <div class="status" id="statusMsg"></div>
+    </div>
+
+    <div class="card">
+      <div class="week-header">
+        <h2>주간 루틴</h2>
+        <button type="button" class="btn-secondary" id="toggleWeekBtn" onclick="toggleWeekTable()">펼치기</button>
+      </div>
+      <div class="week-list collapsed" id="weekList"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="accTitle">추가하면 좋은 운동</h2>
+      <p class="sub">풀업·프레스에 빠진 가로 당기기, 하체, 어깨 뒤쪽, 코어를 채워요. 메인 운동 끝나고 여유 있을 때만.</p>
+      <div class="acc-list" id="accList"></div>
+    </div>
+  </div>
+
+  <div class="float-timer" id="floatTimer">
+    <span class="fl-label" id="floatLabel"></span>
+    <span class="fl-num" id="floatNum">00:00</span>
+    <button type="button" onclick="stopTimer()">정지</button>
+  </div>
+
+  <!-- 홈 화면 앱 연결: google.script.run 을 Apps Script 주소로 보내는 창구 -->
+<style>
+  #pwaSetup { position: fixed; inset: 0; z-index: 9999; background: rgba(8,10,14,.92); display: none;
+    align-items: center; justify-content: center; padding: 20px; }
+  #pwaSetup .box { width: 100%; max-width: 420px; background: #181d27; border: 1px solid #313b4f; border-radius: 16px; padding: 18px;
+    color: #f5f7fb; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; }
+  #pwaSetup h3 { margin: 0 0 6px; font-size: 18px; }
+  #pwaSetup p { margin: 0 0 12px; color: #a4b0c4; font-size: 13.5px; line-height: 1.5; }
+  #pwaSetup label { display: block; font-size: 13px; color: #a4b0c4; margin: 10px 0 4px; }
+  #pwaSetup input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #313b4f; background: #0f1218;
+    color: #f5f7fb; font-size: 14px; box-sizing: border-box; }
+  #pwaSetup .btns { display: flex; gap: 8px; margin-top: 14px; }
+  #pwaSetup button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #313b4f; background: #222938; color: #f5f7fb;
+    font-size: 15px; font-family: inherit; }
+  #pwaSetup button.go { background: #4f8cff; border-color: #4f8cff; font-weight: 600; }
+  #pwaSetup .msg { min-height: 20px; margin-top: 10px; font-size: 13.5px; color: #fca5a5; }
+  .pwa-foot { text-align: center; padding: 28px 0 6px; }
+  .pwa-foot button { background: none; border: 0; color: #7d8aa3; font-size: 13px; text-decoration: underline; font-family: inherit; }
+</style>
+<div id="pwaSetup"><div class="box">
+  <h3>앱 연결</h3>
+  <p>Apps Script 새 배포 주소(…/exec)와 makeApiToken 으로 만든 비밀 키를 한 번만 넣어 주세요. 이 폰에만 저장돼요.</p>
+  <label>Apps Script 주소</label><input id="pwaUrl" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+  <label>비밀 키</label><input id="pwaKey" type="password" autocomplete="off">
+  <div class="msg" id="pwaMsg"></div>
+  <div class="btns"><button type="button" id="pwaCancel">닫기</button><button type="button" class="go" id="pwaSave">연결</button></div>
+</div></div>
+<div class="pwa-foot"><button type="button" id="pwaOpen">앱 연결 설정</button></div>
+<script>
+(function () {
+  const APP = 'workout';
+  const KU = APP + '.apiUrl', KK = APP + '.apiKey';
+  const URL_RE = /^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[\w-]+\/exec$/;
+  const get = () => ({ url: localStorage.getItem(KU) || '', key: localStorage.getItem(KK) || '' });
+  let openReady; const ready = new Promise(r => openReady = r);
+  const el = id => document.getElementById(id);
+
+  async function post(url, key, fn, args) {
+    let res;
+    try {
+      // Content-Type 을 따로 안 정하면 text/plain 으로 가서 사전 확인(CORS preflight) 없이 바로 보내짐
+      res = await fetch(url, { method: 'POST', body: JSON.stringify({ token: key, fn: fn, args: args || [] }), redirect: 'follow' });
+    } catch (e) { throw new Error('연결이 안 돼요. 인터넷이나 주소를 확인해 주세요.'); }
+    const txt = await res.text();
+    let j; try { j = JSON.parse(txt); } catch (e) {
+      throw new Error('답이 이상해요. 새 배포의 액세스 권한이 "모든 사용자"인지 확인해 주세요.');
+    }
+    if (j.auth) { const er = new Error(j.error || '비밀 키가 맞지 않아요.'); er.auth = true; throw er; }
+    if (!j.ok) throw new Error(j.error || '서버 오류');
+    return j.result;
+  }
+
+  async function api(fn, args) {
+    await ready;
+    const c = get();
+    try { return await post(c.url, c.key, fn, args); }
+    catch (e) { if (e.auth) show('비밀 키가 맞지 않아요. 다시 넣어 주세요.'); throw e; }
+  }
+
+  function runner(ok, fail, uo) {
+    return new Proxy({}, { get: (_, name) => {
+      if (name === 'withSuccessHandler') return f => runner(f, fail, uo);
+      if (name === 'withFailureHandler') return f => runner(ok, f, uo);
+      if (name === 'withUserObject') return o => runner(ok, fail, o);
+      return (...args) => { api(String(name), args).then(r => ok && ok(r, uo), e => fail && fail(e, uo)); };
+    } });
+  }
+  window.google = window.google || {};
+  window.google.script = { run: runner() };
+
+  function show(msg) {
+    const c = get();
+    el('pwaUrl').value = c.url; el('pwaKey').value = c.key;
+    el('pwaMsg').textContent = msg || '';
+    el('pwaCancel').style.display = c.url && c.key ? '' : 'none';
+    el('pwaSetup').style.display = 'flex';
+  }
+  el('pwaOpen').onclick = () => show('');
+  el('pwaCancel').onclick = () => { el('pwaSetup').style.display = 'none'; };
+  el('pwaSave').onclick = async () => {
+    const url = el('pwaUrl').value.trim(), key = el('pwaKey').value.trim();
+    if (!URL_RE.test(url)) { el('pwaMsg').textContent = '주소는 https://script.google.com/macros/s/…/exec 모양이어야 해요.'; return; }
+    if (!key) { el('pwaMsg').textContent = '비밀 키를 넣어 주세요.'; return; }
+    el('pwaMsg').style.color = '#a4b0c4'; el('pwaMsg').textContent = '확인 중…';
+    try {
+      await post(url, key, 'ping', []);
+      localStorage.setItem(KU, url); localStorage.setItem(KK, key);
+      location.reload();
+    } catch (e) { el('pwaMsg').style.color = '#fca5a5'; el('pwaMsg').textContent = e.message; }
+  };
+  const c0 = get();
+  if (c0.url && c0.key) openReady(); else show('');
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+
+<script>
+    const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+    const ROUTINES = {
+      '월': { theme: '근비대 메인 A', kg: '20.5', press: '10~12회 (이완 2~3초)', pullup: '5~6회 (오버그립 깔끔컷)', targetSets: 6, setsLabel: '6세트', tip: '1~2주 차는 16~18kg으로 적응', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
+      '화': { theme: '이완·컨트롤', kg: '18', press: '10~12회 (하단 1초 정지)', pullup: '5~6회 (반동 최소화)', targetSets: 5, setsLabel: '5세트', tip: '관절·템포 유지 위주', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
+      '수': { theme: '고중량 자극', kg: '22.5', press: '6~10회 (컨디션 따라 24kg)', pullup: '5~6회', targetSets: 5, setsLabel: '5세트', tip: '무게 올릴 때 가동범위 과신장 주의', pressMin: 6, pressMax: 10, pullMax: 6, progress: true },
+      '목': { theme: '과음 피로 리셋', kg: '16', press: '12회 (가벼운 자극)', pullup: '4~5회', targetSets: 4, setsLabel: '4세트', tip: '전날 음주 피로가 크면 가볍게 전환', pressMin: 12, pressMax: 12, pullMax: 5, progress: false },
+      '금': { theme: '근비대 메인 B', kg: '20.5', press: '10~12회', pullup: '5~6회', targetSets: 6, setsLabel: '6세트', tip: '주간 메인 볼륨 마무리', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
+      '토': { theme: '이완·컨트롤', kg: '18', press: '10~12회', pullup: '5~6회', targetSets: 5, setsLabel: '5세트', tip: '어깨·팔꿈치 상태 체크', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
+      '일': { theme: '초경량 리셋', kg: '16', press: '12회', pullup: '4~5회', targetSets: 4, setsLabel: '4세트', tip: '다음 주 시작 전 가볍게 순환', pressMin: 12, pressMax: 12, pullMax: 5, progress: false }
+    };
+    // 덤벨 무게 단계 (아래 선택 목록과 같아야 함)
+    const KG_STEPS = ['16', '18', '20.5', '22.5', '24'];
+
+    // 맨 아래 '추가하면 좋은 운동': 풀업·프레스에 빠진 가로 당기기·하체·어깨 뒤쪽·코어를 요일별로 채움
+    const ACCESSORIES = {
+      '월': [['덤벨 원암 로우', '3×10~12', '가로로 당기는 등 운동'], ['고블릿 스쿼트', '3×12', '하체']],
+      '화': [['덤벨 루마니안 데드리프트', '3×10', '햄스트링·엉덩이'], ['행잉 니레이즈', '3×10', '코어, 풀업 바 그대로']],
+      '수': [['덤벨 리어델트 레이즈', '3×15', '어깨 뒤쪽, 프레스와 균형'], ['불가리안 스플릿 스쿼트', '3×8~10', '하체, 한쪽씩']],
+      '목': [['플랭크', '3×40초', '가볍게 코어'], ['데드행', '2×30초', '어깨 풀기·악력']],
+      '금': [['덤벨 원암 로우', '3×10~12', '가로로 당기는 등 운동'], ['덤벨 컬 + 오버헤드 익스텐션', '각 2×12', '팔']],
+      '토': [['고블릿 스쿼트', '3×12', '하체'], ['사이드 레터럴 레이즈', '3×15', '어깨 옆쪽']],
+      '일': [['가벼운 산책·스트레칭', '20분', '회복'], ['흉추 회전 스트레칭', '좌우 10회', '프레스 자세 유지']]
+    };
+
+    const STORE_KEY = 'pullupPressTracker.v2';
+
+    let selectedDay = '월';
+    let todayDay = '월';
+    let completedSets = 0;
+    let remainingSec = 0;
+    let timerId = null;
+    let endAt = 0;
+    let timerLabel = '';
+    let cachedSheetUrl = '';
+    let isSaving = false;
+    let lastSavedSignature = '';
+    let viewMode = 'auto';
+    let audioCtx = null;
+    let timerBoxVisible = true;
+    let resetArmed = false;
+    let resetTimeoutId = null;
+    let restoring = false;
+    let kgTouched = false;   // 직접 무게를 바꿨으면 추천 무게로 덮어쓰지 않음
+    let history = [];        // 시트 기록 (날짜당 마지막 저장 1건, 오래된 순)
+    let historyLoaded = false;
+
+    const $ = id => document.getElementById(id);
+
+    // 기기 시간 기준 오늘 날짜 (toISOString은 UTC라 오전 9시 전엔 어제 날짜가 됨)
+    function todayStr() {
+      const d = new Date();
+      const z = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+    }
+
+    function dayOf(date) {
+      const js = date.getDay();
+      return js === 0 ? '일' : DAYS[js - 1];
+    }
+
+    /* ---------- 저장해 둔 진행 상태 ---------- */
+    function loadState() {
+      try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { return null; }
+    }
+
+    function persist() {
+      if (restoring) return;
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify({
+          savedOn: todayStr(),
+          viewMode,
+          selectedDay,
+          completedSets,
+          workoutDate: $('workoutDate').value,
+          kg: $('dumbbellKg').value,
+          target: $('targetSetsInput').value,
+          press: $('actualPressReps').value,
+          pullup: $('actualPullupReps').value,
+          note: $('note').value,
+          lastPullupRep: $('lastPullupRep').value,
+          lastPressRep: $('lastPressRep').value,
+          lastSavedSignature,
+          kgTouched,
+          endAt: timerId ? endAt : 0,
+          timerLabel
+        }));
+      } catch (e) {}
+    }
+
+    function init() {
+      const st = loadState();
+      restoring = true;
+
+      todayDay = dayOf(new Date());
+      selectedDay = todayDay;
+      viewMode = (st && st.viewMode) || 'auto';
+      applyViewMode();
+
+      const sameDay = st && st.savedOn === todayStr();
+      if (sameDay && st.selectedDay && ROUTINES[st.selectedDay]) selectedDay = st.selectedDay;
+
+      $('workoutDate').value = todayStr();
+      selectDay(selectedDay);
+      renderWeekTable();
+
+      if (st) {
+        if (st.lastPullupRep) $('lastPullupRep').value = st.lastPullupRep;
+        if (st.lastPressRep) $('lastPressRep').value = st.lastPressRep;
+      }
+      if (sameDay) {
+        completedSets = Number(st.completedSets) || 0;
+        if (st.workoutDate) $('workoutDate').value = st.workoutDate;
+        if (st.kg) $('dumbbellKg').value = st.kg;
+        if (st.target) $('targetSetsInput').value = st.target;
+        $('actualPressReps').value = st.press || '';
+        $('actualPullupReps').value = st.pullup || '';
+        $('note').value = st.note || '';
+        lastSavedSignature = st.lastSavedSignature || '';
+        kgTouched = !!st.kgTouched;
+      }
+
+      restoring = false;
+      updateSetDisplay();
+      syncSaveButtonState();
+
+      if (sameDay && st.endAt && st.endAt > Date.now()) {
+        resumeTimer(st.endAt, st.timerLabel || '휴식 중');
+      }
+
+      setupFloatTimer();
+      document.addEventListener('pointerdown', unlockAudio, { passive: true });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && timerId) tick(); });
+      window.addEventListener('resize', applyViewMode);
+
+      google.script.run
+        .withSuccessHandler(url => { cachedSheetUrl = url; })
+        .getSpreadsheetUrl();
+      loadHistory();
+    }
+
+    /* ---------- 화면 모드 ---------- */
+    function applyViewMode() {
+      const desktop = viewMode === 'desktop' ||
+        (viewMode === 'auto' && window.matchMedia('(min-width: 720px)').matches);
+      document.body.classList.toggle('is-desktop', desktop);
+      $('modeAuto').classList.toggle('active', viewMode === 'auto');
+      $('modeMobile').classList.toggle('active', viewMode === 'mobile');
+      $('modeDesktop').classList.toggle('active', viewMode === 'desktop');
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      applyViewMode();
+      persist();
+    }
+
+    /* ---------- 요일·루틴 ---------- */
+    function renderDayTabs() {
+      $('dayTabs').innerHTML = DAYS.map(d => {
+        const cls = ['day-btn', d === selectedDay ? 'active' : '', d === todayDay ? 'today' : ''].join(' ');
+        return `<button type="button" class="${cls}" onclick="selectDay('${d}')">${d}</button>`;
+      }).join('');
+    }
+
+    function selectDay(day) {
+      if (!restoring && day !== selectedDay) kgTouched = false;
+      selectedDay = day;
+      renderDayTabs();
+      renderRoutine();
+      $('targetSetsInput').value = ROUTINES[day].targetSets;
+      renderAccessories();
+      updateSetDisplay();
+      syncSaveButtonState();
+    }
+
+    function renderRoutine() {
+      const day = selectedDay;
+      const r = ROUTINES[day];
+      const plan = calcPlan(day);
+      const pullText = plan.pull > r.pullMax ? `${plan.pull}회 목표` : r.pullup;
+      $('routineDetail').innerHTML = `
+        <div class="routine-top">
+          <strong>${day}요일 루틴</strong>
+          <span class="badge">${r.theme} · ${r.setsLabel}</span>
+        </div>
+        <div>• 풀업(오버그립): <b>${pullText}</b></div>
+        <div>• 인클라인 덤벨프레스: <b>${plan.kg}kg</b> × ${r.press}</div>
+        <div class="sub">💡 ${r.tip}</div>
+        ${recHtml(r, plan)}
+        ${plan.stall ? `<div class="stall">${plan.stall}</div>` : ''}
+        ${plan.last ? `<div class="last-line">${lastLine(day, plan.last)}</div>` : ''}
+      `;
+      if (!kgTouched && hasKgOption(plan.kg)) $('dumbbellKg').value = String(plan.kg);
+    }
+
+    /* ---------- 기록 기반 자동 추천 ---------- */
+    function loadHistory() {
+      google.script.run
+        .withSuccessHandler(rows => {
+          const byDate = {};
+          (rows || []).forEach(x => {
+            const prev = byDate[x.date];
+            if (!prev || String(x.ts) >= String(prev.ts)) byDate[x.date] = x;
+          });
+          history = Object.values(byDate).sort((a, b) => (a.date < b.date ? -1 : 1));
+          historyLoaded = true;
+          restoring = true;
+          renderRoutine();
+          renderWeekTable();
+          restoring = false;
+          syncSaveButtonState();
+        })
+        .withFailureHandler(() => {})
+        .getRecentLogs();
+    }
+
+    function hasKgOption(kg) {
+      return [...$('dumbbellKg').options].some(o => Number(o.value) === Number(kg));
+    }
+
+    function nextKg(kg) {
+      const i = KG_STEPS.findIndex(k => Number(k) === Number(kg));
+      return i >= 0 && i < KG_STEPS.length - 1 ? Number(KG_STEPS[i + 1]) : null;
+    }
+
+    function prevKg(kg) {
+      const i = KG_STEPS.findIndex(k => Number(k) === Number(kg));
+      return i > 0 ? Number(KG_STEPS[i - 1]) : null;
+    }
+
+    const sum = arr => arr.reduce((a, b) => a + b, 0);
+
+    // 같은 요일 기록만 오래된 순으로 훑어서 오늘 무게·풀업 목표를 정함
+    // 규칙: 같은 무게로 2번 연속 모든 세트가 목표 상단 → 무게 한 단계 올림, 풀업도 2번 연속 목표 달성 → +1회
+    function calcPlan(day) {
+      const r = ROUTINES[day];
+      const today = $('workoutDate').value || todayStr();
+      const ss = history.filter(x => x.day === day && x.date < today && x.kg > 0);
+      const plan = { kg: Number(r.kg), kgStreak: 0, justUp: false, atMax: false, pull: r.pullMax, pullStreak: 0, pullUp: false, last: ss[ss.length - 1] || null, count: ss.length, stall: '' };
+      if (!r.progress) return plan;
+
+      ss.forEach(x => {
+        const hit = x.target > 0 && x.press.length >= x.target && x.press.every(n => n >= r.pressMax);
+        plan.atMax = false;
+        if (x.kg !== plan.kg) {
+          plan.kg = x.kg;
+          plan.kgStreak = hit ? 1 : 0;
+          plan.justUp = false;
+        } else if (hit) {
+          plan.kgStreak += 1;
+          plan.justUp = false;
+          if (plan.kgStreak >= 2) {
+            const nk = nextKg(plan.kg);
+            if (nk) { plan.kg = nk; plan.justUp = true; } else { plan.atMax = true; }
+            plan.kgStreak = 0;
+          }
+        } else {
+          plan.kgStreak = 0;
+          plan.justUp = false;
+        }
+
+        const pHit = x.target > 0 && x.pullup.length >= x.target && x.pullup.every(n => n >= plan.pull);
+        if (pHit) {
+          plan.pullStreak += 1;
+          plan.pullUp = false;
+          if (plan.pullStreak >= 2) { plan.pull += 1; plan.pullStreak = 0; plan.pullUp = true; }
+        } else {
+          plan.pullStreak = 0;
+          plan.pullUp = false;
+        }
+      });
+
+      // 정체 알림: 같은 요일 최근 3번이 같은 무게이고 2주 넘게 프레스·풀업 합계가 안 늘었을 때
+      const last3 = ss.slice(-3);
+      if (!plan.justUp && last3.length === 3 && last3.every(x => x.kg === last3[0].kg)) {
+        const days = (new Date(last3[2].date) - new Date(last3[0].date)) / 86400000;
+        const flatPress = sum(last3[2].press) <= sum(last3[0].press);
+        const flatPull = sum(last3[2].pullup) <= sum(last3[0].pullup);
+        if (days >= 14 && flatPress && flatPull) {
+          const down = prevKg(last3[0].kg);
+          plan.stall = `⚠ 최근 ${day}요일 3번 같은 무게에서 기록이 안 늘었어요. ` +
+            (down ? `이번엔 ${down}kg로 가볍게 하고 다음 주에 다시 ${last3[0].kg}kg로 가 보세요.` : '이번엔 세트를 줄여 가볍게 하고 다음 주에 다시 올려 보세요.') +
+            ' 잠과 음주도 같이 확인해 보세요.';
+        }
+      }
+      return plan;
+    }
+
+    function recHtml(r, plan) {
+      if (!historyLoaded) return '';
+      if (!r.progress) return `<div class="rec"><div class="rec-why">리셋 날이라 무게는 고정이에요. 자동 증량은 다른 요일에만 해요.</div></div>`;
+      if (!plan.count) return `<div class="rec"><div class="rec-why">이 요일 기록이 쌓이면 무게와 풀업 목표를 자동으로 추천해요.</div></div>`;
+      const why = [];
+      if (plan.justUp) why.push(`지난 두 번 ${r.pressMax}회를 다 채워서 ${plan.kg}kg로 올렸어요. 처음엔 ${r.pressMin}회 근처면 정상이에요.`);
+      else if (plan.atMax) why.push(`24kg에서 두 번 다 채웠어요. 이제 무게 대신 횟수나 템포로 늘려 보세요.`);
+      else if (plan.kgStreak === 1 && nextKg(plan.kg)) why.push(`지난번 ${r.pressMax}회를 다 채웠어요. 오늘도 채우면 다음엔 ${nextKg(plan.kg)}kg예요.`);
+      else why.push(`모든 세트 ${r.pressMax}회를 2번 연속 채우면 무게를 올려요.`);
+      if (plan.pullUp) why.push(`풀업도 두 번 연속 채워서 세트당 ${plan.pull}회로 올렸어요.`);
+      else if (plan.pullStreak === 1) why.push(`풀업은 오늘도 ${plan.pull}회씩 채우면 다음엔 ${plan.pull + 1}회예요.`);
+      return `<div class="rec"><div class="rec-main">오늘 추천: <b>${plan.kg}kg</b> · 풀업 세트당 <b>${plan.pull}회</b></div><div class="rec-why">${why.join(' ')}</div></div>`;
+    }
+
+    function lastLine(day, x) {
+      const [, m, d] = x.date.split('-');
+      const p = x.press.length ? x.press.join(', ') : '-';
+      const u = x.pullup.length ? x.pullup.join(', ') : '-';
+      return `지난 ${day} (${Number(m)}/${Number(d)}): ${x.kg}kg · 프레스 ${p} · 풀업 ${u} · ${x.completed}세트`;
+    }
+
+    function renderAccessories() {
+      $('accTitle').textContent = `추가하면 좋은 운동 (${selectedDay})`;
+      $('accList').innerHTML = (ACCESSORIES[selectedDay] || []).map(([name, sets, why]) => `
+        <div class="acc-row">
+          <div><div class="an">${name}</div><div class="aw">${why}</div></div>
+          <div class="as">${sets}</div>
+        </div>`).join('');
+    }
+
+    function renderWeekTable() {
+      $('weekList').innerHTML = DAYS.map(d => {
+        const r = ROUTINES[d];
+        const kg = calcPlan(d).kg;
+        return `
+          <div class="week-row ${d === todayDay ? 'is-today' : ''}">
+            <b class="wd">${d}</b>
+            <div>
+              <div class="wt">${r.theme}</div>
+              <div class="ws">${kg}kg × ${r.press.split(' ')[0]} · 풀업 ${r.pullup.split(' ')[0]} · ${r.setsLabel}</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function toggleWeekTable() {
+      const isCollapsed = $('weekList').classList.toggle('collapsed');
+      $('toggleWeekBtn').textContent = isCollapsed ? '펼치기' : '접기';
+    }
+
+    /* ---------- 세트·횟수 ---------- */
+    function updateSetDisplay() {
+      const target = Math.max(0, Number($('targetSetsInput').value) || 0);
+      const extra = completedSets - target;
+      $('setNum').textContent = completedSets;
+      $('targetSetNum').textContent = target;
+      $('progressBar').style.width = (target ? Math.min(100, completedSets / target * 100) : 0) + '%';
+
+      const badge = $('extraSetBadge');
+      if (extra > 0) {
+        badge.textContent = `추가 +${extra}세트`;
+        badge.style.color = '#86efac';
+      } else if (extra < 0) {
+        badge.textContent = `${-extra}세트 남음`;
+        badge.style.color = '#fca5a5';
+      } else {
+        badge.textContent = '목표 달성';
+        badge.style.color = '#b7d0ff';
+      }
+    }
+
+    // +1: 위 두 횟수를 함께 기록 / −1: 마지막 프레스·풀업 기록을 함께 지움
+    function changeSet(delta) {
+      if (delta > 0) {
+        appendRep('actualPullupReps', $('lastPullupRep').value);
+        appendRep('actualPressReps', $('lastPressRep').value);
+        completedSets += 1;
+      } else {
+        if (completedSets <= 0) return;
+        completedSets -= 1;
+        popRep('actualPressReps');
+        popRep('actualPullupReps');
+      }
+      updateSetDisplay();
+      syncSaveButtonState();
+    }
+
+    function popRep(inputId) {
+      const el = $(inputId);
+      const parts = el.value.split(',').map(v => v.trim()).filter(Boolean);
+      parts.pop();
+      el.value = parts.join(', ');
+    }
+
+    // 실수로 눌러 기록이 날아가지 않게 3초 안에 한 번 더 눌러야 초기화
+    function resetSets() {
+      const btn = $('resetBtn');
+      if (!resetArmed) {
+        resetArmed = true;
+        btn.textContent = '한 번 더';
+        btn.classList.add('armed');
+        resetTimeoutId = setTimeout(disarmReset, 3000);
+        return;
+      }
+      disarmReset();
+      completedSets = 0;
+      $('actualPressReps').value = '';
+      $('actualPullupReps').value = '';
+      stopTimer(true);
+      updateSetDisplay();
+      syncSaveButtonState();
+    }
+
+    function disarmReset() {
+      clearTimeout(resetTimeoutId);
+      resetArmed = false;
+      $('resetBtn').textContent = '초기화';
+      $('resetBtn').classList.remove('armed');
+    }
+
+    function stepRep(id, delta) {
+      const el = $(id);
+      el.value = Math.max(0, (Number(el.value) || 0) + delta);
+      persist();
+    }
+
+    function appendRep(inputId, value) {
+      const num = Number(value);
+      if (Number.isNaN(num) || num <= 0) return;
+      const el = $(inputId);
+      el.value = el.value.trim() ? `${el.value.trim()}, ${num}` : `${num}`;
+    }
+
+    function onPullupDone() {
+      appendRep('actualPullupReps', $('lastPullupRep').value);
+      syncSaveButtonState();
+      startTimer(30, '풀업 완료 → 30초 휴식');
+    }
+
+    function onPressDone() {
+      appendRep('actualPressReps', $('lastPressRep').value);
+      completedSets += 1;
+      updateSetDisplay();
+      syncSaveButtonState();
+      startTimer(75, `프레스 완료 (${completedSets}세트) → 75초 휴식`);
+    }
+
+    /* ---------- 타이머 ---------- */
+    // 끝나는 시각을 기준으로 계산해서, 화면을 잠깐 내려도 시간이 밀리지 않음
+    function startTimer(seconds, label) {
+      unlockAudio();
+      resumeTimer(Date.now() + seconds * 1000, label);
+    }
+
+    function resumeTimer(endTime, label) {
+      clearInterval(timerId);
+      endAt = endTime;
+      timerLabel = label;
+      $('timerMode').textContent = label;
+      $('floatLabel').textContent = label;
+      $('timerBox').classList.remove('done');
+      $('timerBox').classList.add('running');
+      timerId = setInterval(tick, 250);
+      tick();
+      updateFloat();
+      persist();
+    }
+
+    function tick() {
+      remainingSec = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      renderTimer();
+      if (remainingSec <= 0 && timerId) finishTimer();
+    }
+
+    function finishTimer() {
+      clearInterval(timerId);
+      timerId = null;
+      endAt = 0;
+      $('timerMode').textContent = '휴식 끝! 다음 동작 진행';
+      $('timerBox').classList.remove('running');
+      $('timerBox').classList.add('done');
+      setTimeout(() => $('timerBox').classList.remove('done'), 2500);
+      beep();
+      vibrate();
+      updateFloat();
+      persist();
+    }
+
+    function stopTimer(silent) {
+      clearInterval(timerId);
+      timerId = null;
+      endAt = 0;
+      remainingSec = 0;
+      $('timerBox').classList.remove('running', 'done');
+      $('timerMode').textContent = silent ? '대기 중' : '타이머 정지';
+      renderTimer();
+      updateFloat();
+      persist();
+    }
+
+    function renderTimer() {
+      const m = String(Math.floor(remainingSec / 60)).padStart(2, '0');
+      const s = String(remainingSec % 60).padStart(2, '0');
+      $('timerDisplay').textContent = `${m}:${s}`;
+      $('floatNum').textContent = `${m}:${s}`;
+    }
+
+    // 위 타이머가 화면 밖으로 나가면 아래에 작은 타이머를 띄움
+    function setupFloatTimer() {
+      if (!('IntersectionObserver' in window)) return;
+      new IntersectionObserver(entries => {
+        timerBoxVisible = entries[0].isIntersecting;
+        updateFloat();
+      }, { threshold: 0.3 }).observe($('timerBox'));
+    }
+
+    function updateFloat() {
+      $('floatTimer').classList.toggle('show', !!timerId && !timerBoxVisible);
+    }
+
+    // 폰은 화면을 한 번 눌러야 소리가 나서, 첫 터치 때 소리 장치를 미리 켜 둠
+    function unlockAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+    }
+
+    function beep() {
+      try {
+        if (!audioCtx) unlockAudio();
+        if (!audioCtx) return;
+        const t0 = audioCtx.currentTime;
+        [0, 0.22].forEach(offset => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 880;
+          gain.gain.setValueAtTime(0.0001, t0 + offset);
+          gain.gain.exponentialRampToValueAtTime(0.2, t0 + offset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + offset + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0 + offset);
+          osc.stop(t0 + offset + 0.18);
+        });
+      } catch (e) {}
+    }
+
+    // 안드로이드에서 짧게 한 번 진동 (아이폰은 브라우저가 진동을 지원하지 않음)
+    function vibrate() {
+      try { if (navigator.vibrate) navigator.vibrate(250); } catch (e) {}
+    }
+
+    /* ---------- 저장 ---------- */
+    function getCurrentSignature() {
+      return [
+        $('workoutDate').value,
+        selectedDay,
+        $('dumbbellKg').value,
+        $('targetSetsInput').value,
+        String(completedSets),
+        $('actualPressReps').value.trim(),
+        $('actualPullupReps').value.trim(),
+        $('note').value.trim()
+      ].join('||');
+    }
+
+    function syncSaveButtonState() {
+      const btn = $('saveBtn');
+      if (isSaving) {
+        btn.disabled = true;
+        btn.classList.remove('saved-locked');
+        btn.textContent = '저장 중...';
+      } else {
+        const alreadySavedSame = !!lastSavedSignature && getCurrentSignature() === lastSavedSignature;
+        btn.disabled = alreadySavedSame;
+        btn.classList.toggle('saved-locked', alreadySavedSame);
+        btn.textContent = alreadySavedSame ? '저장됨 (고치면 다시 저장 가능)' : '시트에 기록 저장';
+      }
+      persist();
+    }
+
+    function onFormChanged() {
+      syncSaveButtonState();
+    }
+
+    function openLogSheet() {
+      if (cachedSheetUrl) {
+        window.open(cachedSheetUrl, '_blank', 'noopener');
+        return;
+      }
+      const win = window.open('about:blank', '_blank');
+      google.script.run
+        .withSuccessHandler(url => {
+          cachedSheetUrl = url;
+          if (win) win.location.href = url;
+          else window.open(url, '_blank', 'noopener');
+        })
+        .withFailureHandler(err => {
+          if (win) win.close();
+          const status = $('statusMsg');
+          status.style.color = '#fca5a5';
+          status.textContent = '시트 열기 실패: ' + (err && err.message ? err.message : err);
+        })
+        .getSpreadsheetUrl();
+    }
+
+    function saveLog() {
+      if (isSaving) return;
+      const currentSig = getCurrentSignature();
+      if (lastSavedSignature && currentSig === lastSavedSignature) {
+        syncSaveButtonState();
+        return;
+      }
+
+      const status = $('statusMsg');
+      isSaving = true;
+      syncSaveButtonState();
+      status.style.color = '#a4b0c4';
+      status.textContent = '기록 저장 중...';
+
+      const r = ROUTINES[selectedDay];
+      const payload = {
+        workoutDate: $('workoutDate').value,
+        dayLabel: selectedDay,
+        theme: r.theme,
+        dumbbellKg: $('dumbbellKg').value,
+        targetSets: $('targetSetsInput').value,
+        completedSets: completedSets,
+        actualPressReps: $('actualPressReps').value.trim(),
+        actualPullupReps: $('actualPullupReps').value.trim(),
+        note: $('note').value.trim()
+      };
+
+      google.script.run
+        .withSuccessHandler(res => {
+          isSaving = false;
+          if (res.sheetUrl) cachedSheetUrl = res.sheetUrl;
+          lastSavedSignature = currentSig;
+          syncSaveButtonState();
+          status.style.color = res.duplicate ? '#fde68a' : '#86efac';
+          status.textContent = res.message;
+          loadHistory();
+        })
+        .withFailureHandler(err => {
+          isSaving = false;
+          syncSaveButtonState();
+          status.style.color = '#fca5a5';
+          status.textContent = '저장 실패: ' + (err && err.message ? err.message : err);
+        })
+        .saveWorkoutLog(payload);
+    }
+
+    init();
+  </script>
+</body>
+</html>
