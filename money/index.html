@@ -216,7 +216,7 @@
 <body>
 <div class="wrap">
   <div class="card">
-    <div class="head"><h1>가계부 · 리밸런싱</h1>
+    <div class="head"><h1 id="appTitle">가계부</h1>
       <button type="button" class="theme-btn" id="themeBtn" aria-label="밝은·어두운 화면 바꾸기" title="밝은·어두운 화면 바꾸기"></button></div>
     <p class="sub" id="topSub">불러오는 중…</p>
     <div class="tabs" style="margin-top:12px">
@@ -480,6 +480,7 @@
   document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
     showView(b.dataset.tab);
+    document.getElementById('appTitle').textContent = b.textContent;
   });
   function showView(v) {
     ['ledger', 'rules', 'rebal'].forEach(x => $('#v-' + x).classList.toggle('hidden', x !== v));
