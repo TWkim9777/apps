@@ -53,6 +53,16 @@
     h1 { margin: 0; font-size: 19px; letter-spacing: -0.3px; }
     h2 { margin: 0 0 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .sub { color: var(--muted); font-size: 13px; margin: 0; }
+    /* 한 번 알면 되는 설명은 i 에 숨김: PC는 마우스 올리면, 폰은 누르면 뜸 */
+    .tip, .tipw { position: relative; cursor: help; }
+    .tip { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%; border: 1px solid var(--border);
+      color: var(--muted); font: italic 700 11.5px/1 Georgia, serif; vertical-align: 2px; flex: none; user-select: none; }
+    .tipw { border-bottom: 1px dotted var(--muted); }
+    .tip .pop, .tipw .pop { display: none; position: absolute; z-index: 60; top: calc(100% + 6px); left: -10px; width: max-content; max-width: min(290px, 82vw);
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;
+      font-size: 13px; font-weight: 400; line-height: 1.55; font-family: inherit; font-style: normal; text-align: left; white-space: normal; letter-spacing: 0; box-shadow: 0 8px 24px rgba(0,0,0,.28); }
+    @media (hover: hover) { .tip:hover .pop, .tipw:hover .pop { display: block; } }
+    .tip:focus-visible .pop, .tip.open .pop, .tipw.open .pop { display: block; }
     .muted { color: var(--muted); }
     .num { font-variant-numeric: tabular-nums; }
     .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--card-2);
@@ -89,6 +99,7 @@
     .tx { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 2px; border-top: 1px solid var(--border); }
     .tx:first-child { border-top: none; }
     .tx .t1 { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tx .t1 .tg { font-weight: 500; color: var(--muted); }
     .tx .t2 { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tx .a { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
     .tx .a.in { color: var(--accent-2); }
@@ -237,7 +248,7 @@
     </div>
 
     <div class="card" style="order:5">
-      <h2><span>어디에 썼나</span><span class="sub">조각을 누르면 그 거래만</span></h2>
+      <h2><span>어디에 썼나<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">조각을 누르면 그 거래만 봐요.</span></span></span></h2>
       <div id="donut"></div>
       <details style="margin-top:8px"><summary>그룹별로 보기</summary><div id="groupBars"></div></details>
     </div>
@@ -255,14 +266,13 @@
    </div>
    <div class="col">
     <div class="card" id="checkCard" style="order:3">
-      <h2><span>확인 필요 <span class="badge warn" id="checkCnt">0</span></span><span class="sub">눌러서 고르기</span></h2>
+      <h2><span>확인 필요 <span class="badge warn" id="checkCnt">0</span><span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">눌러서 그룹을 골라 주세요.</span></span></span></h2>
       <div id="checkList"></div>
     </div>
 
     <div class="card" id="dfltCard" style="order:4">
-      <h2><span>기본값으로 넣은 것 <span class="badge" id="dfltCnt">0</span></span>
+      <h2><span>기본값으로 넣은 것 <span class="badge" id="dfltCnt">0</span><span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">틀린 것만 눌러서 고치고, 나머지는 '모두 맞음'을 누르면 돼요.</span></span></span>
         <button class="btn sm" id="btnConfirmAll">모두 맞음</button></h2>
-      <p class="sub" style="margin-bottom:6px">틀린 것만 눌러서 고치면 돼요.</p>
       <div id="dfltList"></div>
     </div>
 
@@ -283,8 +293,7 @@
     </div>
 
     <div class="card" style="order:9">
-      <h2>파일과 사전</h2>
-      <p class="sub">뱅크샐러드 엑셀(가계부 → 톱니바퀴 → 데이터 내보내기)을 업로드 폴더에 올리고 '새 파일 읽기'를 누르세요. 기간이 겹쳐도 이미 있는 거래는 다시 안 들어가요.</p>
+      <h2><span>파일과 사전<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">뱅크샐러드 엑셀(가계부 → 톱니바퀴 → 데이터 내보내기)을 업로드 폴더에 올리고 '새 파일 읽기'를 누르세요. 기간이 겹쳐도 이미 있는 거래는 다시 안 들어가요.</span></span></span></h2>
       <div class="row-btns">
         <a class="btn" id="folderLink" target="_blank" style="display:inline-flex;align-items:center;text-decoration:none">업로드 폴더 열기</a>
         <button class="btn" id="btnAdd">+ 직접 추가</button>
@@ -298,8 +307,7 @@
   <!-- ───── 분류 사전 ───── -->
   <div id="v-rules" class="wrap hidden" style="gap:12px">
     <div class="card">
-      <h2><span>분류 사전 <span class="badge" id="ruleCnt">0</span></span><button class="btn sm" id="rulesBack">‹ 가계부</button></h2>
-      <p class="sub">위에서부터 처음 맞는 규칙 하나로 분류해요. 우선 숫자가 작을수록 먼저 봐요. 직접 고친 거래는 다시 분류해도 그대로예요.</p>
+      <h2><span>분류 사전 <span class="badge" id="ruleCnt">0</span><span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">위에서부터 처음 맞는 규칙 하나로 분류해요. 우선 숫자가 작을수록 먼저 봐요. 직접 고친 거래는 다시 분류해도 그대로예요.</span></span></span><button class="btn sm" id="rulesBack">‹ 가계부</button></h2>
       <div class="row-btns">
         <button class="btn primary" id="ruleNew">+ 규칙 추가</button>
         <button class="btn" id="btnReclass">확인 필요·자동 다시 분류</button>
@@ -313,14 +321,14 @@
   <div id="v-rebal" class="wrap cols hidden" style="gap:12px">
    <div class="col">
     <div class="card" style="order:1">
-      <h2><span>지금 비중 → 목표</span><button class="btn sm" id="btnReloadP">다시 읽기</button></h2>
+      <h2><span>지금 비중 → 목표<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">막대가 지금 비중, 흰 선이 목표 비중이에요.</span></span></span><button class="btn sm" id="btnReloadP">다시 읽기</button></h2>
       <p class="sub" id="pfSub"></p>
       <div id="pfTable" style="margin-top:8px"><div class="loading">자산 시트 읽는 중…</div></div>
     </div>
    </div>
    <div class="col">
     <div class="card" style="order:1">
-      <h2><span>매달 7일 매수</span><span class="sub">팔지 않고 덜 찬 것부터</span></h2>
+      <h2><span>매달 7일 매수<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">넣을 돈으로 팔지 않고 목표보다 덜 찬 자산부터 채워요. 주 단위로 내리고 남는 돈은 현금으로 넣어요. 주식 값은 시트에 마지막으로 적힌 값이라 주문 전에 주 수를 한 번 더 보세요.</span></span></span></h2>
       <label>이번에 넣을 돈(원)</label>
       <input id="mbAmt" inputmode="numeric" placeholder="예: 1,500,000" autocomplete="off" />
       <p class="sub" id="mbRef" style="margin-top:6px"></p>
@@ -328,10 +336,9 @@
       <div id="mbList" style="margin-top:6px"></div>
       <div id="mbAfter"></div>
       <div id="mbWarn"></div>
-      <p class="sub" id="mbExcl" style="margin-top:8px"></p>
     </div>
     <div class="card" style="order:2">
-      <h2><span>12월 22일 리밸런싱 할 일</span><span class="sub">위에서부터 차례로</span></h2>
+      <h2><span>12월 22일 리밸런싱 할 일<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">위에서부터 차례로 하면 돼요.</span></span></span></h2>
       <div id="actList"></div>
       <div id="actWarn"></div>
     </div>
@@ -344,9 +351,8 @@
       </details>
     </div>
     <div class="card" style="order:4">
-      <details><summary>계좌별 보유</summary>
+      <details><summary>계좌별 보유<span id="exclTip"></span></summary>
         <div id="acctTable"></div>
-        <p class="sub" id="exclNote" style="margin-top:10px"></p>
       </details>
     </div>
    </div>
@@ -663,7 +669,28 @@
       cursor = r.dataset.key; shown = PAGE; render();
     });
   }
-  function label(r) { return r[F.item] || r[F.name] || r[F.sub]; }
+  // 숫자만 있는 이름(계좌번호 등)은 세부 분류로 바꿔 보여 줌
+  const numOnly = s => /^[\d\s\-]{6,}$/.test(String(s || '').trim());
+  // 한 번 알면 되는 설명: ⓘ 또는 점선 글자에 숨김
+  function tip(html) { return '<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">' + html + '</span></span>'; }
+  function tipWord(word, html) { return html ? '<span class="tipw" tabindex="0" role="button">' + word + '<span class="pop">' + html + '</span></span>' : word; }
+  // 화면 밖으로 나가지 않게 말풍선 위치 맞춤
+  function placeTip(t) {
+    const p = t.querySelector('.pop'); if (!p) return;
+    p.style.left = ''; const r = p.getBoundingClientRect(); if (!r.width) return;
+    const over = r.right - (document.documentElement.clientWidth - 8);
+    if (over > 0) p.style.left = (parseFloat(getComputedStyle(p).left) - Math.min(over, r.left - 8)) + 'px';
+  }
+  document.addEventListener('mouseover', e => { const t = e.target.closest('.tip, .tipw'); if (t) placeTip(t); });
+  document.addEventListener('focusin', e => { const t = e.target.closest('.tip, .tipw'); if (t) placeTip(t); });
+  document.addEventListener('click', e => {
+    const t = e.target.closest('.tip, .tipw');
+    if (t && !e.target.closest('.pop')) { e.preventDefault(); e.stopPropagation(); const was = t.classList.contains('open');
+      document.querySelectorAll('.tip.open, .tipw.open').forEach(x => x.classList.remove('open')); if (!was) { t.classList.add('open'); placeTip(t); } return; }
+    if (!t) document.querySelectorAll('.tip.open, .tipw.open').forEach(x => x.classList.remove('open'));
+  }, true);
+  function label(r) { const n = r[F.item] || r[F.name]; return n && !numOnly(n) ? n : (r[F.sub] || r[F.grp] || n); }
+  function tag(r) { const s = r[F.sub]; return s && s !== label(r) ? s : ''; }
 
   /* ───── 확인 필요 / 기본값 ───── */
   function renderCheck() {
@@ -805,10 +832,10 @@
     const dim = n === '제외' ? ' dim' : '';
     const split = r[F.val] !== r[F.amt] ? ' <span class="badge">내 몫</span>' : '';
     const d = (mode === 'check' ? r[F.date].slice(2) : r[F.date].slice(5)).replace(/-/g, '.');
-    const gs = (r[F.grp] || '-') + (r[F.sub] && r[F.sub] !== r[F.grp] ? ' · ' + r[F.sub] : '');
+    const gs = (r[F.grp] || '-') + (!tag(r) && r[F.sub] && r[F.sub] !== r[F.grp] && r[F.sub] !== label(r) ? ' · ' + r[F.sub] : '');
     const sub = mode === 'check' ? d + ' · ' + shortWhy(r[F.why]) : mode === 'dflt' ? d + ' · ' + gs : d + ' · ' + gs + ' · ' + r[F.pay];
     const right = mode ? '' : n;
-    return '<div class="tx ' + cls + dim + '" data-k="' + esc(r[F.key]) + '"><div class="t1">' + esc(label(r)) + split + '</div>' +
+    return '<div class="tx ' + cls + dim + '" data-k="' + esc(r[F.key]) + '"><div class="t1">' + esc(label(r)) + (tag(r) ? '<span class="tg"> · ' + esc(tag(r)) + '</span>' : '') + split + '</div>' +
       '<div class="a ' + (r[F.val] > 0 ? 'in' : '') + '">' + (r[F.val] > 0 ? '+' : '') + won(Math.abs(r[F.val])) + '</div>' +
       '<div class="t2">' + esc(sub) + '</div><div class="t2" style="text-align:right">' + esc(right) + '</div></div>';
   }
@@ -840,9 +867,9 @@
       '<div class="grid2"><div><label>세부</label><input id="eSub" value="' + esc(r[F.sub]) + '"></div>' +
       '<div><label>내 몫(N빵이면 줄이기)</label><input id="eShare" inputmode="numeric" value="' + Math.abs(r[F.val]) + '"></div></div>' +
       '<label>상품명 (가게 이름 대신 보여요)</label><input id="eItem" value="' + esc(r[F.item]) + '" placeholder="예: 하루견과 100봉">' +
-      '<label class="chk"><input type="checkbox" id="eRule"> 다음부터 자동으로 이렇게</label>' +
+      '<label class="chk"><input type="checkbox" id="eRule"> 다음부터 자동으로 이렇게<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">같은 내용의 확인 필요·자동 거래도 바로 다시 분류해요.</span></span></label>' +
       '<div id="eRuleBox" class="hidden"><div class="grid2"><select id="eRuleMode"><option value="일치">내용이 똑같으면</option><option value="포함">이 글자가 들어가면</option></select>' +
-      '<input id="eKw" value="' + esc(r[F.name]) + '"></div><p class="sub" style="margin-top:6px">같은 내용의 확인 필요·자동 거래도 바로 다시 분류해요.</p></div>' +
+      '<input id="eKw" value="' + esc(r[F.name]) + '"></div></div>' +
       '<div class="row-btns"><button class="btn primary" id="eSave" style="flex:1">저장</button>' +
       (r[F.st] === '기본값' ? '<button class="btn" id="eOk">기본값 맞음</button>' : '') +
       (manual ? '<button class="btn danger" id="eDel">삭제</button>' : '') + '</div>');
@@ -866,8 +893,7 @@
 
   $('#btnAdd').onclick = () => {
     const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-    openSheet('<h2><span>직접 추가</span><button class="btn sm" id="aClose">닫기</button></h2>' +
-      '<p class="sub">지역화폐, 증권사 이체, 뱅샐에 안 잡힌 쇼핑몰 주문처럼 엑셀에 없는 것만 넣으세요.</p>' +
+    openSheet('<h2><span>직접 추가<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">지역화폐, 증권사 이체, 뱅샐에 안 잡힌 쇼핑몰 주문처럼 엑셀에 없는 것만 넣으세요.</span></span></span><button class="btn sm" id="aClose">닫기</button></h2>' +
       '<div class="grid2"><div><label>날짜</label><input type="date" id="aDate" value="' + today + '"></div><div><label>시각</label><input type="time" id="aTime" value="12:00"></div></div>' +
       '<div class="grid2"><div><label>금액</label><input id="aAmt" inputmode="numeric" placeholder="12000"></div><div><label>들어온 돈?</label><select id="aInc"><option value="">나간 돈</option><option value="1">들어온 돈</option></select></div></div>' +
       '<label>가게·보낸 곳</label><input id="aName">' +
@@ -988,6 +1014,10 @@
 
   /* ───── 리밸런싱 ───── */
   let PF = null, TGT = null;
+  const isCashCls = c => PF && PF.holdings.some(h => h.cash && h.분류 === c);
+  function saHtml() { const sa = PF && (PF.excluded || []).filter(e => e.setAside);
+    return sa && sa.length ? '현금에서 뺀 돈<br>' + sa.map(e => esc(e.이름) + ' ' + man(e.평가) + ' (' + esc(e.이유) + ')').join('<br>') : ''; }
+  const clsName = c => isCashCls(c) ? tipWord(esc(c), saHtml()) : esc(c);
   $('#btnReloadP').onclick = () => loadPortfolio();
   async function loadPortfolio() {
     $('#pfTable').innerHTML = '<div class="loading">자산 시트 읽는 중…</div>';
@@ -1104,10 +1134,10 @@
       const w = p.total ? p.cur[c] / p.total * 100 : 0, t = Number(TGT[c]) || 0, d = p.tgt[c] - p.cur[c];
       const keep = Math.abs(d) <= PF.minTrade;
       const mv = keep ? '<span class="move keep">그대로</span>' : d > 0 ? '<span class="move buy">+' + man(d) + ' 사기</span>' : '<span class="move sell">−' + man(-d) + ' 팔기</span>';
-      return '<div class="cls"><div class="top"><span class="nm">' + esc(c) + '</span>' + mv + '</div>' +
+      return '<div class="cls"><div class="top"><span class="nm">' + clsName(c) + '</span>' + mv + '</div>' +
         '<div class="wbar"><i style="width:' + Math.min(100, w).toFixed(1) + '%"></i><u style="left:' + Math.min(100, t) + '%"></u></div>' +
         '<div class="bot"><span>지금 <b style="color:var(--text)">' + w.toFixed(1) + '%</b> · ' + man(p.cur[c]) + '</span><span>목표 ' + t + '%</span></div></div>';
-    }).join('') + '<p class="sub" style="margin-top:6px">흰 선이 목표 비중이에요.</p>';
+    }).join('');
 
     // 할 일: 번호 붙은 짧은 단계, 주의는 한 줄로
     const warns = [];
@@ -1135,8 +1165,8 @@
       '<tr><td colspan="2"><b>' + esc(a) + '</b></td><td><b>' + man(acc[a].reduce((s, h) => s + h.평가, 0)) + '</b></td></tr>' +
       acc[a].map(h => '<tr><td class="muted">&nbsp;&nbsp;' + esc(h.이름) + '</td><td class="muted">' + esc(h.분류) + '</td><td>' + man(h.평가) + '</td></tr>').join('')).join('') + '</table>';
     const ex = PF.excluded;
-    $('#exclNote').textContent = (ex.length ? '계산에서 뺀 것: ' + ex.map(e => e.이름 + ' ' + man(e.평가) + '(' + e.이유 + ')').join(', ') : '') +
-      (PF.keepUsd ? ' · 달러는 $' + PF.keepUsd + ' 남기고 계산' : '') + ' · 수량·예수금은 시트에 마지막으로 적은 값이에요.';
+    $('#exclTip').innerHTML = tip(esc((ex.length ? '계산에서 뺀 것: ' + ex.map(e => e.이름 + ' ' + man(e.평가) + '(' + e.이유 + ')').join(', ') : '') +
+      (PF.keepUsd ? ' · 달러는 $' + PF.keepUsd + ' 남기고 계산' : '') + ' · 수량·예수금은 시트에 마지막으로 적은 값이에요.').replace(/^ · /, '').replace(/ · /g, '<br>'));
     renderMonthly();
   }
 
@@ -1225,9 +1255,6 @@
     document.querySelectorAll('.mbSel').forEach(s => s.onchange = () => { lsSet('money.buyAt.' + s.dataset.c, s.value); renderMonthly(); });
 
     const warns = [];
-    // 시트 현금 탭 구분(비상금·빼둔돈 등)으로 뺀 돈
-    const sa = (PF.excluded || []).filter(e => e.setAside);
-    $('#mbExcl').innerHTML = sa.length ? '현금에서 뺀 돈: ' + sa.map(e => esc(e.이름) + ' ' + man(e.평가) + '(' + esc(e.이유) + ')').join(', ') : '';
     const sum = classes().reduce((s, c) => s + (Number(TGT[c]) || 0), 0);
     const X = numIn($('#mbAmt').value);
     if (Math.round(sum) !== 100) { $('#mbList').innerHTML = '<p class="sub">목표 비중 합을 100으로 맞추면 계산해요.</p>'; $('#mbAfter').innerHTML = ''; }
@@ -1251,11 +1278,10 @@
             ' <span class="q">' + won(r.spend) + ' · 1' + unitOf(d) + ' 약 ' + won(r.price) +
             (d.통화 === 'USD' && PF.fx ? ' · 약 $' + Math.round(r.spend / PF.fx).toLocaleString('en-US') + ', 달러로 바꿔서' : '') + '</span>';
         } else {
-          t = '<span class="chip">' + esc(d.계좌) + '</span> ' + (d.cash ? '현금' : esc(d.이름)) + ' <span class="vb move">' + won(r.spend) + ' 넣기</span>';
+          t = '<span class="chip">' + esc(d.계좌) + '</span> ' + (d.cash ? tipWord('현금', saHtml()) : esc(d.이름)) + ' <span class="vb move">' + won(r.spend) + ' 넣기</span>';
         }
         return '<div class="act"><div class="n">' + (++no) + '</div><div>' + t + '</div></div>';
-      }).join('') + (p.rest >= 1 ? '<div class="act"><div class="n">·</div><div class="muted">' + won(p.rest) + '은 주 단위로 안 나눠져서 현금으로 남겨 둬요.</div></div>' : '') +
-        '<p class="sub" style="margin-top:6px">합계 ' + won(X) + ' · 주식 값은 시트에 마지막으로 적힌 값이라 주문 전에 주 수를 한 번 더 보세요.</p>';
+      }).join('') + (p.rest >= 1 ? '<div class="act"><div class="n">·</div><div class="muted">' + won(p.rest) + '은 주 단위로 안 나눠져서 현금으로 남겨 둬요.</div></div>' : '');
       p.rows.forEach(r => {
         const d = dest[r.c];
         if (r.small && r.n === 0 && d) warns.push(d.이름 + '은 1' + unitOf(d) + '(' + man(r.price) + ')보다 적게 배정돼서 안 사고 현금으로 돌렸어요.');
@@ -1263,7 +1289,7 @@
       });
       const before = p.T - X;
       $('#mbAfter').innerHTML = '<table style="margin-top:8px"><tr><th>분류</th><th>지금</th><th>산 뒤</th><th>목표</th></tr>' + p.rows.map(r =>
-        '<tr><td>' + esc(r.c) + '</td><td>' + (before ? (r.cur / before * 100).toFixed(1) : '0.0') + '%</td><td><b>' + (r.after / p.T * 100).toFixed(1) + '%</b></td><td class="muted">' + Math.round(r.w * 100) + '%</td></tr>').join('') + '</table>';
+        '<tr><td>' + clsName(r.c) + '</td><td>' + (before ? (r.cur / before * 100).toFixed(1) : '0.0') + '%</td><td><b>' + (r.after / p.T * 100).toFixed(1) + '%</b></td><td class="muted">' + Math.round(r.w * 100) + '%</td></tr>').join('') + '</table>';
     }
     $('#mbWarn').innerHTML = warns.length ? '<div class="warn-line">' + warns.map(esc).join('<br>') + '</div>' : '';
   }
