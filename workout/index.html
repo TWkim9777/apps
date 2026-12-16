@@ -522,12 +522,12 @@
 <script>
     const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
     const ROUTINES = {
-      '월': { theme: '근비대 메인 A', kg: '20.5', press: '10~12회 (이완 2~3초)', pullup: '5~6회 (오버그립 깔끔컷)', targetSets: 6, setsLabel: '6세트', tip: '1~2주 차는 16~18kg으로 적응', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
-      '화': { theme: '이완·컨트롤', kg: '18', press: '10~12회 (하단 1초 정지)', pullup: '5~6회 (반동 최소화)', targetSets: 5, setsLabel: '5세트', tip: '관절·템포 유지 위주', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
-      '수': { theme: '고중량 자극', kg: '20.5', press: '6~10회 (팔꿈치 편할 때만 22.5kg)', pullup: '5~6회', targetSets: 5, setsLabel: '5세트', tip: '무게 올릴 때 가동범위 과신장 주의', pressMin: 6, pressMax: 10, pullMax: 6, progress: true },
+      '월': { theme: '근비대 메인 A', kg: '18', press: '10~12회 (이완 2~3초)', pullup: '5~6회 (오버그립 깔끔컷)', targetSets: 6, setsLabel: '6세트', tip: '10회 못 채우는 세트가 많으면 그날은 16kg', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
+      '화': { theme: '이완·컨트롤', kg: '16', press: '10~12회 (하단 1초 정지)', pullup: '5~6회 (반동 최소화)', targetSets: 5, setsLabel: '5세트', tip: '관절·템포 유지 위주', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
+      '수': { theme: '고중량 자극', kg: '20.5', press: '5~8회', pullup: '5~6회', targetSets: 5, setsLabel: '5세트', tip: '팔꿈치 45도, 끝에서 팔 완전히 펴지 않기', pressMin: 5, pressMax: 8, pullMax: 6, progress: true },
       '목': { theme: '과음 피로 리셋', kg: '16', press: '12회 (가벼운 자극)', pullup: '4~5회', targetSets: 4, setsLabel: '4세트', tip: '전날 음주 피로가 크면 가볍게 전환', pressMin: 12, pressMax: 12, pullMax: 5, progress: false },
-      '금': { theme: '근비대 메인 B', kg: '20.5', press: '10~12회', pullup: '5~6회', targetSets: 6, setsLabel: '6세트', tip: '주간 메인 볼륨 마무리', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
-      '토': { theme: '이완·컨트롤', kg: '18', press: '10~12회', pullup: '5~6회', targetSets: 5, setsLabel: '5세트', tip: '어깨·팔꿈치 상태 체크', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
+      '금': { theme: '근비대 메인 B', kg: '18', press: '10~12회', pullup: '5~6회', targetSets: 6, setsLabel: '6세트', tip: '주간 메인 볼륨 마무리', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
+      '토': { theme: '이완·컨트롤', kg: '16', press: '10~12회', pullup: '5~6회', targetSets: 5, setsLabel: '5세트', tip: '어깨·팔꿈치 상태 체크', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
       '일': { theme: '초경량 리셋', kg: '16', press: '12회', pullup: '4~5회', targetSets: 4, setsLabel: '4세트', tip: '다음 주 시작 전 가볍게 순환', pressMin: 12, pressMax: 12, pullMax: 5, progress: false }
     };
     // 덤벨 무게 단계 (아래 선택 목록과 같아야 함)
