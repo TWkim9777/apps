@@ -193,6 +193,11 @@
     .mix-lg div { display: grid; grid-template-columns: 10px 1fr auto; gap: 6px; align-items: center; }
     .mix-lg b { font-variant-numeric: tabular-nums; }
     /* 내 집 진행도 */
+    .lv small { font-weight: 500; opacity: .6; font-size: .85em; }
+    .hp-next { margin-top: 8px; font-size: 13px; color: var(--muted); }
+    .hp-next b { color: var(--text); font-weight: 600; }
+    .hp-next .r2 { margin-left: 4px; }
+    .hp-k { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
     .hp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
     .hp-top .v { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
     .hp-top .of { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
@@ -1140,6 +1145,7 @@
     return { T: T, parts: parts, cur: cur, need: need, mon: mon, at: at, E: pd(P.만기), reach: reach };
   }
 
+  let HP_OPEN = false;
   function renderHouse() {
     const box = $('#houseBox'); if (!box) return;
     if (!PF || !PF.house) { box.innerHTML = '<p class="sub">서버(Code.gs)가 예전 버전이라 못 읽었어요. 새 Code.gs를 붙여넣고 새 버전으로 배포해 주세요.</p>'; return; }
@@ -1154,13 +1160,17 @@
         : '<input class="hpF" data-k="' + f[0] + '" inputmode="numeric" value="' + Math.round((+v || 0) / 1e4) + '">') + '</div>';
     };
     box.innerHTML = '<div id="hpHead"></div>' +
-      '<div class="grid2" style="margin-top:4px"><div><label>한 달에 모을 돈(만원)</label><input id="hpMon" inputmode="numeric" autocomplete="off" value="' + Math.round((+HP.월저축 || 0) / 1e4) + '"></div>' +
+      '<div class="grid2" style="margin-top:10px"><div><label>한 달에 모을 돈(만원)</label><input id="hpMon" inputmode="numeric" autocomplete="off" value="' + Math.round((+HP.월저축 || 0) / 1e4) + '"></div>' +
       '<div><label>목표 도달 예상</label><div class="hp-reach" id="hpReach"></div></div></div>' +
+      '<div id="hpNext" class="hp-next"></div>' +
+      '<details id="hpMore" style="margin-top:8px"' + (HP_OPEN ? ' open' : '') + '><summary>자세히</summary>' +
+      '<div class="hp-k">모인 돈</div><div id="hpParts"></div>' +
       (L && L.avg != null ? '<p class="sub" style="margin-top:6px">' + tipWord('최근 6개월 실제로 남은 돈', leftTip) + ' 월 평균 <b class="num">' + (L.avg < 0 ? '−' : '') + man(Math.abs(L.avg)) + '</b></p>' : '') +
-      '<div id="hpList" style="margin-top:8px"></div>' +
-      '<details style="margin-top:6px"><summary>숫자 바꾸기</summary><div class="grid2">' + HP_FIELDS.map(field).join('') +
+      '<div class="hp-k">' + tipWord('일정', '오른쪽 %는 한 달에 모을 돈대로 모았을 때 그날 목표의 몇 %까지 와 있을지예요.') + '</div><div id="hpList"></div>' +
+      '<div class="hp-k">숫자 바꾸기</div><div class="grid2">' + HP_FIELDS.map(field).join('') +
       '<div><label>적금 이름</label><input class="hpF" data-k="적금이름" value="' + esc(HP.적금이름) + '"></div></div>' +
       '<div class="row-btns"><button class="btn primary" id="hpSave">저장</button></div></details>';
+    $('#hpMore').ontoggle = e => { HP_OPEN = e.target.open; };
     const monIn = $('#hpMon');
     monIn.oninput = () => { HP.월저축 = (Number(monIn.value.replace(/[^0-9.]/g, '')) || 0) * 1e4; updateHouse(); };
     monIn.onchange = () => saveHouse(true);
@@ -1191,12 +1201,12 @@
     R.parts.forEach(p => { const x = Math.min(w(Math.max(0, p.v || 0)), 100 - used); used += x;
       bar += '<i style="width:' + x.toFixed(2) + '%;background:' + p.c + '" title="' + esc(p.k + ' ' + won(p.v)) + '"></i>'; });
     if (projE != null && projE > R.cur && used < 100) bar += '<i class="proj" style="width:' + Math.min(100 - used, w(projE) - w(R.cur)).toFixed(2) + '%" title="만기 때 예상 ' + esc(eok(projE)) + '"></i>';
-    $('#hpHead').innerHTML = '<div class="hp-top"><div><span class="lv">Lv.' + lv + '</span><span class="v">' + pct.toFixed(1) + '%</span></div>' +
+    $('#hpHead').innerHTML = '<div class="hp-top"><div><span class="lv" title="10%마다 1레벨, 만렙 10">Lv.' + lv + '<small> / 10</small></span><span class="v">' + pct.toFixed(1) + '%</span></div>' +
       '<div class="of" title="' + esc(won(R.cur) + ' / ' + won(R.need)) + '">' + eok(R.cur) + ' / ' + eok(R.need) + '</div></div>' +
       '<div class="hbar">' + bar + '</div>' +
       '<div class="hp-sub">' + (lv < 10 ? '다음 레벨까지 <b>' + man(nextAmt) + '</b>' : '목표 달성!') +
-      (projE != null ? ' · 빗금은 만기 때 예상 <b>' + (projE / R.need * 100).toFixed(0) + '%</b>' : '') + '</div>' +
-      '<div class="mix-lg" style="margin-top:9px">' + R.parts.map(p => '<div title="' + esc(won(p.v)) + '"><span class="dot" style="background:' + p.c + '"></span><span>' +
+      (projE != null ? ' · ' + tipWord('만기 때', '빗금 부분이에요. 한 달에 모을 돈대로 모으면 전세 만기(' + ymdS(R.E) + ') 때 여기까지 와요.') + ' <b>' + (projE / R.need * 100).toFixed(0) + '%</b>' : '') + '</div>';
+    $('#hpParts').innerHTML = '<div class="mix-lg" style="margin-top:4px">' + R.parts.map(p => '<div title="' + esc(won(p.v)) + '"><span class="dot" style="background:' + p.c + '"></span><span>' +
         tipWord(esc(p.k), esc(p.tip)) + '</span><b>' + man(p.v || 0) + '</b></div>').join('') + '</div>';
     $('#hpReach').textContent = R.reach ? (R.reach <= R.T ? '달성!' : ymS(R.reach)) : '–';
     // 만기에서 거꾸로 정할 날짜
@@ -1219,6 +1229,8 @@
       if (days < 0) return '<span class="r">지남</span>';
       return '<span class="r">' + (days <= 120 ? 'D-' + days : monthsUntil(R.T, i.d) + '개월 뒤') + '</span>';
     };
+    const ni = items.find(i => i.d >= R.T && !i.goal);
+    $('#hpNext').innerHTML = ni ? '다음 일정 <b>' + esc(ni.t) + '</b> ' + ymdS(ni.d) + ' ' + right(ni).replace('class="r', 'class="r2') : '';
     $('#hpList').innerHTML = items.map((i, idx) => '<div class="hrow' + (i.d < R.T ? ' past' : '') + (idx === nx ? ' next' : '') + (i.goal ? ' goal' : '') + '">' +
       '<span class="d">' + ymdS(i.d) + '</span><span class="t">' + (i.tip ? tipWord(esc(i.t), esc(i.tip)) : esc(i.t)) + '</span>' + right(i, idx) + '</div>').join('');
   }
