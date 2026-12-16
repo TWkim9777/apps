@@ -64,6 +64,8 @@
     @media (hover: hover) { .tip:hover .pop, .tipw:hover .pop { display: block; } }
     .tip:focus-visible .pop, .tip.open .pop, .tipw.open .pop { display: block; }
     .muted { color: var(--muted); }
+    .auto { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+    .auto.bad { color: var(--warn); border-bottom-color: var(--warn); }
     .num { font-variant-numeric: tabular-nums; }
     .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--card-2);
       border: 1px solid var(--border); border-radius: 12px; padding: 4px; }
@@ -177,6 +179,13 @@
     .act .q { color: var(--muted); font-size: 12.5px; }
     .act sup { color: var(--warn); font-weight: 800; }
     .warn-line { font-size: 12.5px; color: var(--warn); margin-top: 8px; }
+    /* 내 자산 요약 */
+    .v.gain { color: var(--danger); } .v.loss { color: var(--accent); }
+    .mix { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: var(--card-2); margin: 8px 0 9px; }
+    .mix i { display: block; height: 100%; }
+    .mix-lg { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 14px; font-size: 13px; }
+    .mix-lg div { display: grid; grid-template-columns: 10px 1fr auto; gap: 6px; align-items: center; }
+    .mix-lg b { font-variant-numeric: tabular-nums; }
     /* 많이 쓴 곳 */
     .rise { font-size: 13.5px; margin: 2px 0 4px; line-height: 1.6; }
     .rise .k { color: var(--muted); }
@@ -233,7 +242,10 @@
         <div class="seg" id="unitSeg">
           <button data-u="m" class="active">월</button><button data-u="q">분기</button><button data-u="y">연</button>
         </div>
-        <button class="btn sm" id="btnImport">새 파일 읽기</button>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="tipw auto hidden" id="autoInfo" tabindex="0" role="button"></span>
+          <button class="btn sm" id="btnImport">새 파일 읽기</button>
+        </div>
       </div>
       <div class="period">
         <button class="arrow" id="prevP">‹</button><b id="pLabel">-</b><button class="arrow" id="nextP">›</button>
@@ -293,7 +305,7 @@
     </div>
 
     <div class="card" style="order:9">
-      <h2><span>파일과 사전<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">뱅크샐러드 엑셀(가계부 → 톱니바퀴 → 데이터 내보내기)을 업로드 폴더에 올리고 '새 파일 읽기'를 누르세요. 기간이 겹쳐도 이미 있는 거래는 다시 안 들어가요.</span></span></span></h2>
+      <h2><span>파일과 사전<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">뱅크샐러드 엑셀(가계부 → 톱니바퀴 → 데이터 내보내기)을 업로드 폴더에 올리면 자동 읽기가 켜져 있을 때 15분 안에 들어가요. 바로 넣으려면 '새 파일 읽기'. 기간이 겹쳐도 이미 있는 거래는 다시 안 들어가요.</span></span></span></h2>
       <div class="row-btns">
         <a class="btn" id="folderLink" target="_blank" style="display:inline-flex;align-items:center;text-decoration:none">업로드 폴더 열기</a>
         <button class="btn" id="btnAdd">+ 직접 추가</button>
@@ -320,6 +332,10 @@
   <!-- ───── 리밸런싱 ───── -->
   <div id="v-rebal" class="wrap cols hidden" style="gap:12px">
    <div class="col">
+    <div class="card" style="order:0">
+      <h2><span>내 자산<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">자산 시트 대시보드 값이에요. 시세는 구글 파이낸스 기준이라 최대 20분 늦을 수 있어요.<br>수익률은 넣은 원금 대비, 배당은 세후예요.<br>아래 비중은 IRP 포함 전체 기준이에요.</span></span></span></h2>
+      <div id="sumBox"><div class="loading">자산 시트 읽는 중…</div></div>
+    </div>
     <div class="card" style="order:1">
       <h2><span>지금 비중 → 목표<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">막대가 지금 비중, 흰 선이 목표 비중이에요.</span></span></span><button class="btn sm" id="btnReloadP">다시 읽기</button></h2>
       <p class="sub" id="pfSub"></p>
@@ -493,6 +509,7 @@
     L = await call('getLedger');
     NAT = {}; Object.keys(L.groups).forEach(n => L.groups[n].forEach(g => NAT[g] = n));
     $('#folderLink').href = L.folderUrl; $('#sheetLink').href = L.sheetUrl;
+    renderAuto(L.auto);
     const months = L.rows.map(r => r[F.date].slice(0, 7)).sort();
     if (!cursor) cursor = months.length ? months[months.length - 1] : new Date().toISOString().slice(0, 7);
     $('#topSub').textContent = '거래 ' + L.rows.length.toLocaleString() + '건' + (months.length ? ' · ' + months[0] + ' ~ ' + months[months.length - 1] : '');
@@ -916,6 +933,29 @@
     };
   };
 
+  /* ───── 자동 읽기 상태: 마지막으로 폴더를 본 시각만 보이고, 설명은 눌러서 ───── */
+  function renderAuto(a) {
+    const el = $('#autoInfo');
+    if (!a) { el.classList.add('hidden'); return; }
+    const kst = t => new Date(String(t).replace(' ', 'T') + ':00+09:00');
+    const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+    const short = t => String(t).slice(0, 10) === today ? String(t).slice(11, 16) : String(t).slice(5, 16);
+    const stale = a.on && a.last && Date.now() - kst(a.last).getTime() > a.every * 3 * 60000;
+    let label, pop;
+    if (!a.on) { label = '자동 꺼짐'; pop = '자동 읽기가 꺼져 있어요. Apps Script 편집기에서 installAutoImport 를 한 번 실행하면 켜져요.'; }
+    else {
+      label = '자동 ' + (a.last ? short(a.last) : '대기');
+      pop = a.every + '분마다 폴더를 보고 새 뱅크샐러드 엑셀을 알아서 읽어요. 이 시각은 마지막으로 폴더를 본 때예요.';
+      if (stale) pop += '<br><b>한동안 폴더를 못 봤어요.</b> 편집기의 트리거 화면에서 실패가 있는지 보세요.';
+    }
+    if (a.err) pop += '<br><span style="color:var(--danger)">오류 ' + esc(a.err) + '</span>';
+    if (a.add) pop += '<br>마지막으로 들어온 것: ' + esc(short(a.add.at)) + ', 새 거래 ' + Number(a.add.added || 0).toLocaleString() + '건' +
+      (a.add.bad && a.add.bad.length ? '<br>못 읽은 파일: ' + a.add.bad.map(esc).join(', ') + " ('새 파일 읽기'로 이유 확인)" : '');
+    el.innerHTML = esc(label) + '<span class="pop">' + pop + '</span>';
+    el.classList.toggle('bad', !!(a.err || stale));
+    el.classList.remove('hidden');
+  }
+
   /* ───── 파일 읽기 ───── */
   $('#btnImport').onclick = async () => {
     const b = $('#btnImport'); b.disabled = true; b.textContent = '읽는 중…';
@@ -1025,7 +1065,34 @@
     PF = await call('getPortfolio');
     TGT = Object.assign({}, PF.targets);
     $('#minTrade').value = PF.minTrade;
-    renderTargets(); renderRebal();
+    renderSummary(); renderTargets(); renderRebal();
+  }
+  // 내 자산 요약: 자산 시트 '대시보드' 탭 값을 그대로 보여 줌(앱에서 다시 계산하지 않음)
+  const MIX_COL = ['var(--accent)', 'var(--c-opt)', 'var(--c-food)', 'var(--c-goods)', '#a78bfa', 'var(--c-hut)', 'var(--accent-2)'];
+  function renderSummary() {
+    const S = PF && PF.summary;
+    if (!S) { $('#sumBox').innerHTML = '<p class="sub">자산 시트 대시보드 탭을 못 읽었어요.</p>'; return; }
+    const A = S.전체 || {}, X = S.제외 || {};
+    const g = (o, re) => { const k = Object.keys(o).find(k => re.test(k)); return k == null ? null : o[k]; };
+    const wonS = n => n == null ? '–' : (n > 0 ? '+' : n < 0 ? '−' : '') + won(Math.abs(n));
+    const pctS = n => n == null ? '–' : (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2) + '%';
+    const tone = n => n > 0 ? 'gain' : n < 0 ? 'loss' : '';
+    const totA = g(A, /^총자산/), totX = g(X, /^총자산/);
+    const plA = g(A, /^평가손익/), rtA = g(A, /^수익률/), rtX = g(X, /^수익률/);
+    const divY = g(A, /예상\s*연배당/), divGot = g(A, /받은\s*배당/);
+    let h = '<div class="stats" style="margin-top:4px">' +
+      '<div class="stat big"><div><div class="k">총자산</div>' + (totX != null ? '<div class="s">IRP·SCHD 빼면 ' + won(totX) + '</div>' : '') + '</div>' +
+        '<div class="v">' + (totA == null ? '–' : won(totA)) + '</div></div>' +
+      stat('수익률', pctS(rtA), tone(rtA), '<div class="s">' + wonS(plA) + (rtX != null ? ' · IRP 빼면 ' + pctS(rtX) : '') + '</div>') +
+      stat('예상 연배당', divY == null ? '–' : won(divY), '', divGot != null ? '<div class="s">올해 받은 ' + won(divGot) + '</div>' : '') +
+      '</div>';
+    const mix = (S.구성 || []).filter(m => (m.비중 || 0) > 0);
+    if (mix.length) {
+      const col = i => MIX_COL[i % MIX_COL.length];
+      h += '<div class="mix">' + mix.map((m, i) => '<i style="width:' + m.비중.toFixed(2) + '%;background:' + col(i) + '"></i>').join('') + '</div>' +
+        '<div class="mix-lg">' + mix.map((m, i) => '<div title="' + esc(won(m.금액)) + '"><span class="dot" style="background:' + col(i) + '"></span><span>' + esc(m.이름) + '</span><b>' + m.비중.toFixed(1) + '%</b></div>').join('') + '</div>';
+    }
+    $('#sumBox').innerHTML = h;
   }
   function classes() {
     const s = new Set(Object.keys(TGT)); PF.holdings.forEach(h => s.add(h.분류)); return [...s];
