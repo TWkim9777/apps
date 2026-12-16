@@ -5,6 +5,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f1218">
+  <script>
+    // 화면 모드: 이 기기에서 고른 값(money.theme) → 없으면 기기 설정을 따름. 첫 화면 그리기 전에 정해 깜빡임을 막음
+    (function () {
+      try { var t = localStorage.getItem('money.theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'light' ? '#f3f5f9' : '#0f1218';
+    })();
+  </script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,9 +21,26 @@
   <title>가계부 · 리밸런싱</title>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #0f1218; --card: #181d27; --card-2: #222938; --text: #f5f7fb; --muted: #a4b0c4;
       --accent: #4f8cff; --accent-2: #22c55e; --warn: #f59e0b; --danger: #f87171; --border: #313b4f;
+      --link: #b7d0ff; --badge-bg: rgba(79,140,255,.2); --badge-fg: #b7d0ff;
+      --badge-warn-bg: rgba(245,158,11,.2); --badge-warn-fg: #fcd38a; --badge-red-bg: rgba(248,113,113,.18); --badge-red-fg: #fca5a5;
+      --toast-bg: #2b3446; --toast-fg: #f5f7fb; --hover: rgba(255,255,255,.03); --line: #e5e7eb; --marker: #fff;
+      --c-food: #2dd4bf; --c-need: #4f8cff; --c-goods: #f59e0b; --c-opt: #8b95a7; --c-hut: #f87171;
     }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f3f5f9; --card: #ffffff; --card-2: #eef1f6; --text: #111827; --muted: #556072;
+      --accent: #2563eb; --accent-2: #15803d; --warn: #b45309; --danger: #dc2626; --border: #d5dbe5;
+      --link: #1d4ed8; --badge-bg: rgba(37,99,235,.12); --badge-fg: #1d4ed8;
+      --badge-warn-bg: rgba(245,158,11,.2); --badge-warn-fg: #92400e; --badge-red-bg: rgba(220,38,38,.12); --badge-red-fg: #b91c1c;
+      --toast-bg: #1f2937; --toast-fg: #f9fafb; --hover: rgba(0,0,0,.04); --line: #374151; --marker: #111827;
+      --c-food: #14b8a6; --c-need: #3b82f6; --c-goods: #f59e0b; --c-opt: #94a3b8; --c-hut: #ef4444;
+    }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .theme-btn { flex: none; width: 40px; height: 40px; border-radius: 11px; border: 1px solid var(--border); background: var(--card-2);
+      color: var(--text); font-size: 18px; line-height: 1; display: grid; place-items: center; padding: 0; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html { -webkit-text-size-adjust: 100%; }
     body { margin: 0; padding: 12px 12px 90px; background: var(--bg); color: var(--text);
@@ -56,9 +82,9 @@
     .btn.danger { color: var(--danger); }
     .btn.sm { min-height: 34px; padding: 5px 10px; font-size: 13px; border-radius: 9px; }
     .row-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 800; background: rgba(79,140,255,.2); color: #b7d0ff; }
-    .badge.warn { background: rgba(245,158,11,.2); color: #fcd38a; }
-    .badge.red { background: rgba(248,113,113,.18); color: #fca5a5; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 800; background: var(--badge-bg); color: var(--badge-fg); }
+    .badge.warn { background: var(--badge-warn-bg); color: var(--badge-warn-fg); }
+    .badge.red { background: var(--badge-red-bg); color: var(--badge-red-fg); }
     .tx { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 2px; border-top: 1px solid var(--border); }
     .tx:first-child { border-top: none; }
     .tx .t1 { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -67,7 +93,7 @@
     .tx .a.in { color: var(--accent-2); }
     .tx.dim { opacity: .5; }
     .tx.check .t1::before { content: '확인 필요 · '; color: var(--warn); font-size: 12px; }
-    .tx.dflt .t1::before { content: '기본값 · '; color: #b7d0ff; font-size: 12px; }
+    .tx.dflt .t1::before { content: '기본값 · '; color: var(--link); font-size: 12px; }
     input, select, textarea { width: 100%; min-height: 44px; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--card-2); color: var(--text); font-size: 15px; font-family: inherit; }
     label { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
@@ -81,7 +107,7 @@
       transform: translateY(105%); transition: transform .2s ease; z-index: 21; }
     .sheet.open { transform: translateY(0); }
     .sheet .inner { max-width: 560px; margin: 0 auto; }
-    .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #2b3446; color: var(--text);
+    .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--toast-bg); color: var(--toast-fg);
       padding: 10px 16px; border-radius: 12px; font-size: 14px; display: none; z-index: 30; max-width: 90vw; }
     .loading { color: var(--muted); text-align: center; padding: 24px 0; }
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -96,7 +122,7 @@
     .result { margin-top: 10px; font-size: 13.5px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; }
     .rule { padding: 9px 2px; border-top: 1px solid var(--border); font-size: 13.5px; }
     .rule.off { opacity: .45; }
-    a { color: #b7d0ff; }
+    a { color: var(--link); }
     /* 숫자 카드 */
     .stat .v { font-size: 19px; }
     .stat.big { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; }
@@ -114,7 +140,7 @@
     .chart .hit { cursor: pointer; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted); margin-top: 8px; }
     .chips span { display: inline-flex; align-items: center; gap: 5px; }
-    .line-sw { width: 14px; height: 2px; background: #e5e7eb; display: inline-block; }
+    .line-sw { width: 14px; height: 2px; background: var(--line); display: inline-block; }
     details > summary { cursor: pointer; color: var(--muted); font-size: 13.5px; font-weight: 700; padding: 6px 0; list-style: none; }
     details > summary::-webkit-details-marker { display: none; }
     details > summary::before { content: '▸ '; }
@@ -129,13 +155,13 @@
     .cls .pc b { color: var(--text); }
     .wbar { position: relative; height: 12px; background: var(--card-2); border-radius: 99px; margin: 7px 0 5px; }
     .wbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--accent); }
-    .wbar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: #fff; border-radius: 2px; }
+    .wbar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--marker); border-radius: 2px; }
     .cls .bot { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .move { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
     .move.buy { color: var(--accent-2); } .move.sell { color: var(--danger); } .move.keep { color: var(--muted); font-size: 14px; font-weight: 700; }
     .chip { display: inline-block; padding: 1px 8px; border-radius: 7px; background: var(--card-2); border: 1px solid var(--border); font-size: 12.5px; font-weight: 700; }
     .act .vb { font-weight: 800; }
-    .act .vb.sell { color: var(--danger); } .act .vb.buy { color: var(--accent-2); } .act .vb.move { color: #b7d0ff; font-size: inherit; }
+    .act .vb.sell { color: var(--danger); } .act .vb.buy { color: var(--accent-2); } .act .vb.move { color: var(--link); font-size: inherit; }
     .act .q { color: var(--muted); font-size: 12.5px; }
     .act sup { color: var(--warn); font-weight: 800; }
     .warn-line { font-size: 12.5px; color: var(--warn); margin-top: 8px; }
@@ -146,7 +172,7 @@
     .rise .pick { color: var(--text); font-weight: 700; border-bottom: 1px dotted var(--muted); }
     .rise .up { color: var(--danger); }
     .top-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 64px; gap: 8px; align-items: baseline; padding: 7px 2px; border-top: 1px solid var(--border); font-size: 14px; }
-    .top-row:hover, .lg div.pick:hover, .bar-row.pick:hover { background: rgba(255,255,255,.03); }
+    .top-row:hover, .lg div.pick:hover, .bar-row.pick:hover { background: var(--hover); }
     .top-row .i { color: var(--muted); font-size: 12.5px; font-weight: 800; }
     .top-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
     .top-row .nm small { color: var(--muted); font-weight: 500; margin-left: 5px; }
@@ -178,7 +204,8 @@
 <body>
 <div class="wrap">
   <div class="card">
-    <h1>가계부 · 리밸런싱</h1>
+    <div class="head"><h1>가계부 · 리밸런싱</h1>
+      <button type="button" class="theme-btn" id="themeBtn" aria-label="밝은·어두운 화면 바꾸기" title="밝은·어두운 화면 바꾸기"></button></div>
     <p class="sub" id="topSub">불러오는 중…</p>
     <div class="tabs" style="margin-top:12px">
       <button class="tab active" data-tab="ledger">가계부</button>
@@ -323,20 +350,20 @@
 <style>
   #pwaSetup { position: fixed; inset: 0; z-index: 9999; background: rgba(8,10,14,.92); display: none;
     align-items: center; justify-content: center; padding: 20px; }
-  #pwaSetup .box { width: 100%; max-width: 420px; background: #181d27; border: 1px solid #313b4f; border-radius: 16px; padding: 18px;
-    color: #f5f7fb; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; }
+  #pwaSetup .box { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+    color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; }
   #pwaSetup h3 { margin: 0 0 6px; font-size: 18px; }
-  #pwaSetup p { margin: 0 0 12px; color: #a4b0c4; font-size: 13.5px; line-height: 1.5; }
-  #pwaSetup label { display: block; font-size: 13px; color: #a4b0c4; margin: 10px 0 4px; }
-  #pwaSetup input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #313b4f; background: #0f1218;
-    color: #f5f7fb; font-size: 14px; box-sizing: border-box; }
+  #pwaSetup p { margin: 0 0 12px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  #pwaSetup label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  #pwaSetup input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg);
+    color: var(--text); font-size: 14px; box-sizing: border-box; }
   #pwaSetup .btns { display: flex; gap: 8px; margin-top: 14px; }
-  #pwaSetup button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #313b4f; background: #222938; color: #f5f7fb;
+  #pwaSetup button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); color: var(--text);
     font-size: 15px; font-family: inherit; }
-  #pwaSetup button.go { background: #4f8cff; border-color: #4f8cff; font-weight: 600; }
-  #pwaSetup .msg { min-height: 20px; margin-top: 10px; font-size: 13.5px; color: #fca5a5; }
+  #pwaSetup button.go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  #pwaSetup .msg { min-height: 20px; margin-top: 10px; font-size: 13.5px; color: var(--danger); }
   .pwa-foot { text-align: center; padding: 28px 0 6px; }
-  .pwa-foot button { background: none; border: 0; color: #7d8aa3; font-size: 13px; text-decoration: underline; font-family: inherit; }
+  .pwa-foot button { background: none; border: 0; color: var(--muted); font-size: 13px; text-decoration: underline; font-family: inherit; }
 </style>
 <div id="pwaSetup"><div class="box">
   <h3>앱 연결</h3>
@@ -402,12 +429,12 @@
     const url = el('pwaUrl').value.trim(), key = el('pwaKey').value.trim();
     if (!URL_RE.test(url)) { el('pwaMsg').textContent = '주소는 https://script.google.com/macros/s/…/exec 모양이어야 해요.'; return; }
     if (!key) { el('pwaMsg').textContent = '비밀 키를 넣어 주세요.'; return; }
-    el('pwaMsg').style.color = '#a4b0c4'; el('pwaMsg').textContent = '확인 중…';
+    el('pwaMsg').style.color = 'var(--muted)'; el('pwaMsg').textContent = '확인 중…';
     try {
       await post(url, key, 'ping', []);
       localStorage.setItem(KU, url); localStorage.setItem(KK, key);
       location.reload();
-    } catch (e) { el('pwaMsg').style.color = '#fca5a5'; el('pwaMsg').textContent = e.message; }
+    } catch (e) { el('pwaMsg').style.color = 'var(--danger)'; el('pwaMsg').textContent = e.message; }
   };
   const c0 = get();
   if (c0.url && c0.key) openReady(); else show('');
@@ -541,11 +568,11 @@
   /* ───── 차트 ───── */
   // 예전 허튼 돈 대시보드와 같은 다섯 묶음
   const CL = [
-    { k: '식비', c: '#2dd4bf', t: g => g === '식비' },
-    { k: '그 밖의 필수', c: '#4f8cff', t: g => NAT[g] === '필수' && g !== '식비' },
-    { k: '생활용품·잡화', c: '#f59e0b', t: g => g === '생활용품·잡화' },
-    { k: '그 밖의 선택', c: '#8b95a7', t: g => NAT[g] === '선택' && g !== '생활용품·잡화' },
-    { k: '허튼 돈', c: '#f87171', t: g => NAT[g] === '허튼' }
+    { k: '식비', c: 'var(--c-food)', t: g => g === '식비' },
+    { k: '그 밖의 필수', c: 'var(--c-need)', t: g => NAT[g] === '필수' && g !== '식비' },
+    { k: '생활용품·잡화', c: 'var(--c-goods)', t: g => g === '생활용품·잡화' },
+    { k: '그 밖의 선택', c: 'var(--c-opt)', t: g => NAT[g] === '선택' && g !== '생활용품·잡화' },
+    { k: '허튼 돈', c: 'var(--c-hut)', t: g => NAT[g] === '허튼' }
   ];
   function clusters(s) {
     return CL.map(c => Object.assign({}, c, { v: Object.keys(s.grp).filter(c.t).reduce((a, g) => a + Math.max(0, s.grp[g]), 0) }));
@@ -558,13 +585,13 @@
     parts.forEach(p => {
       if (!p.v) return;
       const len = p.v / tot * CIR;
-      arcs += '<circle class="pick" data-ft="cl" data-fv="' + p.k + '" cx="66" cy="66" r="' + R + '" fill="none" stroke="' + p.c + '" stroke-width="22" stroke-dasharray="' +
+      arcs += '<circle class="pick" data-ft="cl" data-fv="' + p.k + '" cx="66" cy="66" r="' + R + '" fill="none" style="stroke:' + p.c + '" stroke-width="22" stroke-dasharray="' +
         Math.max(0, len - 1.5).toFixed(2) + ' ' + (CIR - Math.max(0, len - 1.5)).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 66 66)"/>';
       off += len;
     });
     const svg = '<svg viewBox="0 0 132 132" role="img" aria-label="지출 구성">' + arcs +
-      '<text x="66" y="62" text-anchor="middle" fill="#a4b0c4" font-size="11" pointer-events="none">지출</text>' +
-      '<text x="66" y="80" text-anchor="middle" fill="#f5f7fb" font-size="16" font-weight="800" pointer-events="none">' + man(tot) + '</text></svg>';
+      '<text x="66" y="62" text-anchor="middle" style="fill:var(--muted)" font-size="11" pointer-events="none">지출</text>' +
+      '<text x="66" y="80" text-anchor="middle" style="fill:var(--text)" font-size="16" font-weight="800" pointer-events="none">' + man(tot) + '</text></svg>';
     const lg = parts.filter(p => p.v).sort((a, b) => b.v - a.v).map(p =>
       '<div class="pick" data-ft="cl" data-fv="' + p.k + '"><i class="dot" style="background:' + p.c + '"></i><span>' + p.k + '<span class="pct">' + Math.round(p.v / tot * 100) + '%</span></span><b class="num">' + man(p.v) + '</b></div>').join('');
     return '<div class="donut-wrap">' + svg + '<div class="lg">' + lg + '</div></div>';
@@ -594,8 +621,8 @@
     let g = '';
     [0, 0.5, 1].forEach(f => {
       const v = top / 1.08 * f, yy = yv(v);
-      g += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="#313b4f" stroke-width="1"/>' +
-        '<text x="' + (ml - 4) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end" fill="#a4b0c4" font-size="9.5">' + (v ? Math.round(v / 10000).toLocaleString() + '만' : '0') + '</text>';
+      g += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" style="stroke:var(--border)" stroke-width="1"/>' +
+        '<text x="' + (ml - 4) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end" style="fill:var(--muted)" font-size="9.5">' + (v ? Math.round(v / 10000).toLocaleString() + '만' : '0') + '</text>';
     });
     const pts = [];
     B.forEach((b, i) => {
@@ -605,16 +632,16 @@
       b.parts.forEach(p => {
         if (!p.v) return;
         const y1 = yv(acc + p.v), y0 = yv(acc);
-        g += '<rect x="' + x.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(0.5, y0 - y1).toFixed(1) + '" fill="' + p.c + '" opacity="' + op + '"/>';
+        g += '<rect x="' + x.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(0.5, y0 - y1).toFixed(1) + '" style="fill:' + p.c + '" opacity="' + op + '"/>';
         acc += p.v;
       });
-      if (b.sel) g += '<rect x="' + (x - 1.5).toFixed(1) + '" y="' + (yv(acc) - 1.5).toFixed(1) + '" width="' + (w + 3).toFixed(1) + '" height="' + (yv(0) - yv(acc) + 3).toFixed(1) + '" fill="none" stroke="#f5f7fb" stroke-width="1.2" rx="2"/>';
-      g += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle" fill="' + (b.sel ? '#f5f7fb' : '#a4b0c4') + '" font-size="9.5"' + (b.sel ? ' font-weight="800"' : '') + '>' + b.lab + '</text>';
+      if (b.sel) g += '<rect x="' + (x - 1.5).toFixed(1) + '" y="' + (yv(acc) - 1.5).toFixed(1) + '" width="' + (w + 3).toFixed(1) + '" height="' + (yv(0) - yv(acc) + 3).toFixed(1) + '" fill="none" style="stroke:var(--text)" stroke-width="1.2" rx="2"/>';
+      g += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle" style="fill:' + (b.sel ? 'var(--text)' : 'var(--muted)') + '" font-size="9.5"' + (b.sel ? ' font-weight="800"' : '') + '>' + b.lab + '</text>';
       g += '<rect class="hit" data-key="' + b.key + '" x="' + (ml + i * bw).toFixed(1) + '" y="0" width="' + bw.toFixed(1) + '" height="' + H + '" fill="transparent"/>';
       if (b.has) pts.push([(x + w / 2).toFixed(1), yv(b.s.inc).toFixed(1)]);
     });
-    if (pts.length > 1) g += '<polyline points="' + pts.map(p => p.join(',')).join(' ') + '" fill="none" stroke="#e5e7eb" stroke-width="1.8" stroke-linejoin="round" pointer-events="none"/>';
-    pts.forEach(p => g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.4" fill="#e5e7eb" pointer-events="none"/>');
+    if (pts.length > 1) g += '<polyline points="' + pts.map(p => p.join(',')).join(' ') + '" fill="none" style="stroke:var(--line)" stroke-width="1.8" stroke-linejoin="round" pointer-events="none"/>';
+    pts.forEach(p => g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.4" style="fill:var(--line)" pointer-events="none"/>');
     $('#stackChart').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="기간별 지출">' + g + '</svg>';
     $('#stackLegend').innerHTML = CL.map(c => '<span class="pick" data-ft="cl" data-fv="' + c.k + '"><i class="dot" style="background:' + c.c + '"></i>' + c.k + '</span>').join('') + '<span><i class="line-sw"></i>수입</span>';
     const done = B.filter(b => b.has);
@@ -1101,6 +1128,28 @@
   }
 
   loadLedger();
+</script>
+<script>
+  /* ───── 밝은·어두운 화면 ───── */
+  (function () {
+    const KEY = 'money.theme', mq = matchMedia('(prefers-color-scheme: light)');
+    const dev = () => mq.matches ? 'light' : 'dark';
+    const saved = () => { try { const t = localStorage.getItem(KEY); return t === 'light' || t === 'dark' ? t : ''; } catch (e) { return ''; } };
+    function apply(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'light' ? '#f3f5f9' : '#0f1218';
+      const b = document.getElementById('themeBtn');
+      if (b) { b.textContent = t === 'light' ? '☾' : '☀'; const lb = t === 'light' ? '어두운 화면으로' : '밝은 화면으로'; b.title = lb; b.setAttribute('aria-label', lb); }
+    }
+    apply(saved() || dev());
+    document.getElementById('themeBtn').onclick = () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      // 기기 설정과 같은 쪽을 고르면 기억을 지워 다시 기기 설정을 따름
+      try { if (next === dev()) localStorage.removeItem(KEY); else localStorage.setItem(KEY, next); } catch (e) {}
+      apply(next);
+    };
+    mq.addEventListener && mq.addEventListener('change', () => { if (!saved()) apply(dev()); });
+  })();
 </script>
 </body>
 </html>
