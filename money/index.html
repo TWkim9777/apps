@@ -372,6 +372,10 @@
       <h2><span>내 집 진행도<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">목표 = 집값 − 대출 + 취득세·중개비. 투자 수익은 0%로 보고, 한 달에 모을 돈만 더해 계산해요.<br>갱신요구권은 한 번, 보증금 인상 5% 이내예요. 버팀목은 만 35세가 넘어도 연장되고 최장 10년이에요.<br>적금은 주택 구입이 특별해지 사유가 아니라 만기 전에 깨면 정부 기여금을 못 받아요.<br>디딤돌 생애최초 한도는 2.4억~3억이라 대출 3.5억은 보금자리론(집값 70%) 기준이에요. 체증식은 만 40세 미만만 돼요.</span></span></span></h2>
       <div id="houseBox"><div class="loading">자산 시트 읽는 중…</div></div>
     </div>
+    <div class="card" style="order:0">
+      <h2><span>이 집 살 수 있나<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">계약 때는 바로 쓸 수 있는 투자 자산과 청약통장만, 입주 때는 전세 보증금 중 내 돈과 적금까지 넣어 봐요. 투자 수익은 0%로 봐요.<br>중도금 대출이 안 되면 입주 6개월 전까지 중도금도 내 돈으로 낸다고 봐요. 중도금 이자는 부대비용에 넣어 주세요.<br>대출은 실제 한도와 다를 수 있으니 은행에서 확인하세요. 적은 공고는 이 기기에만 저장돼요.</span></span></span></h2>
+      <div id="dealBox"><div class="loading">자산 시트 읽는 중…</div></div>
+    </div>
     <div class="card" style="order:1">
       <h2><span>지금 비중 → 목표<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">막대가 지금 비중, 흰 선이 목표 비중이에요.</span></span></span><button class="btn sm" id="btnReloadP">다시 읽기</button></h2>
       <p class="sub" id="pfSub"></p>
@@ -1101,7 +1105,7 @@
     PF = await call('getPortfolio');
     TGT = Object.assign({}, PF.targets);
     $('#minTrade').value = PF.minTrade;
-    renderSummary(); renderHouse(); renderTargets(); renderRebal();
+    renderSummary(); renderHouse(); renderDeal(); renderTargets(); renderRebal();
   }
 
   /* ───── 내 집 진행도 (전세 만기 역산) ───── */
@@ -1229,10 +1233,68 @@
       if (days < 0) return '<span class="r">지남</span>';
       return '<span class="r">' + (days <= 120 ? 'D-' + days : monthsUntil(R.T, i.d) + '개월 뒤') + '</span>';
     };
+    updateDeal();
     const ni = items.find(i => i.d >= R.T && !i.goal);
     $('#hpNext').innerHTML = ni ? '다음 일정 <b>' + esc(ni.t) + '</b> ' + ymdS(ni.d) + ' ' + right(ni).replace('class="r', 'class="r2') : '';
     $('#hpList').innerHTML = items.map((i, idx) => '<div class="hrow' + (i.d < R.T ? ' past' : '') + (idx === nx ? ' next' : '') + (i.goal ? ' goal' : '') + '">' +
       '<span class="d">' + ymdS(i.d) + '</span><span class="t">' + (i.tip ? tipWord(esc(i.t), esc(i.tip)) : esc(i.t)) + '</span>' + right(i, idx) + '</div>').join('');
+  }
+  /* ───── 분양 공고 판정: 분양가를 넣으면 계약 때·입주 때 모자란 돈 ───── */
+  const DEAL_KEY = 'money.deals';
+  let DEAL = null;
+  const dealsGet = () => { try { const a = JSON.parse(localStorage.getItem(DEAL_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function dealCalc(D, R) {
+    const cd = pd(D.계약일) || R.T, md = pd(D.입주일);
+    if (!(D.분양가 > 0) || !md || md <= cd) return null;
+    const liquid = d => (R.parts[0].v || 0) + (R.parts[2].v || 0) + R.mon * monthsUntil(R.T, d);
+    const rows = [], add = (t, d, need, have) => rows.push({ t: t, d: d, need: need, have: have, gap: have - need });
+    const c = D.분양가 * D.계약률 / 100;
+    add('계약금', cd, c, liquid(cd));
+    if (!D.중도금대출 && D.중도금률 > 0) { let m = addM(md, -6); if (m < cd) m = cd; add('중도금까지', m, c + D.분양가 * D.중도금률 / 100, liquid(m)); }
+    add('입주', md, Math.max(0, D.분양가 - D.대출 + D.부대비용), R.at(md));
+    const worst = rows.reduce((a, b) => b.gap < a.gap ? b : a);
+    return { rows: rows, worst: worst, ok: worst.gap >= 0, more: worst.gap < 0 && R.mon > 0 ? Math.ceil(-worst.gap / R.mon) : 0,
+      early: R.E && md < R.E ? Math.max(1, monthsUntil(md, R.E)) : 0, ltv: D.대출 / D.분양가 * 100 };
+  }
+  function renderDeal() {
+    const box = $('#dealBox'); if (!box) return;
+    if (!PF || !PF.house) { box.innerHTML = '<p class="sub">내 집 진행도를 먼저 읽어야 계산할 수 있어요.</p>'; return; }
+    const T = today0();
+    if (!DEAL) DEAL = { 이름: '', 분양가: +HP.집값 || 0, 계약률: 10, 중도금률: 60, 중도금대출: true, 대출: +HP.대출 || 0, 부대비용: +HP.부대비용 || 0, 계약일: isoD(addM(T, 1)), 입주일: isoD(addM(T, 30)) };
+    const f = (k, l, t) => '<div><label>' + l + '</label><input class="dlF" data-k="' + k + '" ' + (t === 'd' ? 'type="date" value="' + esc(DEAL[k]) + '"' : t === 's' ? 'value="' + esc(DEAL[k]) + '"' : 'inputmode="decimal" value="' + (t === 'm' ? Math.round(DEAL[k] / 1e4) : DEAL[k]) + '"') + ' data-t="' + t + '"></div>';
+    box.innerHTML = '<div id="dlOut"></div><div class="grid2">' + f('이름', '단지 이름', 's') + f('분양가', '분양가(만원)', 'm') + f('대출', '입주 때 대출(만원)', 'm') + f('입주일', '입주 예정', 'd') + '</div>' +
+      '<details><summary>계약 조건 바꾸기</summary><div class="grid2">' + f('계약률', '계약금(%)', 'n') + f('중도금률', '중도금(%)', 'n') + f('계약일', '계약일', 'd') + f('부대비용', '취득세·옵션 등(만원)', 'm') + '</div>' +
+      '<label class="chk"><input type="checkbox" id="dlMid"' + (DEAL.중도금대출 ? ' checked' : '') + '>중도금 대출 됨</label></details>' +
+      '<div class="row-btns"><button class="btn primary" id="dlSave">비교 목록에 넣기</button></div><div id="dlList"></div>';
+    box.querySelectorAll('.dlF').forEach(i => { i.oninput = () => {
+      const t = i.dataset.t, v = i.value; DEAL[i.dataset.k] = t === 's' ? v.trim() : t === 'd' ? v : (Number(v.replace(/[^0-9.]/g, '')) || 0) * (t === 'm' ? 1e4 : 1);
+      updateDeal(); }; });
+    $('#dlMid').onchange = e => { DEAL.중도금대출 = e.target.checked; updateDeal(); };
+    $('#dlSave').onclick = () => {
+      if (!DEAL.이름) { toast('단지 이름을 적어 주세요.'); return; }
+      if (!dealCalc(DEAL, houseCalc(HP))) { toast('분양가와 입주 예정일을 확인해 주세요.'); return; }
+      const a = dealsGet(), same = a.some(x => x.이름 === DEAL.이름);
+      try { localStorage.setItem(DEAL_KEY, JSON.stringify(a.filter(x => x.이름 !== DEAL.이름).concat(Object.assign({}, DEAL)))); toast(same ? '같은 이름이 있어 새 숫자로 바꿨어요.' : '비교 목록에 넣었어요.'); }
+      catch (e) { toast('이 기기에 저장하지 못했어요.'); }
+      updateDeal();
+    };
+    updateDeal();
+  }
+  function updateDeal() {
+    if (!DEAL || !$('#dlOut')) return;
+    const R = houseCalc(HP), X = dealCalc(DEAL, R);
+    $('#dlOut').innerHTML = !X ? '<p class="sub">분양가와 계약일보다 늦은 입주 예정일을 넣으면 계산해요.</p>' :
+      '<div class="hp-top"><div class="move ' + (X.ok ? 'buy' : 'sell') + '">' + (X.ok ? '지금 계획이면 가능' : esc(X.worst.t) + ' 때 ' + eok(-X.worst.gap) + ' 모자람') + '</div>' + (X.more ? '<div class="of">' + X.more + '개월치 저축</div>' : '') + '</div>' +
+      '<table style="margin-top:8px"><tr><th>언제</th><th>필요</th><th>예상</th><th>차이</th></tr>' + X.rows.map(r => '<tr><td>' + esc(r.t) + '<br><span class="muted">' + ymdS(r.d).slice(2) + '</span></td><td>' + eok(r.need) + '</td><td>' + eok(r.have) + '</td><td style="font-weight:800;color:var(' + (r.gap < 0 ? '--danger' : '--accent-2') + ')">' + (r.gap >= 0 ? '+' : '') + eok(r.gap) + '</td></tr>').join('') + '</table>' +
+      (X.ltv > 70 ? '<div class="warn-line">확인 필요: 대출이 분양가의 ' + X.ltv.toFixed(0) + '%예요.</div>' : '') +
+      (X.early ? '<div class="warn-line">입주가 전세 만기보다 ' + X.early + '개월 빨라요. 보증금을 그때 돌려받을 수 있는지 확인하세요.</div>' : '');
+    const L = dealsGet().map(d => ({ d: d, x: dealCalc(d, R) })).filter(o => o.x).sort((a, b) => b.x.worst.gap - a.x.worst.gap);
+    $('#dlList').innerHTML = L.length ? '<div class="hp-k">비교 (여유 많은 순)</div>' + L.map(o => '<div class="tx"><div class="t1 pick dlOpen" data-n="' + esc(o.d.이름) + '">' + esc(o.d.이름) + '</div><div class="a" style="color:var(' + (o.x.ok ? '--accent-2' : '--danger') + ')">' + (o.x.ok ? '가능 +' : '') + eok(o.x.worst.gap) + '</div><div class="t2">' + eok(o.d.분양가) + ' · ' + esc(o.x.worst.t) + ' 기준</div><button class="btn sm dlDel" data-n="' + esc(o.d.이름) + '">삭제</button></div>').join('') : '';
+    document.querySelectorAll('.dlOpen').forEach(b => b.onclick = () => { DEAL = Object.assign({}, dealsGet().find(x => x.이름 === b.dataset.n)); renderDeal(); });
+    document.querySelectorAll('.dlDel').forEach(b => b.onclick = () => {
+      if (b.textContent === '삭제') { b.textContent = '정말 삭제'; return; }
+      try { localStorage.setItem(DEAL_KEY, JSON.stringify(dealsGet().filter(x => x.이름 !== b.dataset.n))); } catch (e) {} updateDeal(); });
   }
   // 내 자산 요약: 자산 시트 '대시보드' 탭 값을 그대로 보여 줌(앱에서 다시 계산하지 않음)
   const MIX_COL = ['var(--accent)', 'var(--c-opt)', 'var(--c-food)', 'var(--c-goods)', '#a78bfa', 'var(--c-hut)', 'var(--accent-2)'];

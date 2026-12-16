@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf4ea">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>마녀수프</title>
+<style>
+:root{color-scheme:light;--bg:#fbf4ea;--card:#fffdf8;--card2:#f4e9d8;--text:#2d1f17;--muted:#7a6353;--line:#e6d6c0;--red:#c8361d;--on:#fff;--green:#3f6f3a;--warn:#9a5b00}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b1411;--card:#261c18;--card2:#352722;--text:#fbeee0;--muted:#c2a999;--line:#4a382f;--red:#e8583c;--on:#1b0d08;--green:#8fc487;--warn:#f0b45a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:14px 14px calc(90px + env(safe-area-inset-bottom));background:var(--bg);color:var(--text);font:15.5px/1.5 -apple-system,"Noto Sans KR",sans-serif;word-break:keep-all}
+.wrap{max-width:520px;margin:0 auto;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card2);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;min-height:42px;border-radius:9px;font-weight:700;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--text)}
+.slot{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.slot small{color:var(--muted);font-size:13px}
+.slot .n{font-size:25px;font-weight:900;line-height:1.25;letter-spacing:-.5px}
+.slot .n.p{font-size:19px}
+.lock{min-width:64px;min-height:44px;border-radius:11px;border:1px solid var(--line);background:none;font-size:13.5px;font-weight:700;color:var(--muted)}
+.lock.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.go{width:100%;min-height:54px;margin-top:14px;border:0;border-radius:14px;background:var(--red);color:var(--on);font-size:18px;font-weight:900}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:11px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:14.5px}
+.btn.on{background:var(--green);color:var(--bg);border-color:var(--green)}
+.btn.main{background:var(--red);border-color:var(--red);color:var(--on)}
+.chip{min-height:40px;padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:none;font-size:14px;font-weight:600}
+.chip.on{background:var(--text);color:var(--bg)}
+.desc{margin:10px 0 0;color:var(--muted)}
+.ing{list-style:none;margin:0;padding:0}
+.ing label{display:grid;grid-template-columns:24px 1fr auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.ing input{width:20px;height:20px;accent-color:var(--green)}
+.ing .q{font-variant-numeric:tabular-nums;font-weight:700}
+.ing input:checked~*{opacity:.45;text-decoration:line-through}
+.k{font-size:13px;font-weight:800;color:var(--muted);margin:14px 0 2px}
+ol{margin:0;padding-left:22px}ol li{padding:5px 0}ol li::marker{font-weight:800;color:var(--red)}
+.step{display:flex;align-items:center;gap:8px}.step button{width:44px;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--card2);font-size:20px}
+.step b{min-width:50px;text-align:center;font-variant-numeric:tabular-nums}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.li button.t{border:0;background:none;text-align:left;padding:4px 0;min-height:44px}
+.li b{display:block}.li small{color:var(--muted)}
+.star{border:0;background:none;width:44px;height:44px;font-size:22px;color:var(--muted)}.star.on{color:var(--red)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 14px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.nav div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.nav button{border:0;background:none;min-height:48px;font-weight:800;color:var(--muted)}.nav button.on{color:var(--red)}
+input.f,textarea.f{width:100%;border:1px solid var(--line);border-radius:11px;background:var(--bg);padding:10px 12px;margin:4px 0 10px}
+.note{color:var(--warn);font-weight:700}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;z-index:9;width:max-content;max-width:88vw}
+.timer{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>마녀수프</h1><div id="batch" class="row"></div></div>
+  <main id="view" class="wrap" style="margin:0"></main>
+</div>
+<nav class="nav"><div><button data-v="pick">뽑기</button><button data-v="list">레시피</button><button data-v="log">기록</button></div></nav>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+// 양은 모두 1인분 기준. 화면에서 인분 수를 곱합니다.
+const BASE=[['양배추',75,'g'],['양파',50,'g'],['당근',25,'g'],['셀러리',25,'g'],['홀토마토 캔',100,'g'],['다진 마늘',4,'g'],['올리브유',4,'ml'],['물',200,'ml'],['소금',1,'g']];
+const PRO={beef:['소고기(국거리)',60,'g','한입 크기로 썰어 먼저 겉을 볶는다'],chicken:['닭다리살',70,'g','한입 크기로 썰어 먼저 겉을 볶는다'],pork:['돼지 앞다리살',60,'g','한입 크기로 썰어 먼저 겉을 볶는다'],shrimp:['새우',60,'g','마지막 4분에 넣어 속까지 익힌다'],sausage:['소시지',50,'g','썰어서 노릇하게 볶는다'],tofu:['두부',80,'g','깍둑 썰어 마지막 5분에 넣는다'],bean:['병아리콩(익힌 것)',60,'g','물기를 빼고 같이 끓인다']};
+const R=[
+{id:'classic',n:'기본 카레 마녀수프',h:0,d:'제일 익숙한 맛. 카레 향이 토마토 신맛을 눌러 줘요.',p:['beef','chicken','bean'],a:[['카레가루',4,'g'],['치킨스톡(액상)',3,'ml'],['후추',0.2,'g']],s:'카레가루는 찬물에 개어 넣어야 안 뭉친다.'},
+{id:'mine',n:'미네스트로네',h:0,d:'파스타가 들어가 한 그릇으로 든든해요.',p:['bean','sausage','chicken'],a:[['숏파스타',20,'g'],['애호박',30,'g'],['말린 바질',0.5,'g'],['파르메산 치즈',5,'g']],s:'파스타는 따로 삶아 먹기 직전에 넣어야 안 붇는다. 치즈는 불을 끄고 뿌린다.'},
+{id:'goulash',n:'헝가리 굴라시',h:1,d:'파프리카 가루로 진하고 달큰하게.',p:['beef','pork'],a:[['파프리카 가루',4,'g'],['감자',60,'g'],['버터',5,'g'],['사워크림',10,'g']],s:'파프리카 가루는 불을 줄이고 버터에 30초만 볶는다. 오래 볶으면 쓰다. 사워크림은 그릇에 담고 올린다.'},
+{id:'tomyum',n:'똠얌풍',h:2,d:'새콤하고 매콤해서 느끼할 때 좋아요.',p:['shrimp','chicken','tofu'],a:[['똠얌 페이스트',10,'g'],['코코넛밀크',40,'ml'],['버섯',30,'g'],['라임즙',5,'ml']],s:'페이스트가 짜니 소금은 빼고 시작한다. 라임즙은 불을 끄고 넣는다.'},
+{id:'kimchi',n:'김치 토마토',h:2,d:'김치찌개와 토마토수프 중간 맛.',p:['pork','tofu','sausage'],a:[['익은 김치',50,'g'],['고춧가루',1.5,'g'],['참기름',2,'ml']],s:'김치를 기름에 3분 볶은 뒤 합친다. 간은 김치가 하니 소금은 마지막에 맞춘다.'},
+{id:'budae',n:'부대찌개풍',h:2,d:'해장용. 남은 국물에 라면 사리까지.',p:['sausage','tofu'],a:[['고추장',7,'g'],['고춧가루',2,'g'],['베이크드빈',25,'g'],['슬라이스 치즈',10,'g']],s:'고추장을 국물에 풀고 5분 끓인다. 치즈는 먹기 직전에 올린다.'},
+{id:'doen',nt:1,n:'된장 양배추',h:0,d:'토마토가 물릴 때 토마토 없이. 구수하고 편한 맛.',p:['beef','tofu','pork'],a:[['된장',8,'g'],['대파',10,'g'],['들깻가루',5,'g']],s:'된장이 짜니 소금은 뺀다. 들깻가루는 마지막 2분에 넣는다.'},
+{id:'chili',n:'칠리 콘 카르네',h:2,d:'되직하게 졸여 밥이나 나초와.',p:['beef','bean','pork'],a:[['칠리 파우더',3,'g'],['쿠민',0.7,'g'],['강낭콩(익힌 것)',50,'g'],['다크초콜릿',3,'g']],s:'뚜껑을 열고 되직해질 때까지 졸인다. 초콜릿은 마지막에 녹여 쓴맛과 깊이를 더한다.'},
+{id:'bouil',n:'부야베스풍 해물',h:0,d:'해물 육수 향. 바게트와 잘 맞아요.',p:['shrimp'],a:[['바지락',80,'g'],['화이트와인',20,'ml'],['말린 타임',0.3,'g'],['페페론치노',0.2,'g']],s:'해감한 바지락과 와인을 넣고 입이 벌어질 때까지 끓인다. 안 벌어진 것은 버린다.'},
+{id:'tortilla',n:'멕시코 토르티야',h:1,d:'바삭한 나초와 아보카도를 올려요.',p:['chicken','bean'],a:[['쿠민',0.7,'g'],['옥수수',30,'g'],['나초',10,'g'],['아보카도',30,'g'],['라임즙',5,'ml']],s:'나초와 아보카도는 그릇에 담은 뒤 올린다.'},
+{id:'mala',n:'마라 토마토',h:3,d:'얼얼한 게 당기는 날.',p:['beef','tofu','shrimp'],a:[['마라 소스',12,'g'],['숙주',40,'g'],['넓적당면(불린 것)',40,'g'],['땅콩버터',5,'g']],s:'소스가 짜니 소금은 뺀다. 숙주는 마지막 1분에 넣는다.'},
+{id:'rose',n:'로제 크림',h:0,d:'신맛이 부드러워져 파스타 소스로도 좋아요.',p:['chicken','shrimp','sausage'],a:[['생크림',40,'ml'],['파르메산 치즈',6,'g'],['후추',0.2,'g']],s:'크림은 약불에서 넣고 팔팔 끓이지 않는다.'},
+{id:'pesto',n:'바질 페스토',h:0,d:'향이 확 바뀌어요. 식은 빵을 찢어 넣어도 좋아요.',p:['bean','chicken'],a:[['바질 페스토',10,'g'],['시금치',20,'g'],['바게트',20,'g']],s:'시금치는 1분만 익히고 페스토는 불을 끈 뒤 섞는다.'},
+{id:'moroc',n:'모로코풍 병아리콩',h:1,d:'쿠민과 시나몬으로 이국적인 맛.',p:['bean','chicken','beef'],a:[['쿠민',1,'g'],['시나몬',0.3,'g'],['생강가루',0.3,'g'],['레몬즙',5,'ml']],s:'향신료를 기름에 30초 볶아 향을 낸다. 레몬즙은 마지막에.'},
+{id:'masala',n:'버터 마살라',h:1,d:'인도 커리 쪽으로. 난이나 밥과.',p:['chicken','shrimp','bean'],a:[['가람 마살라',2,'g'],['버터',8,'g'],['플레인 요거트',30,'g'],['꿀',3,'g']],s:'마살라를 버터에 볶고, 요거트는 불을 줄인 뒤 조금씩 섞는다.'},
+{id:'miso',nt:1,n:'미소 버터 옥수수',h:0,d:'삿포로 라멘 같은 고소한 맛.',p:['pork','tofu','chicken'],a:[['미소된장',9,'g'],['버터',5,'g'],['옥수수',30,'g'],['대파',10,'g']],s:'미소는 불을 끄기 직전에 풀고, 소금은 뺀다.'}
+];
+const KEY='soup.v1',$=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF={mode:'pot',sv:4,cur:null,pro:null,lockR:0,lockP:0,max:3,fav:[],hate:[],log:[],mine:[],chk:{},batch:null};
+let S=Object.assign({},DEF);try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('이 폰에 저장하지 못했어요.')}};
+let view='pick',toastT,tEnd=0,tInt=0;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',2400)}
+const all=()=>R.concat(S.mine),get=id=>all().find(r=>r.id===id);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const days=s=>{const a=s.split('-');const t=new Date();return Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(+a[0],a[1]-1,+a[2]))/864e5)};
+function rnd(list,w){let t=list.reduce((s,x)=>s+w(x),0)*Math.random();for(const x of list){t-=w(x);if(t<=0)return x}return list[list.length-1]}
+function spin(){
+  if(S.lockR&&S.lockP){toast('둘 다 고정돼 있어요. 하나는 풀어 주세요.');return}
+  if(!S.lockR){
+    const recent=S.log.slice(0,3).map(l=>l.id);
+    let c=all().filter(r=>(r.h||0)<=S.max&&!S.hate.includes(r.id)&&r.id!==S.cur&&!recent.includes(r.id));
+    if(S.lockP)c=c.filter(r=>!r.p||r.p.includes(S.pro));
+    if(!c.length)c=all().filter(r=>(r.h||0)<=S.max&&!S.hate.includes(r.id)&&(!S.lockP||!r.p||r.p.includes(S.pro)));
+    if(!c.length){toast('조건에 맞는 맛이 없어요. 맵기나 고정을 풀어 주세요.');return}
+    S.cur=rnd(c,r=>S.fav.includes(r.id)?3:1).id;
+  }
+  const r=get(S.cur);
+  if(!S.lockP&&r.p){const c=r.p.filter(x=>x!==S.pro||r.p.length===1);S.pro=c[Math.floor(Math.random()*c.length)]}
+  S.chk={};save();draw();
+}
+function qty(v,u){if(typeof v!=='number')return u||'';const x=v*S.sv;return (x>=20?Math.round(x/5)*5:x>=3?Math.round(x):Math.round(x*10)/10)+u}
+const heat=h=>['안 매움','살짝 매콤','매콤','아주 매움'][h||0];
+function ingr(r){
+  const add=(r.p&&S.pro?[PRO[S.pro].slice(0,3)]:[]).concat(r.a||[]);
+  return S.mode==='pot'&&!r.mine?{base:BASE.filter(x=>!(x[0]==='소금'&&/소금은|소금은 빼/.test(r.s))&&!(r.nt&&x[0]==='홀토마토 캔')),add}:{base:[],add};
+}
+function steps(r){
+  if(r.mine)return r.steps;
+  const p=PRO[S.pro],late=S.pro==='shrimp'||S.pro==='tofu';
+  if(S.mode==='bowl')return['남은 수프를 1인분에 400 ml쯤 덜어 냄비에 담는다.',p[0]+': '+(late?p[3].replace(/마지막 \d분에 넣어 |마지막 \d분에 /,'수프가 끓으면 '):p[3].replace('먼저 ','따로 '))+'.','맛 재료를 넣고 팔팔 끓인 뒤 중불에서 5분 더 끓인다. 고기는 속까지 익었는지 확인한다.',r.s,'이미 간이 된 수프라 짤 수 있으니 조금씩 넣고 맛을 본다.'];
+  return['채소를 한입 크기로 썬다.',late?'냄비에 올리브유를 두르고 양파와 마늘을 3분 볶는다.':p[0]+': '+p[3]+'. 이어서 양파와 마늘을 3분 볶는다.','나머지 채소'+(r.nt?'':', 홀토마토')+', 물을 넣고 끓으면 뚜껑을 덮어 중약불에서 25분 끓인다.','맛 재료를 넣고 5분 더 끓인다.'+(late?' '+p[0]+': '+p[3]+'.':''),r.s,'맛을 보고 싱거우면 소금을 조금 넣는다.'];
+}
+function drawPick(){
+  const r=get(S.cur)||R[0];if(!get(S.cur)){S.cur=r.id}
+  if(r.p&&!r.p.includes(S.pro)&&!S.lockP)S.pro=r.p[0];if(r.p&&!S.pro)S.pro=r.p[0];
+  const g=ingr(r),li=(x,i)=>{const k=x[0];return'<li><label><input type="checkbox" data-c="'+esc(k)+'"'+(S.chk[k]?' checked':'')+'><span>'+esc(k)+'</span><span class="q">'+esc(qty(x[1],x[2]))+'</span></label></li>'};
+  return'<div class="seg"><button data-m="pot" class="'+(S.mode==='pot'?'on':'')+'">새로 끓이기</button><button data-m="bowl" class="'+(S.mode==='bowl'?'on':'')+'">남은 수프 바꾸기</button></div>'+
+  '<section class="card"><div class="slot"><div><small>'+heat(r.h)+'</small><div class="n">'+esc(r.n)+'</div></div><button class="lock '+(S.lockR?'on':'')+'" data-lock="lockR" aria-pressed="'+!!S.lockR+'">'+(S.lockR?'고정됨':'고정')+'</button></div>'+
+  (r.p?'<div class="slot"><div><small>단백질</small><div class="n p">'+esc(PRO[S.pro][0])+'</div></div><button class="lock '+(S.lockP?'on':'')+'" data-lock="lockP" aria-pressed="'+!!S.lockP+'">'+(S.lockP?'고정됨':'고정')+'</button></div>':'')+
+  '<p class="desc">'+esc(r.d||'')+'</p><button class="go" id="go">다른 맛 뽑기</button>'+
+  '<div class="row" style="margin-top:12px"><small>맵기</small>'+[0,1,2,3].map(i=>'<button class="chip '+(S.max===i?'on':'')+'" data-h="'+i+'">'+['안 매움','살짝','매콤','전부'][i]+'</button>').join('')+'</div></section>'+
+  '<section class="card"><div class="top"><h2 style="margin:0">재료</h2><div class="step"><button data-sv="-1" aria-label="인분 줄이기">−</button><b>'+S.sv+'인분</b><button data-sv="1" aria-label="인분 늘리기">+</button></div></div>'+
+  (r.mine?'<ul class="ing">'+r.ings.map(x=>li([x,'',''])).join('')+'</ul><p class="desc">직접 넣은 레시피는 적은 양 그대로예요.</p>':
+  (g.base.length?'<div class="k">기본 수프</div><ul class="ing">'+g.base.map(li).join('')+'</ul>':'')+'<div class="k">이 맛 재료</div><ul class="ing">'+g.add.map(li).join('')+'</ul>')+
+  '<div class="row" style="margin-top:12px"><button class="btn" id="copy">안 산 재료 복사</button></div></section>'+
+  '<section class="card"><h2>만드는 법</h2><ol>'+steps(r).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><div class="row" style="margin-top:12px"><button class="btn" data-t="'+(S.mode==='pot'?25:5)+'">'+(S.mode==='pot'?25:5)+'분 타이머</button><span class="timer" id="tm"></span></div></section>'+
+  '<section class="card"><div class="row"><button class="btn main" id="ate">오늘 이걸로 먹음</button><button class="btn '+(S.fav.includes(r.id)?'on':'')+'" id="fav">'+(S.fav.includes(r.id)?'맛있었음 ★':'맛있음')+'</button><button class="btn" id="hate">'+(S.hate.includes(r.id)?'다시 뽑기에 넣기':'별로, 빼기')+'</button></div></section>';
+}
+function drawList(){
+  return'<section class="card"><input class="f" id="q" placeholder="이름이나 재료로 찾기 (예: 새우, 두부)" aria-label="레시피 찾기"><div id="rows"></div></section>'+
+  '<section class="card"><h2>내 레시피 넣기</h2><label>이름<input class="f" id="mn"></label><label>재료 (한 줄에 하나)<textarea class="f" id="mi" rows="4" placeholder="양배추 1/4통"></textarea></label><label>만드는 법 (한 줄에 하나)<textarea class="f" id="ms" rows="4"></textarea></label><button class="btn main" id="madd">저장</button></section>';
+}
+function rows(q){
+  q=q.trim();const f=all().filter(r=>!q||(r.n+' '+(r.d||'')+(r.a||[]).map(x=>x[0]).join(' ')+(r.p||[]).map(p=>PRO[p][0]).join(' ')+(r.ings||[]).join(' ')).includes(q));
+  f.sort((a,b)=>S.fav.includes(b.id)-S.fav.includes(a.id)||S.hate.includes(a.id)-S.hate.includes(b.id));
+  $('#rows').innerHTML=f.length?f.map(r=>{const l=S.log.find(x=>x.id===r.id);return'<div class="li"'+(S.hate.includes(r.id)?' style="opacity:.5"':'')+'><button class="t" data-open="'+esc(r.id)+'"><b>'+esc(r.n)+'</b><small>'+heat(r.h)+(l?' · '+(days(l.d)===0?'오늘 먹음':days(l.d)+'일 전'):'')+(S.hate.includes(r.id)?' · 뽑기에서 뺌':'')+'</small></button><span class="row">'+(r.mine?'<button class="btn" data-del="'+esc(r.id)+'">삭제</button>':'')+'<button class="star '+(S.fav.includes(r.id)?'on':'')+'" data-fav="'+esc(r.id)+'" aria-label="맛있음 표시">★</button></span></div>'}).join(''):'<p class="desc">찾는 레시피가 없어요. 아래에서 직접 넣을 수 있어요.</p>';
+}
+function drawLog(){
+  return'<section class="card"><h2>먹은 기록</h2>'+(S.log.length?S.log.slice(0,60).map((l,i)=>'<div class="li"><span><b>'+esc(l.n)+'</b><small>'+esc(l.d)+(l.p?' · '+esc(l.p):'')+'</small></span><button class="btn" data-undo="'+i+'">지우기</button></div>').join(''):'<p class="desc">아직 없어요. 뽑기 화면에서 "오늘 이걸로 먹음"을 누르면 쌓이고, 최근 3번 먹은 맛은 뽑기에 안 나와요.</p>')+'</section>'+
+  '<section class="card"><h2>백업</h2><p class="desc" style="margin:0 0 10px">기록은 이 폰에만 저장돼요.</p><div class="row"><button class="btn" id="exp">백업 복사</button><button class="btn" id="imp">백업 붙여넣기</button></div><div id="impBox" hidden><textarea class="f" id="impT" rows="4" aria-label="백업 내용"></textarea><button class="btn main" id="impGo">되돌리기</button></div></section>';
+}
+function drawBatch(){
+  const b=S.batch;if(!b){$('#batch').innerHTML='<button class="btn" id="cooked">오늘 끓임</button>';return}
+  const n=days(b);$('#batch').innerHTML='<span class="'+(n>=3?'note':'')+'">끓인 지 '+n+'일'+(n>4?' · 버리기':n>=3?' · 먹거나 얼리기':'')+'</span><button class="btn" id="done">비움</button>';
+}
+function draw(){
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  $('#view').innerHTML=view==='pick'?drawPick():view==='list'?drawList():drawLog();
+  if(view==='list'){rows('');$('#q').oninput=e=>rows(e.target.value)}
+  drawBatch();tick();
+}
+async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?m:'복사하지 못했어요.')}}
+let ac;
+function beep(){try{[0,.4,.8].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g).connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.22)})}catch(e){}navigator.vibrate&&navigator.vibrate([300,150,300])}
+function tick(){const el=$('#tm');if(!tEnd){if(el)el.textContent='';return}const s=Math.max(0,Math.ceil((tEnd-Date.now())/1000));if(el)el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s){tEnd=0;clearInterval(tInt);beep();toast('다 됐어요. 익었는지 확인하세요.')}}
+const flip=(k,id)=>{S[k]=S[k].includes(id)?S[k].filter(x=>x!==id):S[k].concat(id)};
+document.addEventListener('change',e=>{const c=e.target.dataset.c;if(c){S.chk[c]=e.target.checked;save()}});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset,r=get(S.cur);
+  if(d.v){view=d.v;draw();scrollTo(0,0)}
+  else if(d.m){S.mode=d.m;S.sv=d.m==='pot'?4:1;S.chk={};save();draw()}
+  else if(d.lock){S[d.lock]=S[d.lock]?0:1;save();draw()}
+  else if(d.h){S.max=+d.h;save();draw()}
+  else if(d.sv){S.sv=Math.max(1,Math.min(10,S.sv+ +d.sv));save();draw()}
+  else if(d.t){ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();tEnd=Date.now()+d.t*6e4;clearInterval(tInt);tInt=setInterval(tick,500);tick()}
+  else if(d.open){S.cur=d.open;S.lockP=0;S.chk={};view='pick';save();draw();scrollTo(0,0)}
+  else if(d.fav){flip('fav',d.fav);S.hate=S.hate.filter(x=>x!==d.fav);save();rows($('#q').value)}
+  else if(d.del){if(b.textContent==='삭제'){b.textContent='정말 삭제';return}S.mine=S.mine.filter(x=>x.id!==d.del);if(S.cur===d.del)S.cur=null;save();rows($('#q').value)}
+  else if(d.undo){S.log.splice(+d.undo,1);save();draw()}
+  else switch(b.id){
+    case'go':spin();break;
+    case'fav':flip('fav',r.id);S.hate=S.hate.filter(x=>x!==r.id);save();draw();break;
+    case'hate':flip('hate',r.id);S.fav=S.fav.filter(x=>x!==r.id);save();if(S.hate.includes(r.id)){S.lockR=0;spin();toast(r.n+' 맛은 앞으로 안 나와요.')}else draw();break;
+    case'ate':if(S.log[0]&&S.log[0].id===r.id&&S.log[0].d===ymd(new Date())){toast('오늘 이미 적었어요.');break}S.log.unshift({id:r.id,n:r.n,d:ymd(new Date()),p:r.p?PRO[S.pro][0]:''});if(S.mode==='pot')S.batch=ymd(new Date());save();draw();toast('적었어요.');break;
+    case'cooked':S.batch=ymd(new Date());save();draw();break;
+    case'done':S.batch=null;save();draw();break;
+    case'copy':{const g=ingr(r),l=r.mine?r.ings.filter(x=>!S.chk[x]):g.base.concat(g.add).filter(x=>!S.chk[x[0]]&&x[0]!=='물').map(x=>x[0]+' '+qty(x[1],x[2]));l.length?copy(l.join('\n'),'재료 '+l.length+'개를 복사했어요.'):toast('다 체크돼 있어요.');break}
+    case'madd':{const n=$('#mn').value.trim(),L=v=>$(v).value.split('\n').map(x=>x.trim()).filter(Boolean);if(!n||!L('#mi').length){toast('이름과 재료를 적어 주세요.');break}if(all().some(x=>x.n===n)){toast('같은 이름이 이미 있어요.');break}S.mine.push({id:'m'+Date.now(),mine:1,n,h:0,ings:L('#mi'),steps:L('#ms')});save();draw();toast('넣었어요. 이제 뽑기에도 나와요.');break}
+    case'exp':copy(JSON.stringify(S),'백업을 복사했어요. 메모장에 붙여 두세요.');break;
+    case'imp':$('#impBox').hidden=false;break;
+    case'impGo':try{const o=JSON.parse($('#impT').value);if(!o||!Array.isArray(o.log)||!Array.isArray(o.fav)||!Array.isArray(o.hate)||!Array.isArray(o.mine))throw 0;S=Object.assign({},DEF,o);save();draw();toast('되돌렸어요.')}catch(x){toast('백업 내용이 아니에요. 처음부터 끝까지 붙여 주세요.')}break;
+  }
+});
+draw();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
