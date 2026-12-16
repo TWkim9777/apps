@@ -192,6 +192,27 @@
     .mix-lg { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 14px; font-size: 13px; }
     .mix-lg div { display: grid; grid-template-columns: 10px 1fr auto; gap: 6px; align-items: center; }
     .mix-lg b { font-variant-numeric: tabular-nums; }
+    /* 내 집 진행도 */
+    .hp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .hp-top .v { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+    .hp-top .of { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+    .lv { display: inline-block; padding: 2px 9px; border-radius: 8px; background: var(--badge-bg); color: var(--badge-fg); font-size: 13px; font-weight: 900; margin-right: 8px; vertical-align: 4px; }
+    .hbar { position: relative; display: flex; height: 18px; border-radius: 99px; overflow: hidden; background: var(--card-2); margin: 10px 0 6px; }
+    .hbar i { display: block; height: 100%; flex: none; }
+    .hbar i.proj { background: repeating-linear-gradient(135deg, rgba(79,140,255,.45) 0 5px, transparent 5px 10px); }
+    .hbar::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--card) calc(10% - 2px) 10%); }
+    .hp-sub { font-size: 13px; color: var(--muted); }
+    .hp-sub b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .hp-reach { font-size: 18px; font-weight: 900; padding-top: 8px; font-variant-numeric: tabular-nums; }
+    .hrow { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; gap: 8px; padding: 7px 2px; border-top: 1px solid var(--border); font-size: 13.5px; align-items: baseline; }
+    .hrow .d { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .hrow .r { text-align: right; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); }
+    .hrow .r.pct { color: var(--text); }
+    .hrow.past { opacity: .45; }
+    .hrow.next { background: var(--hover); border-radius: 8px; }
+    .hrow.next .t { font-weight: 800; } .hrow.next .r { color: var(--warn); }
+    .hrow.goal .t { color: var(--accent-2); font-weight: 800; }
     /* 많이 쓴 곳 */
     .rise { font-size: 13.5px; margin: 2px 0 4px; line-height: 1.6; }
     .rise .k { color: var(--muted); }
@@ -341,6 +362,10 @@
     <div class="card" style="order:0">
       <h2><span>내 자산<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">큰 숫자는 IRP·SCHD를 뺀 값이고, '전체'는 IRP까지 넣은 값이에요. 배당과 아래 비중은 전체 기준이에요.<br>자산 시트 대시보드 값 그대로예요. 시세는 구글 파이낸스라 최대 20분 늦을 수 있어요. 수익률은 넣은 원금 대비, 배당은 세후예요.</span></span></span></h2>
       <div id="sumBox"><div class="loading">자산 시트 읽는 중…</div></div>
+    </div>
+    <div class="card" style="order:0">
+      <h2><span>내 집 진행도<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">목표 = 집값 − 대출 + 취득세·중개비. 투자 수익은 0%로 보고, 한 달에 모을 돈만 더해 계산해요.<br>갱신요구권은 한 번, 보증금 인상 5% 이내예요. 버팀목은 만 35세가 넘어도 연장되고 최장 10년이에요.<br>적금은 주택 구입이 특별해지 사유가 아니라 만기 전에 깨면 정부 기여금을 못 받아요.<br>디딤돌 생애최초 한도는 2.4억~3억이라 대출 3.5억은 보금자리론(집값 70%) 기준이에요. 체증식은 만 40세 미만만 돼요.</span></span></span></h2>
+      <div id="houseBox"><div class="loading">자산 시트 읽는 중…</div></div>
     </div>
     <div class="card" style="order:1">
       <h2><span>지금 비중 → 목표<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">막대가 지금 비중, 흰 선이 목표 비중이에요.</span></span></span><button class="btn sm" id="btnReloadP">다시 읽기</button></h2>
@@ -1071,7 +1096,131 @@
     PF = await call('getPortfolio');
     TGT = Object.assign({}, PF.targets);
     $('#minTrade').value = PF.minTrade;
-    renderSummary(); renderTargets(); renderRebal();
+    renderSummary(); renderHouse(); renderTargets(); renderRebal();
+  }
+
+  /* ───── 내 집 진행도 (전세 만기 역산) ───── */
+  let HP = null;
+  const HP_FIELDS = [['집값', '집값(만원)', 'm'], ['대출', '집 대출(만원)', 'm'], ['부대비용', '취득세·중개비 등(만원)', 'm'],
+    ['보증금', '전세 보증금(만원)', 'm'], ['전세대출', '전세대출(만원)', 'm'], ['만기', '전세 만기', 'd'],
+    ['청약잔액', '청약통장 잔액(만원)', 'm'], ['청약기준일', '그 잔액 날짜', 'd'], ['청약월납', '청약 월 납입(만원)', 'm'],
+    ['적금잔액', '적금 잔액(만원)', 'm'], ['적금기준일', '그 잔액 날짜', 'd'], ['적금월납', '적금 월 납입(만원)', 'm'], ['적금만기', '적금 만기', 'd']];
+  const pd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const addM = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    x.setDate(Math.min(d.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return x; };
+  const monthsUntil = (a, b) => { let n = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); if (b.getDate() < a.getDate()) n--; return Math.max(0, n); };
+  const ymdS = d => d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
+  const ymS = d => d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월';
+  function eok(n) {
+    n = Math.round(n || 0); const a = Math.abs(n), s = n < 0 ? '−' : '';
+    if (a < 1e8) return s + man(a);
+    let e = Math.floor(a / 1e8), r = Math.round((a - e * 1e8) / 1e4); if (r >= 10000) { e++; r = 0; }
+    return s + e + '억' + (r ? ' ' + r.toLocaleString('ko-KR') + '만' : '');
+  }
+  const today0 = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
+
+  function houseCalc(P) {
+    const T = today0();
+    const X = (PF.summary && PF.summary.제외) || {};
+    const k = Object.keys(X).find(k => /^총자산/.test(k));
+    let inv = k != null ? X[k] : null;
+    if (inv == null) inv = PF.holdings.reduce((s, h) => s + (h.평가 || 0), 0);
+    const est = (bal, base, mon) => { const b = pd(base); return (+bal || 0) + (b ? monthsUntil(b, T) * (+mon || 0) : 0); };
+    const parts = [
+      { k: '투자 자산', v: inv, c: 'var(--accent)', tip: '자산 시트에서 IRP·SCHD를 뺀 총자산이에요. 비상금·빼둔돈도 빠져 있어요.' },
+      { k: '보증금 중 내 돈', v: (+P.보증금 || 0) - (+P.전세대출 || 0), c: 'var(--c-food)', tip: '이사 나갈 때 전세대출을 갚고 돌려받는 돈이에요.' },
+      { k: '청약통장', v: est(P.청약잔액, P.청약기준일, P.청약월납), c: 'var(--c-goods)', tip: '적어 둔 잔액에 그 뒤 달마다 월 납입을 더한 추정치예요.' },
+      { k: P.적금이름 || '적금', v: est(P.적금잔액, P.적금기준일, P.적금월납), c: '#a78bfa', tip: '적어 둔 잔액에 그 뒤 달마다 월 납입을 더한 추정치예요. 정부 기여금은 만기에 받는 돈이라 뺐어요.' }
+    ];
+    const cur = parts.reduce((s, p) => s + Math.max(0, p.v || 0), 0);
+    const need = Math.max(1, (+P.집값 || 0) - (+P.대출 || 0) + (+P.부대비용 || 0));
+    const mon = +P.월저축 || 0;
+    const at = d => cur + mon * monthsUntil(T, d);
+    const reach = cur >= need ? T : mon > 0 ? addM(T, Math.ceil((need - cur) / mon)) : null;
+    return { T: T, parts: parts, cur: cur, need: need, mon: mon, at: at, E: pd(P.만기), reach: reach };
+  }
+
+  function renderHouse() {
+    const box = $('#houseBox'); if (!box) return;
+    if (!PF || !PF.house) { box.innerHTML = '<p class="sub">서버(Code.gs)가 예전 버전이라 못 읽었어요. 새 Code.gs를 붙여넣고 새 버전으로 배포해 주세요.</p>'; return; }
+    HP = Object.assign({}, PF.house.plan);
+    const L = PF.house.left;
+    const leftTip = L && L.months && L.months.length ? '수입에서 소비를 뺀 값이에요. 적금·내 계좌 이체 같은 제외 거래는 빼고, 보너스 달은 들어가요.<br>' +
+      L.months.map(m => esc(m.월.slice(2).replace('-', '.')) + ' ' + (m.남은돈 < 0 ? '−' : '+') + man(Math.abs(m.남은돈))).join(' · ') : '';
+    const field = f => {
+      const v = HP[f[0]];
+      return '<div><label>' + esc(f[1]) + '</label>' + (f[2] === 'd'
+        ? '<input type="date" class="hpF" data-k="' + f[0] + '" value="' + esc(v) + '">'
+        : '<input class="hpF" data-k="' + f[0] + '" inputmode="numeric" value="' + Math.round((+v || 0) / 1e4) + '">') + '</div>';
+    };
+    box.innerHTML = '<div id="hpHead"></div>' +
+      '<div class="grid2" style="margin-top:4px"><div><label>한 달에 모을 돈(만원)</label><input id="hpMon" inputmode="numeric" autocomplete="off" value="' + Math.round((+HP.월저축 || 0) / 1e4) + '"></div>' +
+      '<div><label>목표 도달 예상</label><div class="hp-reach" id="hpReach"></div></div></div>' +
+      (L && L.avg != null ? '<p class="sub" style="margin-top:6px">' + tipWord('최근 6개월 실제로 남은 돈', leftTip) + ' 월 평균 <b class="num">' + (L.avg < 0 ? '−' : '') + man(Math.abs(L.avg)) + '</b></p>' : '') +
+      '<div id="hpList" style="margin-top:8px"></div>' +
+      '<details style="margin-top:6px"><summary>숫자 바꾸기</summary><div class="grid2">' + HP_FIELDS.map(field).join('') +
+      '<div><label>적금 이름</label><input class="hpF" data-k="적금이름" value="' + esc(HP.적금이름) + '"></div></div>' +
+      '<div class="row-btns"><button class="btn primary" id="hpSave">저장</button></div></details>';
+    const monIn = $('#hpMon');
+    monIn.oninput = () => { HP.월저축 = (Number(monIn.value.replace(/[^0-9.]/g, '')) || 0) * 1e4; updateHouse(); };
+    monIn.onchange = () => saveHouse(true);
+    $('#hpSave').onclick = () => {
+      document.querySelectorAll('.hpF').forEach(i => {
+        const k = i.dataset.k, f = HP_FIELDS.find(x => x[0] === k);
+        HP[k] = !f ? i.value.trim() : f[2] === 'd' ? i.value : (Number(i.value.replace(/[^0-9.]/g, '')) || 0) * 1e4;
+      });
+      saveHouse(false);
+    };
+    updateHouse();
+  }
+  async function saveHouse(quiet) {
+    try {
+      const r = await call('saveHousePlan', HP);
+      PF.house.plan = r; if (!quiet) renderHouse(); else HP = Object.assign({}, r), updateHouse();
+      toast(quiet ? '한 달에 모을 돈을 저장했어요.' : '저장했어요.');
+    } catch (e) { toast('저장 못 했어요: ' + (e.message || e)); }
+  }
+  function updateHouse() {
+    const R = houseCalc(HP);
+    const pct = R.cur / R.need * 100;
+    const lv = Math.min(10, Math.floor(pct / 10));
+    const nextAmt = R.need * (lv + 1) / 10 - R.cur;
+    const w = v => Math.max(0, Math.min(100, v / R.need * 100));
+    const projE = R.E && R.E > R.T ? R.at(R.E) : null;
+    let bar = '', used = 0;
+    R.parts.forEach(p => { const x = Math.min(w(Math.max(0, p.v || 0)), 100 - used); used += x;
+      bar += '<i style="width:' + x.toFixed(2) + '%;background:' + p.c + '" title="' + esc(p.k + ' ' + won(p.v)) + '"></i>'; });
+    if (projE != null && projE > R.cur && used < 100) bar += '<i class="proj" style="width:' + Math.min(100 - used, w(projE) - w(R.cur)).toFixed(2) + '%" title="만기 때 예상 ' + esc(eok(projE)) + '"></i>';
+    $('#hpHead').innerHTML = '<div class="hp-top"><div><span class="lv">Lv.' + lv + '</span><span class="v">' + pct.toFixed(1) + '%</span></div>' +
+      '<div class="of" title="' + esc(won(R.cur) + ' / ' + won(R.need)) + '">' + eok(R.cur) + ' / ' + eok(R.need) + '</div></div>' +
+      '<div class="hbar">' + bar + '</div>' +
+      '<div class="hp-sub">' + (lv < 10 ? '다음 레벨까지 <b>' + man(nextAmt) + '</b>' : '목표 달성!') +
+      (projE != null ? ' · 빗금은 만기 때 예상 <b>' + (projE / R.need * 100).toFixed(0) + '%</b>' : '') + '</div>' +
+      '<div class="mix-lg" style="margin-top:9px">' + R.parts.map(p => '<div title="' + esc(won(p.v)) + '"><span class="dot" style="background:' + p.c + '"></span><span>' +
+        tipWord(esc(p.k), esc(p.tip)) + '</span><b>' + man(p.v || 0) + '</b></div>').join('') + '</div>';
+    $('#hpReach').textContent = R.reach ? (R.reach <= R.T ? '달성!' : ymS(R.reach)) : '–';
+    // 만기에서 거꾸로 정할 날짜
+    const items = [];
+    if (R.E) {
+      items.push({ d: addM(R.E, -6), t: '갱신요구 시작', tip: '여기서 갱신할지 정해요. 이 날부터 만기 2개월 전까지 집주인에게 갱신을 요구할 수 있어요.' });
+      items.push({ d: addM(R.E, -2), t: '갱신요구 마감', tip: '아무도 말 안 하고 넘기면 같은 조건으로 자동 연장(묵시적 갱신)돼요. 그때는 언제든 나간다고 하면 3개월 뒤 끝나요.' });
+      items.push({ d: addM(R.E, -1), t: '버팀목 연장 심사', tip: '보통 만기 한 달 전쯤 은행에서 연락이 와요.' });
+      items.push({ d: R.E, t: '전세 만기', p: true });
+      items.push({ d: addM(R.E, 24), t: '갱신하면 만기', p: true });
+    }
+    const S = pd(HP.적금만기); if (S) items.push({ d: S, t: (HP.적금이름 || '적금') + ' 만기', p: true });
+    if (R.reach && R.reach > R.T) items.push({ d: R.reach, t: '목표 도달 예상', goal: true });
+    items.sort((a, b) => a.d - b.d);
+    const nx = items.findIndex(i => i.d >= R.T);
+    const right = (i, idx) => {
+      if (i.goal) return '';
+      if (i.p && i.d > R.T) return '<span class="r pct">예상 ' + (R.at(i.d) / R.need * 100).toFixed(0) + '%</span>';
+      const days = Math.round((i.d - R.T) / 864e5);
+      if (days < 0) return '<span class="r">지남</span>';
+      return '<span class="r">' + (days <= 120 ? 'D-' + days : monthsUntil(R.T, i.d) + '개월 뒤') + '</span>';
+    };
+    $('#hpList').innerHTML = items.map((i, idx) => '<div class="hrow' + (i.d < R.T ? ' past' : '') + (idx === nx ? ' next' : '') + (i.goal ? ' goal' : '') + '">' +
+      '<span class="d">' + ymdS(i.d) + '</span><span class="t">' + (i.tip ? tipWord(esc(i.t), esc(i.tip)) : esc(i.t)) + '</span>' + right(i, idx) + '</div>').join('');
   }
   // 내 자산 요약: 자산 시트 '대시보드' 탭 값을 그대로 보여 줌(앱에서 다시 계산하지 않음)
   const MIX_COL = ['var(--accent)', 'var(--c-opt)', 'var(--c-food)', 'var(--c-goods)', '#a78bfa', 'var(--c-hut)', 'var(--accent-2)'];
