@@ -1241,7 +1241,7 @@
   }
   /* ───── 분양 공고 판정: 분양가를 넣으면 계약 때·입주 때 모자란 돈 ───── */
   const DEAL_KEY = 'money.deals';
-  let DEAL = null;
+  let DEAL = null, DL_OPEN = false;
   const dealsGet = () => { try { const a = JSON.parse(localStorage.getItem(DEAL_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
   const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   function dealCalc(D, R) {
@@ -1263,10 +1263,12 @@
     const T = today0();
     if (!DEAL) DEAL = { 이름: '', 분양가: +HP.집값 || 0, 계약률: 10, 중도금률: 60, 중도금대출: true, 대출: +HP.대출 || 0, 부대비용: +HP.부대비용 || 0, 계약일: isoD(addM(T, 1)), 입주일: isoD(addM(T, 30)) };
     const f = (k, l, t) => '<div><label>' + l + '</label><input class="dlF" data-k="' + k + '" ' + (t === 'd' ? 'type="date" value="' + esc(DEAL[k]) + '"' : t === 's' ? 'value="' + esc(DEAL[k]) + '"' : 'inputmode="decimal" value="' + (t === 'm' ? Math.round(DEAL[k] / 1e4) : DEAL[k]) + '"') + ' data-t="' + t + '"></div>';
-    box.innerHTML = '<div id="dlOut"></div><div class="grid2">' + f('이름', '단지 이름', 's') + f('분양가', '분양가(만원)', 'm') + f('대출', '입주 때 대출(만원)', 'm') + f('입주일', '입주 예정', 'd') + '</div>' +
-      '<details><summary>계약 조건 바꾸기</summary><div class="grid2">' + f('계약률', '계약금(%)', 'n') + f('중도금률', '중도금(%)', 'n') + f('계약일', '계약일', 'd') + f('부대비용', '취득세·옵션 등(만원)', 'm') + '</div>' +
-      '<label class="chk"><input type="checkbox" id="dlMid"' + (DEAL.중도금대출 ? ' checked' : '') + '>중도금 대출 됨</label></details>' +
-      '<div class="row-btns"><button class="btn primary" id="dlSave">비교 목록에 넣기</button></div><div id="dlList"></div>';
+    box.innerHTML = '<div id="dlOut"></div><div class="grid2" style="margin-top:10px">' + f('분양가', '분양가(만원)', 'm') + f('입주일', '입주 예정', 'd') + '</div>' +
+      '<details id="dlMore" style="margin-top:8px"' + (DL_OPEN ? ' open' : '') + '><summary>자세히</summary><div class="grid2">' + f('대출', '입주 때 대출(만원)', 'm') + f('부대비용', '취득세·옵션 등(만원)', 'm') +
+      f('계약률', '계약금(%)', 'n') + f('중도금률', '중도금(%)', 'n') + f('계약일', '계약일', 'd') + f('이름', '단지 이름', 's') + '</div>' +
+      '<label class="chk"><input type="checkbox" id="dlMid"' + (DEAL.중도금대출 ? ' checked' : '') + '>중도금 대출 됨</label>' +
+      '<div class="row-btns"><button class="btn primary" id="dlSave">비교 목록에 넣기</button></div></details><div id="dlList"></div>';
+    $('#dlMore').ontoggle = e => { DL_OPEN = e.target.open; };
     box.querySelectorAll('.dlF').forEach(i => { i.oninput = () => {
       const t = i.dataset.t, v = i.value; DEAL[i.dataset.k] = t === 's' ? v.trim() : t === 'd' ? v : (Number(v.replace(/[^0-9.]/g, '')) || 0) * (t === 'm' ? 1e4 : 1);
       updateDeal(); }; });
