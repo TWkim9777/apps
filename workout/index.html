@@ -172,6 +172,18 @@
     .week-row .wd { font-size: 16px; text-align: center; }
     .week-row .wt { font-weight: 700; }
     .week-row .ws { color: var(--muted); font-size: 13.5px; }
+    .week-tools { display: flex; gap: 6px; align-items: center; }
+    .week-row.editing { grid-template-columns: 30px 1fr auto; }
+    .kg-edit { display: flex; gap: 6px; align-items: center; }
+    .kg-edit select { width: auto; min-height: 40px; padding: 6px 8px; font-size: 15px; }
+    .kg-edit .kg-reset { min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); color: var(--muted); font-size: 13px; font-weight: 700; }
+    .kg-mark { color: var(--warn); font-weight: 700; }
+    .is-desktop .week-row.editing { grid-template-columns: 30px 1fr; }
+    .is-desktop .week-row.editing .kg-edit { grid-column: 2; }
+    .set-kgs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+    .set-kgs b { color: var(--text); }
+    .set-kgs .mixed { color: var(--warn); }
+    .set-kgs button { min-height: 32px; padding: 4px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--card-2); color: #b7d0ff; font-size: 13px; font-weight: 700; }
 
     /* 자동 추천·지난 기록·정체 알림 */
     .rec { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35); border-radius: 11px; padding: 10px 12px; font-size: 14px; display: grid; gap: 4px; }
@@ -366,6 +378,7 @@
         <div class="f-press">
           <label for="actualPressReps">프레스 횟수 (쉼표로 구분)</label>
           <input type="text" id="actualPressReps" placeholder="예: 12, 11, 10, 10, 9" oninput="onFormChanged()" />
+          <div class="set-kgs" id="setKgLine" hidden></div>
         </div>
         <div class="f-pullup">
           <label for="actualPullupReps">풀업 횟수 (쉼표로 구분)</label>
@@ -386,8 +399,11 @@
 
     <div class="card">
       <div class="week-header">
-        <h2>주간 루틴</h2>
-        <button type="button" class="btn-secondary" id="toggleWeekBtn" onclick="toggleWeekTable()">펼치기</button>
+        <h2>주간 루틴<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">무게 바꾸기로 요일별 시작 무게를 정하면 이 폰에만 저장돼요.<br>바꾼 뒤부터 쌓인 기록으로 자동 증량을 다시 세요(같은 무게로 2번 연속 모든 세트 상단 횟수 → 한 단계 올림).<br>↺는 처음 정해 둔 무게로 되돌려요.</span></span></h2>
+        <div class="week-tools">
+          <button type="button" class="btn-secondary" id="editKgBtn" onclick="toggleKgEdit()">무게 바꾸기</button>
+          <button type="button" class="btn-secondary" id="toggleWeekBtn" onclick="toggleWeekTable()">펼치기</button>
+        </div>
       </div>
       <div class="week-list collapsed" id="weekList"></div>
     </div>
@@ -508,7 +524,7 @@
     const ROUTINES = {
       '월': { theme: '근비대 메인 A', kg: '20.5', press: '10~12회 (이완 2~3초)', pullup: '5~6회 (오버그립 깔끔컷)', targetSets: 6, setsLabel: '6세트', tip: '1~2주 차는 16~18kg으로 적응', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
       '화': { theme: '이완·컨트롤', kg: '18', press: '10~12회 (하단 1초 정지)', pullup: '5~6회 (반동 최소화)', targetSets: 5, setsLabel: '5세트', tip: '관절·템포 유지 위주', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
-      '수': { theme: '고중량 자극', kg: '22.5', press: '6~10회 (컨디션 따라 24kg)', pullup: '5~6회', targetSets: 5, setsLabel: '5세트', tip: '무게 올릴 때 가동범위 과신장 주의', pressMin: 6, pressMax: 10, pullMax: 6, progress: true },
+      '수': { theme: '고중량 자극', kg: '20.5', press: '6~10회 (팔꿈치 편할 때만 22.5kg)', pullup: '5~6회', targetSets: 5, setsLabel: '5세트', tip: '무게 올릴 때 가동범위 과신장 주의', pressMin: 6, pressMax: 10, pullMax: 6, progress: true },
       '목': { theme: '과음 피로 리셋', kg: '16', press: '12회 (가벼운 자극)', pullup: '4~5회', targetSets: 4, setsLabel: '4세트', tip: '전날 음주 피로가 크면 가볍게 전환', pressMin: 12, pressMax: 12, pullMax: 5, progress: false },
       '금': { theme: '근비대 메인 B', kg: '20.5', press: '10~12회', pullup: '5~6회', targetSets: 6, setsLabel: '6세트', tip: '주간 메인 볼륨 마무리', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
       '토': { theme: '이완·컨트롤', kg: '18', press: '10~12회', pullup: '5~6회', targetSets: 5, setsLabel: '5세트', tip: '어깨·팔꿈치 상태 체크', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
@@ -549,6 +565,19 @@
     let kgTouched = false;   // 직접 무게를 바꿨으면 추천 무게로 덮어쓰지 않음
     let history = [];        // 시트 기록 (날짜당 마지막 저장 1건, 오래된 순)
     let historyLoaded = false;
+    let setKgs = [];         // 세트마다 '프레스 끝'을 누른 순간의 덤벨 무게 (프레스 횟수와 같은 순서)
+    let kgEditing = false;
+
+    // 요일별 시작 무게: 앱에서 바꾼 값(이 폰에만 저장)이 코드 기본값보다 우선
+    const DAYKG_KEY = 'workout.dayKg';
+    function loadDayKg() {
+      try { return JSON.parse(localStorage.getItem(DAYKG_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    let dayKg = loadDayKg();   // { '수': { kg: '18', since: '2026-12-17 07:30:00' } }
+    function baseKg(day) {
+      const o = dayKg[day];
+      return o && o.kg ? Number(o.kg) : Number(ROUTINES[day].kg);
+    }
 
     const $ = id => document.getElementById(id);
 
@@ -581,6 +610,7 @@
           kg: $('dumbbellKg').value,
           target: $('targetSetsInput').value,
           press: $('actualPressReps').value,
+          setKgs,
           pullup: $('actualPullupReps').value,
           note: $('note').value,
           lastPullupRep: $('lastPullupRep').value,
@@ -619,6 +649,7 @@
         if (st.kg) $('dumbbellKg').value = st.kg;
         if (st.target) $('targetSetsInput').value = st.target;
         $('actualPressReps').value = st.press || '';
+        setKgs = Array.isArray(st.setKgs) ? st.setKgs.map(String) : [];
         $('actualPullupReps').value = st.pullup || '';
         $('note').value = st.note || '';
         lastSavedSignature = st.lastSavedSignature || '';
@@ -741,28 +772,34 @@
     function calcPlan(day) {
       const r = ROUTINES[day];
       const today = $('workoutDate').value || todayStr();
-      const ss = history.filter(x => x.day === day && x.date < today && x.kg > 0);
-      const plan = { kg: Number(r.kg), kgStreak: 0, justUp: false, atMax: false, pull: r.pullMax, pullStreak: 0, pullUp: false, last: ss[ss.length - 1] || null, count: ss.length, stall: '' };
+      const since = dayKg[day] && dayKg[day].since ? dayKg[day].since : '';
+      const all = history.filter(x => x.day === day && x.date < today && x.kg > 0);
+      const after = x => !since || String(x.ts) > since;   // 시작 무게를 바꾼 뒤 기록만 무게 증량에 씀
+      const ss = all.filter(after);
+      const plan = { kg: baseKg(day), kgStreak: 0, justUp: false, atMax: false, pull: r.pullMax, pullStreak: 0, pullUp: false, last: all[all.length - 1] || null, count: all.length, stall: '' };
       if (!r.progress) return plan;
 
-      ss.forEach(x => {
-        const hit = x.target > 0 && x.press.length >= x.target && x.press.every(n => n >= r.pressMax);
-        plan.atMax = false;
-        if (x.kg !== plan.kg) {
-          plan.kg = x.kg;
-          plan.kgStreak = hit ? 1 : 0;
-          plan.justUp = false;
-        } else if (hit) {
-          plan.kgStreak += 1;
-          plan.justUp = false;
-          if (plan.kgStreak >= 2) {
-            const nk = nextKg(plan.kg);
-            if (nk) { plan.kg = nk; plan.justUp = true; } else { plan.atMax = true; }
+      all.forEach(x => {
+        if (after(x)) {
+          const mixed = Array.isArray(x.setKgs) && new Set(x.setKgs.map(Number)).size > 1;
+          const hit = !mixed && x.target > 0 && x.press.length >= x.target && x.press.every(n => n >= r.pressMax);
+          plan.atMax = false;
+          if (x.kg !== plan.kg) {
+            plan.kg = x.kg;
+            plan.kgStreak = hit ? 1 : 0;
+            plan.justUp = false;
+          } else if (hit) {
+            plan.kgStreak += 1;
+            plan.justUp = false;
+            if (plan.kgStreak >= 2) {
+              const nk = nextKg(plan.kg);
+              if (nk) { plan.kg = nk; plan.justUp = true; } else { plan.atMax = true; }
+              plan.kgStreak = 0;
+            }
+          } else {
             plan.kgStreak = 0;
+            plan.justUp = false;
           }
-        } else {
-          plan.kgStreak = 0;
-          plan.justUp = false;
         }
 
         const pHit = x.target > 0 && x.pullup.length >= x.target && x.pullup.every(n => n >= plan.pull);
@@ -810,7 +847,9 @@
       const [, m, d] = x.date.split('-');
       const p = x.press.length ? x.press.join(', ') : '-';
       const u = x.pullup.length ? x.pullup.join(', ') : '-';
-      return `지난 ${day} (${Number(m)}/${Number(d)}): ${x.kg}kg · 프레스 ${p} · 풀업 ${u} · ${x.completed}세트`;
+      const mixed = Array.isArray(x.setKgs) && x.setKgs.length && new Set(x.setKgs.map(Number)).size > 1;
+      const kgText = mixed ? x.setKgs.join('·') + 'kg' : x.kg + 'kg';
+      return `지난 ${day} (${Number(m)}/${Number(d)}): ${kgText} · 프레스 ${p} · 풀업 ${u} · ${x.completed}세트`;
     }
 
     function renderAccessories() {
@@ -826,15 +865,62 @@
       $('weekList').innerHTML = DAYS.map(d => {
         const r = ROUTINES[d];
         const kg = calcPlan(d).kg;
+        const changed = !!(dayKg[d] && dayKg[d].kg);
+        const edit = kgEditing ? `
+            <div class="kg-edit">
+              <select onchange="setDayKg('${d}', this.value)" aria-label="${d}요일 시작 무게">
+                ${KG_STEPS.map(k => `<option value="${k}"${Number(k) === baseKg(d) ? ' selected' : ''}>${k}kg</option>`).join('')}
+              </select>
+              ${changed ? `<button type="button" class="kg-reset" onclick="resetDayKg('${d}')" title="처음 무게 ${r.kg}kg로">↺ ${r.kg}</button>` : ''}
+            </div>` : '';
         return `
-          <div class="week-row ${d === todayDay ? 'is-today' : ''}">
+          <div class="week-row ${d === todayDay ? 'is-today' : ''}${kgEditing ? ' editing' : ''}">
             <b class="wd">${d}</b>
             <div>
-              <div class="wt">${r.theme}</div>
+              <div class="wt">${r.theme}${changed ? ' <span class="kg-mark">·바꿈</span>' : ''}</div>
               <div class="ws">${kg}kg × ${r.press.split(' ')[0]} · 풀업 ${r.pullup.split(' ')[0]} · ${r.setsLabel}</div>
-            </div>
+            </div>${edit}
           </div>`;
       }).join('');
+    }
+
+    /* ---------- 요일별 시작 무게 바꾸기 ---------- */
+    function nowStamp() {
+      const d = new Date();
+      const z = n => String(n).padStart(2, '0');
+      return `${todayStr()} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
+    }
+
+    function saveDayKg() {
+      try { localStorage.setItem(DAYKG_KEY, JSON.stringify(dayKg)); } catch (e) {}
+    }
+
+    function afterDayKgChange(day) {
+      // 오늘 고른 요일이고 아직 세트를 안 했으면 위 무게 선택도 새 무게로 맞춤
+      if (day === selectedDay && completedSets === 0) kgTouched = false;
+      renderRoutine();
+      renderWeekTable();
+      syncSaveButtonState();
+    }
+
+    function setDayKg(day, kg) {
+      if (Number(kg) === Number(ROUTINES[day].kg)) delete dayKg[day];
+      else dayKg[day] = { kg: String(kg), since: nowStamp() };
+      saveDayKg();
+      afterDayKgChange(day);
+    }
+
+    function resetDayKg(day) {
+      delete dayKg[day];
+      saveDayKg();
+      afterDayKgChange(day);
+    }
+
+    function toggleKgEdit() {
+      kgEditing = !kgEditing;
+      $('editKgBtn').textContent = kgEditing ? '완료' : '무게 바꾸기';
+      if (kgEditing && $('weekList').classList.contains('collapsed')) toggleWeekTable();
+      renderWeekTable();
     }
 
     function toggleWeekTable() {
@@ -867,12 +953,12 @@
     function changeSet(delta) {
       if (delta > 0) {
         appendRep('actualPullupReps', $('lastPullupRep').value);
-        appendRep('actualPressReps', $('lastPressRep').value);
+        if (appendRep('actualPressReps', $('lastPressRep').value)) setKgs.push($('dumbbellKg').value);
         completedSets += 1;
       } else {
         if (completedSets <= 0) return;
         completedSets -= 1;
-        popRep('actualPressReps');
+        if (popRep('actualPressReps')) setKgs.pop();
         popRep('actualPullupReps');
       }
       updateSetDisplay();
@@ -882,8 +968,10 @@
     function popRep(inputId) {
       const el = $(inputId);
       const parts = el.value.split(',').map(v => v.trim()).filter(Boolean);
+      const had = parts.length > 0;
       parts.pop();
       el.value = parts.join(', ');
+      return had;
     }
 
     // 실수로 눌러 기록이 날아가지 않게 3초 안에 한 번 더 눌러야 초기화
@@ -898,6 +986,7 @@
       }
       disarmReset();
       completedSets = 0;
+      setKgs = [];
       $('actualPressReps').value = '';
       $('actualPullupReps').value = '';
       stopTimer(true);
@@ -920,9 +1009,10 @@
 
     function appendRep(inputId, value) {
       const num = Number(value);
-      if (Number.isNaN(num) || num <= 0) return;
+      if (Number.isNaN(num) || num <= 0) return false;
       const el = $(inputId);
       el.value = el.value.trim() ? `${el.value.trim()}, ${num}` : `${num}`;
+      return true;
     }
 
     function onPullupDone() {
@@ -932,7 +1022,8 @@
     }
 
     function onPressDone() {
-      appendRep('actualPressReps', $('lastPressRep').value);
+      // 이 세트를 든 무게는 지금 고른 무게: 쉬는 동안 무게를 바꿔도 이 세트는 그대로 남음
+      if (appendRep('actualPressReps', $('lastPressRep').value)) setKgs.push($('dumbbellKg').value);
       completedSets += 1;
       updateSetDisplay();
       syncSaveButtonState();
@@ -1050,8 +1141,53 @@
     }
 
     /* ---------- 저장 ---------- */
+    function pressCount() {
+      return ($('actualPressReps').value.match(/\d+/g) || []).length;
+    }
+
+    // 프레스 횟수 칸을 손으로 고쳐 개수가 달라졌으면: 모자란 세트는 지금 무게로 채우고 남는 건 버림
+    function alignedSetKgs() {
+      const n = pressCount();
+      const cur = $('dumbbellKg').value;
+      const a = setKgs.slice(0, n);
+      while (a.length < n) a.push(cur);
+      return a;
+    }
+
+    // 시트 '덤벨무게' 칸에 넣을 무게: 가장 많이 든 무게, 같으면 나중 것
+    function mainKg(a) {
+      if (!a.length) return $('dumbbellKg').value;
+      const cnt = {};
+      let best = a[0], bestN = 0;
+      a.forEach(k => {
+        cnt[k] = (cnt[k] || 0) + 1;
+        if (cnt[k] >= bestN) { best = k; bestN = cnt[k]; }
+      });
+      return best;
+    }
+
+    function isMixed(a) { return new Set(a.map(Number)).size > 1; }
+
+    function renderSetKgLine() {
+      const line = $('setKgLine');
+      const a = alignedSetKgs();
+      const cur = $('dumbbellKg').value;
+      const mixed = isMixed(a);
+      if (!a.length || (!mixed && Number(a[0]) === Number(cur))) { line.hidden = true; line.innerHTML = ''; return; }
+      line.hidden = false;
+      line.innerHTML = `세트별 무게 <b${mixed ? ' class="mixed"' : ''}>${a.join(' · ')}kg</b>` +
+        `<button type="button" onclick="setAllKg()">모두 ${cur}kg로</button>`;
+    }
+
+    // 처음부터 무게를 잘못 골라 두었을 때 한 번에 고치기
+    function setAllKg() {
+      setKgs = alignedSetKgs().map(() => $('dumbbellKg').value);
+      syncSaveButtonState();
+    }
+
     function getCurrentSignature() {
       return [
+        alignedSetKgs().join(','),
         $('workoutDate').value,
         selectedDay,
         $('dumbbellKg').value,
@@ -1071,6 +1207,7 @@
         btn.textContent = '저장 중...';
       } else {
         const alreadySavedSame = !!lastSavedSignature && getCurrentSignature() === lastSavedSignature;
+        renderSetKgLine();
         btn.disabled = alreadySavedSame;
         btn.classList.toggle('saved-locked', alreadySavedSame);
         btn.textContent = alreadySavedSame ? '저장됨 (고치면 다시 저장 가능)' : '시트에 기록 저장';
@@ -1118,16 +1255,21 @@
       status.textContent = '기록 저장 중...';
 
       const r = ROUTINES[selectedDay];
+      const kgs = alignedSetKgs();
+      const memo = $('note').value.trim();
+      // 세트마다 무게가 달랐으면 시트 비고 맨 앞에 남김 (서버 코드를 안 바꿔도 기록됨)
+      const kgNote = isMixed(kgs) ? '세트별 무게: ' + kgs.join(', ') : '';
       const payload = {
         workoutDate: $('workoutDate').value,
         dayLabel: selectedDay,
         theme: r.theme,
-        dumbbellKg: $('dumbbellKg').value,
+        dumbbellKg: mainKg(kgs),
+        setKgs: kgs.map(Number),
         targetSets: $('targetSetsInput').value,
         completedSets: completedSets,
         actualPressReps: $('actualPressReps').value.trim(),
         actualPullupReps: $('actualPullupReps').value.trim(),
-        note: $('note').value.trim()
+        note: kgNote && memo ? kgNote + ' / ' + memo : (kgNote || memo)
       };
 
       google.script.run
