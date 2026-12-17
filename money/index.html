@@ -377,7 +377,7 @@
       <div id="dealBox"><div class="loading">자산 시트 읽는 중…</div></div>
     </div>
     <div class="card" style="order:1">
-      <h2><span>지금 비중 → 목표<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">막대가 지금 비중, 흰 선이 목표 비중이에요.</span></span></span><button class="btn sm" id="btnReloadP">다시 읽기</button></h2>
+      <h2><span>지금 비중 → 목표<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">막대가 지금 비중, 흰 선이 목표 비중이에요.<br>어느 자산이든 목표에서 5%p 이상 벗어날 때만 팔기·사기를 보여요. 그때는 전부 목표로 맞춰요. 그 안쪽은 매달 7일 매수로 맞춰져요.</span></span></span><button class="btn sm" id="btnReloadP">다시 읽기</button></h2>
       <p class="sub" id="pfSub"></p>
       <div id="pfTable" style="margin-top:8px"><div class="loading">자산 시트 읽는 중…</div></div>
     </div>
@@ -394,7 +394,7 @@
       <div id="mbWarn"></div>
     </div>
     <div class="card" style="order:2">
-      <h2><span>12월 22일 리밸런싱 할 일<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">위에서부터 차례로 하면 돼요.</span></span></span></h2>
+      <h2><span>12월 22일 리밸런싱 할 일<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">위에서부터 차례로 하면 돼요.<br>어느 자산이든 목표에서 5%p 이상 벗어났을 때만 할 일이 생겨요.</span></span></span></h2>
       <div id="actList"></div>
       <div id="actWarn"></div>
     </div>
@@ -1095,6 +1095,7 @@
 
   /* ───── 리밸런싱 ───── */
   let PF = null, TGT = null;
+  const BAND = 5;   // 목표에서 이만큼(%p) 이상 벗어날 때만 팔기·사기
   const isCashCls = c => PF && PF.holdings.some(h => h.cash && h.분류 === c);
   function saHtml() { const sa = PF && (PF.excluded || []).filter(e => e.setAside);
     return sa && sa.length ? '현금에서 뺀 돈<br>' + sa.map(e => esc(e.이름) + ' ' + man(e.평가) + ' (' + esc(e.이유) + ')').join('<br>') : ''; }
@@ -1353,8 +1354,12 @@
     cls.forEach(c => {
       cur[c] = H.filter(h => h.분류 === c).reduce((s, h) => s + h.평가, 0);
       tgt[c] = total * (TGT[c] || 0) / 100;
+    });
+    // 어느 자산이든 목표에서 BAND(%p) 이상 벗어났을 때만 전체를 목표로 맞춤
+    const trig = total > 0 && cls.some(c => Math.abs(tgt[c] - cur[c]) / total * 100 >= BAND);
+    cls.forEach(c => {
       const d = tgt[c] - cur[c];
-      buy[c] = d > PF.minTrade ? d : 0; sell[c] = -d > PF.minTrade ? -d : 0;
+      buy[c] = trig && d > PF.minTrade ? d : 0; sell[c] = trig && -d > PF.minTrade ? -d : 0;
     });
     const acts = [];
     const isISA = a => /ISA/.test(a);
@@ -1413,7 +1418,7 @@
     });
     const order = { 매도: 0, 이체: 1, 매수: 2 };
     merged.sort((a, b) => order[a.type] - order[b.type]);
-    return { total: total, cur: cur, tgt: tgt, acts: merged, cls: cls, H: H };
+    return { total: total, cur: cur, tgt: tgt, acts: merged, cls: cls, H: H, trig: trig };
   }
 
   function qtyHint(a) {
@@ -1436,7 +1441,7 @@
     // 자산별: 지금 비중 막대 + 목표 표시선 + 사고팔 금액
     $('#pfTable').innerHTML = p.cls.map(c => {
       const w = p.total ? p.cur[c] / p.total * 100 : 0, t = Number(TGT[c]) || 0, d = p.tgt[c] - p.cur[c];
-      const keep = Math.abs(d) <= PF.minTrade;
+      const keep = !p.trig || Math.abs(d) <= PF.minTrade;
       const mv = keep ? '<span class="move keep">그대로</span>' : d > 0 ? '<span class="move buy">+' + man(d) + ' 사기</span>' : '<span class="move sell">−' + man(-d) + ' 팔기</span>';
       return '<div class="cls"><div class="top"><span class="nm">' + clsName(c) + '</span>' + mv + '</div>' +
         '<div class="wbar"><i style="width:' + Math.min(100, w).toFixed(1) + '%"></i><u style="left:' + Math.min(100, t) + '%"></u></div>' +
@@ -1459,7 +1464,7 @@
         }
         const q = a.type === '이체' ? '' : qtyHint(a);
         return '<div class="act"><div class="n">' + (i + 1) + '</div><div>' + t + (q ? ' <span class="q">' + q + '</span>' : '') + '</div></div>';
-      }).join('') : '<p class="sub">모든 자산이 목표에서 ' + man(PF.minTrade) + ' 안쪽이라 할 일이 없어요.</p>';
+      }).join('') : '<p class="sub">' + (p.trig ? '모든 자산이 목표에서 ' + man(PF.minTrade) + ' 안쪽이라 할 일이 없어요.' : '모든 자산이 목표에서 ' + BAND + '%p 안쪽이라 할 일이 없어요.') + '</p>';
     $('#actWarn').innerHTML = warns.length ? '<div class="warn-line">' + warns.map((w, k) => '①②③④⑤⑥⑦⑧⑨'[k] + ' ' + esc(w)).join('<br>') + '</div>' : '';
 
     // 계좌별 보유 (접어 둠)
