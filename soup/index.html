@@ -60,7 +60,7 @@ textarea.f,input.f{width:100%;border:1px solid var(--line);border-radius:11px;ba
 :focus-visible{outline:3px solid var(--green);outline-offset:2px}
 [hidden]{display:none!important}
 .cc{display:inline-flex;align-items:center}.cc .chip{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}.cx{border:1px solid var(--line);border-left:0;background:var(--card2);color:var(--muted);min-height:40px;min-width:32px;border-radius:0 20px 20px 0;font-size:13px}
-.near{margin:8px 0 0;font-size:14px;color:var(--muted)}.near a{color:var(--text)}.near small{font-size:12px}
+.near{margin:8px 0 0;font-size:14px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -86,7 +86,7 @@ const VEG=[['양배추',1200,.3,'h'],['당근',200,.05,'h',1],['토마토',300,.
 // 단백질: [이름, 단위, 기본 수, 1단위 g, 빠져나오는 물, 넣는 때 f=처음에 볶기 m=마지막 채소와 e=불 끄기 직전, 짠맛 비율, 써는 말]
 // 35개 중: 소고기 16, 닭가슴살 7, 콩 통조림(강낭콩·병아리콩·베이크드빈) 5, 돼지고기(대패삼겹·국거리·소시지) 3. 참치·두부·계란·닭다리살은 0번.
 const PRO=[['소고기','g',300,1,.2,'f',0,'한입 크기로 썬 소고기'],['닭가슴살','g',400,1,.2,'m',0,'1.5cm로 작게 썬 닭가슴살'],['콩 통조림','캔',1,240,0,'m',.003,'물기 뺀 콩'],['돼지고기','g',300,1,.2,'f',0,'한입 크기로 썬 돼지고기']];
-// 실제 레시피: [이름, 주소, 재료(앱 이름, '캔'=토마토 캔·퓨레·소스)]. 고른 재료와 가장 비슷한 것을 레시피 위에 보여 줌.
+// 실제 레시피: [이름, 주소, 재료(앱 이름, '캔'=토마토 캔·퓨레·소스)]. 고른 재료가 가장 많이 겹치는(같으면 다른 재료가 적은) 것 이름을 레시피 위에 보여 줌.
 const RC=[
 ['만개의레시피 해독 마녀스프(35만 회)','https://www.10000recipe.com/recipe/6999508',['소고기','토마토','감자','양배추','양송이','당근','캔']],
 ['편스토랑 마녀스프','https://www.10000recipe.com/recipe/7022381',['소고기','당근','감자','셀러리','토마토','사과','브로콜리','양배추','캔']],
@@ -125,8 +125,8 @@ const RC=[
 ['Food Network 양배추 수프','https://www.foodnetwork.com/recipes/food-network-kitchen/cabbage-soup',['양송이','셀러리','당근','파프리카','양배추','캔']]
 ];
 function nearest(){const me=new Set([...Object.keys(S.v),...Object.keys(S.p)]);if(S.can)me.add('캔');if(!me.size)return null;
- let best=null;RC.forEach(r=>{const rs=new Set(r[2]);let n=0;me.forEach(x=>{if(rs.has(x))n++});const sc=n/(me.size+rs.size-n);if(!best||sc>best.sc)best={r,sc,n}});
- if(!best||!best.n)return null;const miss=best.r[2].filter(x=>x!=='캔'&&!me.has(x));return{name:best.r[0],url:best.r[1],miss}}
+ let best=null;RC.forEach(r=>{const rs=new Set(r[2]);let n=0;me.forEach(x=>{if(rs.has(x))n++});const ex=rs.size-n;if(!best||n>best.n||(n===best.n&&ex<best.ex))best={r,n,ex}});
+ if(!best||!best.n)return null;const cnt=[...me].filter(x=>x!=='캔').length,hit=best.r[2].filter(x=>x!=='캔'&&me.has(x)).length;return{name:best.r[0],hit,cnt}}
 // 양념: [이름, 정하는 법 k=완성 1kg당 양 | s=소금 중 이 양념이 맡는 몫, 값, 짠맛 비율(시판 표시 어림값), 넣는 때 f=볶을 때 p=물 넣을 때 m=마지막 5분 e=불 끄기 직전, 큰술당 g, 단위]
 // t: 홀토마토 캔 0=안 넣음 1=있으면 넣음 2=꼭 필요. 인기순.
 // 기본 = 만개의레시피에서 가장 많이 본 마녀스프(버터·카레·월계수잎, 약 35만 회, 6999508). 사용자는 고형 카레를 씀.
@@ -277,7 +277,7 @@ function drawCook(){
 function drawRecipe(c){
   const info='<details class="info"><summary aria-label="계산 기준">ⓘ</summary><div><p>물: 다 끓었을 때 국물이 건더기와 비슷하게 남도록 잡고, 채소·고기에서 나오는 물은 빼고 끓는 동안 날아가는 물(뚜껑 덮고 1분에 약 3ml)은 더해요. 날아가는 물은 재료 양이 아니라 시간과 냄비 크기로 정해요.</p><p>간: 완성 무게의 0.7%. 고형 카레·치킨스톡의 짠맛을 먼저 빼고 남은 만큼만 소금이에요.</p><p>고형 카레는 한 블록 110g(골든커리 220g 한 상자 = 2블록) 기준이에요. 고형 카레마다 짠맛이 조금 달라서 소금은 맛을 보며 넣어요.</p><p>맛은 인기순이에요. 기본은 만개의레시피에서 가장 많이 본 마녀스프(버터·카레·월계수잎)예요. 토마토는 해외에서 별점이 가장 높은 양배추 수프(Natasha’s Kitchen, 4.99점)로, 식초 없이 흑설탕으로 토마토 신맛을 잡아요. 물을 채소가 잠기게 넣으면 묽고 싱거워져요.</p><p>재료 목록은 실제 마녀스프·양배추 수프 35개에서 2번 이상 나온 것만, 많이 나온 순이에요.</p><p>상한: 냄비의 85%, 고기는 채소의 35%까지. 최소: 채소 합계 500g, 고기 100g.</p><label class="row">냄비 <input type="number" inputmode="decimal" id="pot" value="'+S.pot+'" style="width:70px;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--bg)"> L</label></div></details>';
   const nr=nearest();
-  const head='<div class="top"><h2>레시피</h2>'+info+'</div>'+(nr?'<p class="near">가장 비슷한 실제 레시피: <a href="'+esc(nr.url)+'" target="_blank" rel="noopener">'+esc(nr.name)+'</a>'+(nr.miss.length?'<br><small>이 레시피엔 '+esc(nr.miss.join('·'))+'도 들어가요</small>':'')+'</p>':'');
+  const head='<div class="top"><h2>레시피</h2>'+info+'</div>'+(nr?'<p class="near">참고한 실제 레시피: '+esc(nr.name)+' · 고른 재료 '+nr.cnt+'개 중 '+nr.hit+'개 같음</p>':'');
   if(c.short!=null)return head+'<p class="note">'+(c.haveV?'채소가 합쳐서 최소 '+MIN_VEG+'g은 있어야 국물 맛이 나요. '+c.short+'g 모자라요.':'있는 채소를 골라 주세요.')+'</p>';
   const it=[['버터',c.butter+'g',''],['양파',half(c.onionN),c.onion+'g'],['마늘',c.garlic+'쪽','다진 마늘 '+num(Math.round(c.garlic/3*2)/2)+'큰술'],['물',c.W+'ml',cup(c.W)]];
   if(c.fl.t===0&&S.can)it.push(['홀토마토 캔','안 넣음','']);else if(c.cans)it.push(['홀토마토 캔',c.cans+'개',S.can>c.cans?S.can+'개 중':'']);
