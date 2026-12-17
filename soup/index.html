@@ -83,7 +83,9 @@ textarea.f,input.f{width:100%;border:1px solid var(--line);border-radius:11px;ba
 // 애호박·무·단호박·콩나물·시금치·청경채는 한 번도 안 나와서 뺌(넣고 싶으면 '+ 다른 채소').
 const VEG=[['양배추',1200,.3,'h'],['당근',200,.05,'h',1],['토마토',300,.6,'h'],['감자',200,-.05,'h',1],['셀러리',150,.15,'h'],['브로콜리',600,.1,'s'],['파프리카',200,.15,'s'],['고구마',300,-.05,'h',1],['양송이',200,.35,'s'],['표고',100,.3,'s'],['새송이',200,.3,'s']];
 // 단백질: [이름, 단위, 기본 수, 1단위 g, 빠져나오는 물, 넣는 때 f=처음에 볶기 m=마지막 채소와 e=불 끄기 직전, 짠맛 비율, 써는 말]
-const PRO=[['소고기','g',300,1,.2,'f',0,'한입 크기로 썬 소고기'],['돼지 앞다리','g',300,1,.2,'f',0,'한입 크기로 썬 돼지고기'],['닭가슴살','g',400,1,.2,'m',0,'1.5cm로 작게 썬 닭가슴살'],['닭다리살','g',400,1,.2,'f',0,'한입 크기로 썬 닭다리살'],['두부','g',300,1,.1,'m',0,'깍둑 썬 두부'],['참치캔','캔',1,100,0,'m',.01,'기름 뺀 참치'],['계란','개',2,55,0,'e',0,'푼 계란']];
+// 마녀스프 14개(위 10개 + 7077174·7042956·7031532·7024002)에 나온 것만: 소고기 5, 닭가슴살 4, 없음 5.
+// 돼지고기·닭다리살·두부·참치캔·계란은 한 번도 안 나와서 뺌.
+const PRO=[['소고기','g',300,1,.2,'f',0,'한입 크기로 썬 소고기'],['닭가슴살','g',400,1,.2,'m',0,'1.5cm로 작게 썬 닭가슴살']];
 // 양념: [이름, 정하는 법 k=완성 1kg당 양 | s=소금 중 이 양념이 맡는 몫, 값, 짠맛 비율(시판 표시 어림값), 넣는 때 f=볶을 때 p=물 넣을 때 m=마지막 5분 e=불 끄기 직전, 큰술당 g, 단위]
 // t: 홀토마토 캔 0=안 넣음 1=있으면 넣음 2=꼭 필요. 인기순.
 // 기본 = 만개의레시피에서 가장 많이 본 마녀스프(버터·카레·월계수잎, 약 35만 회, 6999508). 사용자는 고형 카레를 씀.
@@ -113,12 +115,13 @@ const DEF={v:{},vw:{},p:{},pw:{},can:0,fl:'curry',pot:8,custom:[],bowl:'카레',
 let S=Object.assign({},DEF);try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const fresh=!localStorage.getItem(KEY);
 // 3차: 빠진 맛은 평소 맛으로, 5L 그대로면 곰솥 8L로
-if(fresh){S.m3=1;S.m6=1}
+if(fresh){S.m3=1;S.m6=1;S.m8=1}
 if(!S.m3){if(!FL.some(f=>f.id===S.fl))S.fl='curry';if(S.pot===5)S.pot=8;if(!BOWL.some(b=>b.n===S.bowl))S.bowl='카레';S.m3=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(S.fl==='sour')S.fl='tomato';
 // 6차: 빠진 채소는 '다른 채소'로 남기고, 버섯은 양송이로
 if(!S.m6){if('버섯'in S.v){S.v['양송이']=S.v['버섯'];delete S.v['버섯']}if('버섯'in S.vw){S.vw['양송이']=S.vw['버섯'];delete S.vw['버섯']}
  ['애호박','무','단호박','콩나물','시금치','청경채'].forEach(n=>{if(n in S.v&&!S.custom.includes(n))S.custom.push(n)});S.m6=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!S.m8){['돼지 앞다리','닭다리살','두부','참치캔','계란'].forEach(n=>{delete S.p[n];delete S.pw[n]});S.m8=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!FL.some(f=>f.id===S.fl))S.fl='curry';
 try{const o=JSON.parse(localStorage.getItem('soup.v1')||'null');if(o&&!localStorage.getItem(KEY)){S.log=(o.log||[]).map(l=>({d:l.d,n:l.n,it:l.p||''}));localStorage.setItem(KEY,JSON.stringify(S))}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('이 폰에 저장하지 못했어요.')}};
