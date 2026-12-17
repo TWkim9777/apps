@@ -365,7 +365,7 @@
   <div id="v-rebal" class="wrap cols hidden" style="gap:12px">
    <div class="col">
     <div class="card" style="order:0">
-      <h2><span>내 자산<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">큰 숫자는 IRP·SCHD를 뺀 값이고, '전체'는 IRP까지 넣은 값이에요. 배당과 아래 비중은 전체 기준이에요.<br>자산 시트 대시보드 값 그대로예요. 시세는 구글 파이낸스라 최대 20분 늦을 수 있어요. 수익률은 넣은 원금 대비, 배당은 세후예요.</span></span></span></h2>
+      <h2><span>내 자산<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">큰 숫자는 IRP·SCHD를 뺀 값이고, '전체'는 IRP까지 넣은 값이에요. 배당과 아래 비중은 전체 기준이에요.<br>자산 시트 대시보드 값 그대로예요. 시세는 구글 파이낸스라 최대 20분 늦을 수 있어요. 수익률은 넣은 원금 대비, 배당은 세후예요.<br>수익률·손익에는 지금 가진 종목으로 받은 배당·분배금을 더했어요(배당기록 탭, 같은 계좌·같은 종목). KOFR처럼 분배금이 나가면 그만큼 주가가 내려가서, 빼고 보면 손해처럼 보여요.</span></span></span></h2>
       <div id="sumBox"><div class="loading">자산 시트 읽는 중…</div></div>
     </div>
     <div class="card" style="order:0">
@@ -1315,11 +1315,16 @@
     const totX = g(X, /^총자산/), totA = g(A, /^총자산/);
     const plX = g(X, /^평가손익/), rtX = g(X, /^수익률/), rtA = g(A, /^수익률/);
     const divY = g(A, /예상\s*연배당/), divGot = g(A, /받은\s*배당/);
+    // 받은 배당·분배금 더한 손익(서버가 divHeld를 넘길 때만, 아니면 시트 값 그대로)
+    const D = PF.divHeld, inX = g(X, /원금/), inA = g(A, /원금/), plA = g(A, /^평가손익/);
+    let plX2 = plX, rtX2 = rtX, rtA2 = rtA;
+    if (D && plX != null) { plX2 = plX + (D.제외 || 0); if (inX) rtX2 = plX2 / inX * 100; }
+    if (D && plA != null && inA) rtA2 = (plA + (D.전체 || 0)) / inA * 100;
     const box = (k, v, cls, t, lines) => '<div class="stat"><div class="k">' + k + '</div><div class="v ' + (cls || '') + '"' + t + '>' + v + '</div>' +
       lines.filter(Boolean).map(l => '<div class="s">' + l + '</div>').join('') + '</div>';
     let h = '<div class="sum3">' +
       box('총자산', totX == null ? '–' : man(totX), '', ttl(totX), [totA != null ? '전체 ' + man(totA) : '']) +
-      box('수익률', pctS(rtX), tone(rtX), '', [plX != null ? manS(plX) : '', rtA != null ? '전체 ' + pctS(rtA) : '']) +
+      box('수익률', pctS(rtX2), tone(rtX2), ttl(plX2), [plX2 != null ? manS(plX2) : '', rtA2 != null ? '전체 ' + pctS(rtA2) : '']) +
       box('예상 연배당', divY == null ? '–' : man(divY), '', ttl(divY), [divGot != null ? '올해 ' + man(divGot) + ' 받음' : '']) +
       '</div>';
     const mix = (S.구성 || []).filter(m => (m.비중 || 0) > 0);
@@ -1470,12 +1475,18 @@
     // 계좌별 보유 (접어 둠)
     const acc = {};
     PF.holdings.forEach(h => { (acc[h.계좌] = acc[h.계좌] || []).push(h); });
-    $('#acctTable').innerHTML = '<table><tr><th>계좌 / 종목</th><th>분류</th><th>평가</th></tr>' + Object.keys(acc).map(a =>
-      '<tr><td colspan="2"><b>' + esc(a) + '</b></td><td><b>' + man(acc[a].reduce((s, h) => s + h.평가, 0)) + '</b></td></tr>' +
-      acc[a].map(h => '<tr><td class="muted">&nbsp;&nbsp;' + esc(h.이름) + '</td><td class="muted">' + esc(h.분류) + '</td><td>' + man(h.평가) + '</td></tr>').join('')).join('') + '</table>';
+    // 종목 손익 = 평가 − 매입 + 받은 배당·분배금 (서버가 매입을 안 넘기면 빈칸)
+    const plOf = h => h.cash || h.매입 == null ? null : h.평가 - h.매입 + (h.분배 || 0);
+    const plTxt = n => { if (n == null) return ''; const a = Math.abs(n), sg = n > 0 ? '+' : n < 0 ? '−' : '';
+      const t = a >= 10000 ? (a / 10000).toFixed(a >= 1000000 ? 0 : 1).replace(/\.0$/, '') + '만' : won(a);
+      return '<span style="color:var(' + (n > 0 ? '--danger' : n < 0 ? '--accent' : '--muted') + ')" title="' + esc((n < 0 ? '−' : '') + won(a)) + '">' + sg + t + '</span>'; };
+    const hasPl = PF.holdings.some(h => !h.cash && h.매입 != null);
+    $('#acctTable').innerHTML = '<table><tr><th>계좌 / 종목</th><th>분류</th><th>평가</th>' + (hasPl ? '<th>손익</th>' : '') + '</tr>' + Object.keys(acc).map(a =>
+      '<tr><td colspan="2"><b>' + esc(a) + '</b></td><td><b>' + man(acc[a].reduce((s, h) => s + h.평가, 0)) + '</b></td>' + (hasPl ? '<td></td>' : '') + '</tr>' +
+      acc[a].map(h => '<tr><td class="muted">&nbsp;&nbsp;' + esc(h.이름) + '</td><td class="muted">' + esc(h.분류) + '</td><td>' + man(h.평가) + '</td>' + (hasPl ? '<td>' + plTxt(plOf(h)) + '</td>' : '') + '</tr>').join('')).join('') + '</table>';
     const ex = PF.excluded;
     $('#exclTip').innerHTML = tip(esc((ex.length ? '계산에서 뺀 것: ' + ex.map(e => e.이름 + ' ' + man(e.평가) + '(' + e.이유 + ')').join(', ') : '') +
-      (PF.keepUsd ? ' · 달러는 $' + PF.keepUsd + ' 남기고 계산' : '') + ' · 수량·예수금은 시트에 마지막으로 적은 값이에요.').replace(/^ · /, '').replace(/ · /g, '<br>'));
+      (PF.keepUsd ? ' · 달러는 $' + PF.keepUsd + ' 남기고 계산' : '') + ' · 수량·예수금은 시트에 마지막으로 적은 값이에요. · 손익은 받은 배당·분배금까지 더한 값이에요.').replace(/^ · /, '').replace(/ · /g, '<br>'));
     renderMonthly();
   }
 
