@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161d">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>깨비 할 일</title>
+<style>
+:root{--bg:#14161d;--card:#1d212b;--card2:#272c38;--text:#f3f4f8;--muted:#a3a9b8;--line:#333a49;--accent:#f08a5d;--ok:#7cc98a;--warn:#f0b35d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:14px 14px calc(40px + env(safe-area-inset-bottom));background:var(--bg);color:var(--text);font:15.5px/1.5 -apple-system,"Noto Sans KR",sans-serif;word-break:keep-all}
+.wrap{max-width:520px;margin:0 auto;display:grid;gap:14px}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 8px}
+button,input,textarea{font:inherit;color:inherit}
+.top{display:flex;justify-content:space-between;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.mats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mats label{background:var(--card2);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--muted)}
+.mats input{display:block;width:100%;margin-top:2px;border:0;background:none;font-size:20px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:none;font-size:14px;font-weight:700}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#1b0d08}
+.it{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.it:last-child{border-bottom:0}
+.it b{font-size:15.5px}
+.it .eff{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.it .cost{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.it .miss{grid-column:1/-1;font-size:13px;color:var(--warn)}
+.it .done{grid-column:2;grid-row:2;min-height:36px;padding:4px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:13px;font-weight:700}
+.empty{color:var(--muted);font-size:14px}
+.cnt{color:var(--ok)}
+.i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--muted);font-size:12px;cursor:pointer;margin-left:4px;position:relative}
+.tip{display:none;position:absolute;right:0;top:26px;width:260px;z-index:5;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12.5px;line-height:1.5;color:var(--text);text-align:left;font-weight:400}
+.i.open .tip{display:block}
+@media(hover:hover){.i:hover .tip{display:block}}
+details summary{cursor:pointer;color:var(--muted);font-size:14px}
+textarea{width:100%;min-height:110px;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px;font-size:13px}
+.btn{min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:14px;margin-top:8px}
+.msg{font-size:13px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>깨비 이번 주 할 일</h1><span class="i" id="info">i<span class="tip">
+    · 비용은 깨비지지 계산기 값(성공률로 나눈 평균)이라 실제로는 한 번에 덜 들 수도 있어요.<br>
+    · '요혼석 아끼기'는 요혼석 1개당 전투력이 높은 순, '엽전 효율'은 계산기 순위 그대로예요.<br>
+    · 끝낸 건 '했어요'를 누르면 목록에서 빠져요. 다음 단계 값은 새 캡처를 받으면 채워요.<br>
+    · 입력한 값은 이 폰에만 저장돼요.</span></span></div>
+
+  <div class="card">
+    <h2>지금 가진 재료</h2>
+    <div class="mats" id="mats"></div>
+  </div>
+
+  <div class="card">
+    <div class="seg"><button data-m="yohon" class="on">요혼석 아끼기</button><button data-m="yeop">엽전 효율</button></div>
+    <h2>지금 할 것 <span class="cnt" id="nowCnt"></span></h2>
+    <div id="now"></div>
+  </div>
+
+  <div class="card">
+    <h2>재료 부족</h2>
+    <div id="later"></div>
+  </div>
+
+  <details class="card">
+    <summary>계산기 순위 바꾸기</summary>
+    <textarea id="paste" placeholder="깨비지지 스펙업 비교 목록을 길게 눌러 복사해 붙여 넣기"></textarea>
+    <button class="btn" id="apply">이 순위로 바꾸기</button>
+    <button class="btn" id="reset">처음 목록으로</button>
+    <div class="msg" id="pmsg"></div>
+  </details>
+</div>
+<script>
+const MATS=[['yohon','요혼석'],['cheon','천요석'],['hero','영웅 비법서'],['legend','전설 비법서'],['yeop','엽전']];
+// 2026-12-18 내 장비 기준 깨비지지 계산기 순위(엽전 효율순). cp=오르는 전투력, per=엽전 1만당
+const BASE=[
+ {n:'각반 ★0→1 돌파',yeop:22222,yohon:26.7,cheon:7.8,hero:7.8,cp:244,per:3.0},
+ {n:'허리띠 ★0→1 돌파',yeop:22222,yohon:26.7,cheon:7.8,hero:7.8,cp:243,per:3.0},
+ {n:'갑옷 ★0→1 돌파',yeop:22222,yohon:26.7,cheon:7.8,hero:7.8,cp:243,per:3.0},
+ {n:'장갑 ★0→1 돌파',yeop:22222,yohon:26.7,cheon:7.8,hero:7.8,cp:243,per:3.0},
+ {n:'신발 ★0→1 돌파',yeop:444444,yohon:88.9,cheon:7.8,legend:7.8,cp:377,per:3.1},
+ {n:'투구 ★0→1 돌파',yeop:444444,yohon:88.9,cheon:7.8,legend:7.8,cp:364,per:3.0},
+ {n:'귀걸이 ★0→1 돌파',yeop:30000,yohon:35.6,cheon:11.1,hero:10,cp:316,per:2.8},
+ {n:'팔찌 ★0→1 돌파',yeop:30000,yohon:35.6,cheon:11.1,hero:10,cp:316,per:2.8},
+ {n:'목걸이 +49→50 개방',yeop:1562500,yohon:330,cp:336,per:2.2},
+ {n:'신발 ★1→2 돌파',yeop:500000,yohon:100,cheon:17.5,legend:8.8,cp:392,per:1.7,after:'신발 ★0→1 돌파'}
+];
+const LEGEND=/^(투구|신발|무기|목걸이)/; // 내 전설 장비(비법서 종류 구분용)
+const S=JSON.parse(localStorage.getItem('kkaebi')||'{}');
+S.m=S.m||{};S.done=S.done||[];S.mode=S.mode||'yohon';
+let list=S.list||BASE;
+const save=()=>localStorage.setItem('kkaebi',JSON.stringify(S));
+const fmt=v=>v>=10000?(Math.ceil(v/1000)/10).toLocaleString()+'만':Math.ceil(v).toLocaleString();
+
+document.getElementById('mats').innerHTML=MATS.map(([k,l])=>`<label>${l}${k==='yeop'?' (만)':''}<input inputmode="decimal" data-k="${k}" value="${S.m[k]??''}" placeholder="0"></label>`).join('');
+document.querySelectorAll('#mats input').forEach(i=>i.oninput=()=>{S.m[i.dataset.k]=i.value;save();draw()});
+document.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.m===S.mode);b.onclick=()=>{S.mode=b.dataset.m;save();document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));draw()}});
+const info=document.getElementById('info');info.onclick=e=>{e.stopPropagation();info.classList.toggle('open')};document.onclick=()=>info.classList.remove('open');
+
+function costText(x){const p=[];if(x.yohon)p.push('요혼석 '+fmt(x.yohon));if(x.cheon)p.push('천요석 '+fmt(x.cheon));if(x.hero)p.push('영웅 비법서 '+fmt(x.hero));if(x.legend)p.push('전설 비법서 '+fmt(x.legend));if(x.yeop)p.push('엽전 '+fmt(x.yeop));return p.join(' · ')}
+function draw(){
+  const left={};MATS.forEach(([k])=>left[k]=(parseFloat(S.m[k])||0)*(k==='yeop'?10000:1));
+  let items=list.filter(x=>!S.done.includes(x.n)&&(!x.after||S.done.includes(x.after)));
+  if(S.mode==='yohon')items=[...items].sort((a,b)=>(b.cp/(b.yohon||0.1))-(a.cp/(a.yohon||0.1)));
+  const now=[],later=[];
+  items.forEach(x=>{
+    const miss=MATS.filter(([k])=>(x[k]||0)>left[k]).map(([k,l])=>l+' '+fmt(x[k]-left[k]));
+    if(!miss.length){MATS.forEach(([k])=>left[k]-=x[k]||0);now.push(x)}else later.push({...x,miss});
+  });
+  const row=(x,btn)=>`<div class="it"><b>${x.n}</b><span class="eff">+${x.cp}</span><span class="cost">${costText(x)} · 1만당 +${x.per}</span>${x.miss?`<span class="miss">모자람: ${x.miss.join(', ')}</span>`:''}${btn?`<button class="done" data-n="${x.n}">했어요</button>`:''}</div>`;
+  document.getElementById('now').innerHTML=now.length?now.map(x=>row(x,1)).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요.</div>';
+  document.getElementById('nowCnt').textContent=now.length?now.length+'개':'';
+  document.getElementById('later').innerHTML=later.length?later.map(x=>row(x,1)).join(''):'<div class="empty">없어요.</div>';
+  document.querySelectorAll('.done').forEach(b=>b.onclick=()=>{S.done.push(b.dataset.n);save();draw()});
+}
+// 깨비지지 '스펙업 비교' 목록 글을 읽어 순위로 바꿈. 숫자 순서: 엽전 환산, 엽전, ×요혼석, ×천요석, ×비법서
+document.getElementById('apply').onclick=()=>{
+  const t=document.getElementById('paste').value.replace(/\s+/g,' ');
+  const re=/(투구|갑옷|무기|허리띠|장갑|각반|신발|목걸이|귀걸이|팔찌|반지|가호 ?\d)\s*(★\d→\d|\+\d+→\d+)\s*(돌파|개방|강화)(.*?)\+([\d,]+)\s*1만당\s*\+?([\d.]+)/g;
+  const out=[];let m;
+  while((m=re.exec(t))){
+    const body=m[4],nums=(body.match(/(?<![×x\d.,])[\d,]{4,}/g)||[]).map(s=>+s.replace(/,/g,'')),xs=(body.match(/[×x]\s*([\d.]+)/g)||[]).map(s=>+s.replace(/[×x\s]/g,''));
+    const x={n:`${m[1]} ${m[2]} ${m[3]}`,yeop:nums[1]??nums[0]??0,cp:+m[5].replace(/,/g,''),per:+m[6]};
+    if(xs[0])x.yohon=xs[0];if(xs[1])x.cheon=xs[1];if(xs[2])x[LEGEND.test(m[1])?'legend':'hero']=xs[2];
+    out.push(x);
+  }
+  const msg=document.getElementById('pmsg');
+  if(!out.length){msg.textContent='목록을 못 읽었어요. 순위 목록 부분만 다시 복사해 주세요.';return}
+  list=out;S.list=out;S.done=[];save();draw();msg.textContent=out.length+'개를 읽었어요.';
+};
+document.getElementById('reset').onclick=()=>{list=BASE;delete S.list;S.done=[];save();draw();document.getElementById('pmsg').textContent='처음 목록으로 돌렸어요.'};
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
