@@ -46,6 +46,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border:1px solid var(--line)
     · 비용은 깨비지지 계산기 값(성공률로 나눈 평균)이라 실제로는 한 번에 덜 들 수도 있어요.<br>
     · '요혼석 아끼기'는 요혼석 1개당 전투력이 높은 순, '엽전 효율'은 계산기 순위 그대로예요.<br>
     · 끝낸 건 '했어요'를 누르면 목록에서 빠져요. 다음 단계 값은 새 캡처를 받으면 채워요.<br>
+    · 도술 돌파는 실패해도 단계가 안 떨어져요. 목록은 요기 폭발 ★6, 나머지 도술 ★0 기준이에요.<br>
     · 영웅(산척) 장비는 바꿀 예정이라 목록에서 뺐어요. 붙여 넣은 순위에서도 빠져요.<br>
     · 엽전 1만당 효율이나 요혼석 1개당 전투력이 지금 1등의 60%도 안 되면 '효율 낮아 뺀 것'으로 보내요. 위의 걸 끝내면 다시 올라올 수 있어요.<br>
     · 입력한 값은 이 폰에만 저장돼요.</span></span></div>
@@ -80,13 +81,28 @@ textarea{width:100%;min-height:110px;margin-top:8px;border:1px solid var(--line)
   </details>
 </div>
 <script>
-const MATS=[['yohon','요혼석'],['cheon','천요석'],['legend','전설 비법서'],['yeop','엽전']];
+const MATS=[['yohon','요혼석'],['cheon','천요석'],['legend','전설 비법서'],['book','도술 요령서'],['yeop','엽전']];
 // 2026-12-18 내 장비 기준 깨비지지 계산기 순위(엽전 효율순). cp=오르는 전투력, per=엽전 1만당
-const BASE=[
- {n:'신발 ★0→1 돌파',yeop:444444,yohon:88.9,cheon:7.8,legend:7.8,cp:377,per:3.1},
- {n:'투구 ★0→1 돌파',yeop:444444,yohon:88.9,cheon:7.8,legend:7.8,cp:364,per:3.0},
- {n:'목걸이 +49→50 개방',yeop:1562500,yohon:330,cp:336,per:2.2},
- {n:'신발 ★1→2 돌파',yeop:500000,yohon:100,cheon:17.5,legend:8.8,cp:392,per:1.7,after:'신발 ★0→1 돌파'}
+const BASE=[ // 12-18 계산기 순위(도술: 요기 폭발 ★6, 나머지 ★0 기준)
+ {n:'폭발하는 화살 ★0→1 돌파',yeop:110000,yohon:33,cheon:4.4,book:2.2,cp:402,per:6.1},
+ {n:'일점 저격 ★0→1 돌파',yeop:110000,yohon:33,cheon:4.4,book:2.2,cp:402,per:6.1},
+ {n:'집중 사격 ★0→1 돌파',yeop:110000,yohon:33,cheon:4.4,book:2.2,cp:402,per:6.1},
+ {n:'쐐기 화살 ★0→1 돌파',yeop:110000,yohon:33,cheon:4.4,book:2.2,cp:402,per:6.1},
+ {n:'사격 ★0→1 돌파',yeop:110000,yohon:33,cheon:4.4,book:2.2,cp:402,per:6.1},
+ {n:'폭발하는 화살 ★1→2 돌파',yeop:120000,yohon:36,cheon:4.8,book:2.4,cp:419,per:5.8,after:'폭발하는 화살 ★0→1 돌파'},
+ {n:'일점 저격 ★1→2 돌파',yeop:120000,yohon:36,cheon:4.8,book:2.4,cp:419,per:5.8,after:'일점 저격 ★0→1 돌파'},
+ {n:'집중 사격 ★1→2 돌파',yeop:120000,yohon:36,cheon:4.8,book:2.4,cp:419,per:5.8,after:'집중 사격 ★0→1 돌파'},
+ {n:'쐐기 화살 ★1→2 돌파',yeop:120000,yohon:36,cheon:4.8,book:2.4,cp:419,per:5.8,after:'쐐기 화살 ★0→1 돌파'},
+ {n:'사격 ★1→2 돌파',yeop:120000,yohon:36,cheon:4.8,book:2.4,cp:419,per:5.8,after:'사격 ★0→1 돌파'},
+ {n:'폭발하는 화살 ★2→3 돌파',yeop:130000,yohon:39,cheon:5.2,book:2.6,cp:419,per:5.4,after:'폭발하는 화살 ★1→2 돌파'},
+ {n:'일점 저격 ★2→3 돌파',yeop:130000,yohon:39,cheon:5.2,book:2.6,cp:419,per:5.4,after:'일점 저격 ★1→2 돌파'},
+ {n:'집중 사격 ★2→3 돌파',yeop:130000,yohon:39,cheon:5.2,book:2.6,cp:419,per:5.4,after:'집중 사격 ★1→2 돌파'},
+ {n:'쐐기 화살 ★2→3 돌파',yeop:130000,yohon:39,cheon:5.2,book:2.6,cp:419,per:5.4,after:'쐐기 화살 ★1→2 돌파'},
+ {n:'사격 ★2→3 돌파',yeop:130000,yohon:39,cheon:5.2,book:2.6,cp:419,per:5.4,after:'사격 ★1→2 돌파'},
+ {n:'신발 ★0→1 돌파',yeop:444444,yohon:88.9,cheon:7.8,legend:7.8,cp:530,per:4.3},
+ {n:'투구 ★0→1 돌파',yeop:444444,yohon:88.9,cheon:7.8,legend:7.8,cp:512,per:4.2},
+ {n:'목걸이 +49→50 개방',yeop:1562500,yohon:330,cp:473,per:3.0},
+ {n:'신발 ★1→2 돌파',yeop:500000,yohon:100,cheon:17.5,legend:8.8,cp:552,per:2.5,after:'신발 ★0→1 돌파'}
 ];
 const LEGEND=/^(투구|신발|무기|목걸이)/; // 내 전설 장비(비법서 종류 구분용)
 const SKIP=/^(갑옷|허리띠|장갑|각반|귀걸이|팔찌|반지)/; // 영웅(산척) 장비는 갈아치울 거라 뺌
@@ -101,7 +117,7 @@ document.querySelectorAll('#mats input').forEach(i=>i.oninput=()=>{S.m[i.dataset
 document.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.m===S.mode);b.onclick=()=>{S.mode=b.dataset.m;save();document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));draw()}});
 const info=document.getElementById('info');info.onclick=e=>{e.stopPropagation();info.classList.toggle('open')};document.onclick=()=>info.classList.remove('open');
 
-function costText(x){const p=[];if(x.yohon)p.push('요혼석 '+fmt(x.yohon));if(x.cheon)p.push('천요석 '+fmt(x.cheon));if(x.legend)p.push('전설 비법서 '+fmt(x.legend));if(x.yeop)p.push('엽전 '+fmt(x.yeop));return p.join(' · ')}
+function costText(x){const p=[];if(x.yohon)p.push('요혼석 '+fmt(x.yohon));if(x.cheon)p.push('천요석 '+fmt(x.cheon));if(x.legend)p.push('전설 비법서 '+fmt(x.legend));if(x.book)p.push('도술 요령서 '+fmt(x.book));if(x.yeop)p.push('엽전 '+fmt(x.yeop));return p.join(' · ')}
 function draw(){
   const left={};MATS.forEach(([k])=>left[k]=(parseFloat(S.m[k])||0)*(k==='yeop'?10000:1));
   let items=list.filter(x=>!S.done.includes(x.n)&&(!x.after||S.done.includes(x.after)));
@@ -124,16 +140,17 @@ function draw(){
   document.getElementById('lowCnt').textContent=low.length?low.length+'개':'';
   document.querySelectorAll('.done').forEach(b=>b.onclick=()=>{S.done.push(b.dataset.n);save();draw()});
 }
-// 깨비지지 '스펙업 비교' 목록 글을 읽어 순위로 바꿈. 숫자 순서: 엽전 환산, 엽전, ×요혼석, ×천요석, ×비법서
+// 깨비지지 '스펙업 비교' 목록 글을 읽어 순위로 바꿈. 숫자 순서: 엽전 환산, 엽전, ×요혼석, ×천요석, ×비법서(장비) 또는 ×요령서(도술)
 document.getElementById('apply').onclick=()=>{
   const t=document.getElementById('paste').value.replace(/\s+/g,' ');
-  const re=/(투구|갑옷|무기|허리띠|장갑|각반|신발|목걸이|귀걸이|팔찌|반지|가호 ?\d)\s*(★\d→\d|\+\d+→\d+)\s*(돌파|개방|강화)(.*?)\+([\d,]+)\s*1만당\s*\+?([\d.]+)/g;
+  const re=/([가-힣 ]{1,12}?(?: ?\d)?)\s*(★\d→\d|\+\d+→\d+)\s*(돌파|개방|강화)(.*?)\+([\d,]+)\s*1만당\s*\+?([\d.]+)/g;
+  const GEAR=/^(투구|갑옷|무기|허리띠|장갑|각반|신발|목걸이|귀걸이|팔찌|반지|가호)/;
   const out=[];let m;
   while((m=re.exec(t))){
-    if(SKIP.test(m[1]))continue;
+    m[1]=m[1].trim();if(!m[1]||SKIP.test(m[1]))continue;
     const body=m[4],nums=(body.match(/(?<![×x\d.,])[\d,]{4,}/g)||[]).map(s=>+s.replace(/,/g,'')),xs=(body.match(/[×x]\s*([\d.]+)/g)||[]).map(s=>+s.replace(/[×x\s]/g,''));
     const x={n:`${m[1]} ${m[2]} ${m[3]}`,yeop:nums[1]??nums[0]??0,cp:+m[5].replace(/,/g,''),per:+m[6]};
-    if(xs[0])x.yohon=xs[0];if(xs[1])x.cheon=xs[1];if(xs[2])x.legend=xs[2];
+    if(xs[0])x.yohon=xs[0];if(xs[1])x.cheon=xs[1];if(xs[2]){if(GEAR.test(m[1]))x.legend=xs[2];else x.book=xs[2]}
     out.push(x);
   }
   const msg=document.getElementById('pmsg');
