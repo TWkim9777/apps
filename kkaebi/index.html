@@ -47,6 +47,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border:1px solid var(--line)
     · '요혼석 아끼기'는 요혼석 1개당 전투력이 높은 순, '엽전 효율'은 계산기 순위 그대로예요.<br>
     · 끝낸 건 '했어요'를 누르면 목록에서 빠져요. 다음 단계 값은 새 캡처를 받으면 채워요.<br>
     · 영웅(산척) 장비는 바꿀 예정이라 목록에서 뺐어요. 붙여 넣은 순위에서도 빠져요.<br>
+    · 엽전 1만당 효율이나 요혼석 1개당 전투력이 지금 1등의 60%도 안 되면 '효율 낮아 뺀 것'으로 보내요. 위의 걸 끝내면 다시 올라올 수 있어요.<br>
     · 입력한 값은 이 폰에만 저장돼요.</span></span></div>
 
   <div class="card">
@@ -64,6 +65,11 @@ textarea{width:100%;min-height:110px;margin-top:8px;border:1px solid var(--line)
     <h2>재료 부족</h2>
     <div id="later"></div>
   </div>
+
+  <details class="card" id="lowBox">
+    <summary>효율 낮아 뺀 것 <span id="lowCnt"></span></summary>
+    <div id="low"></div>
+  </details>
 
   <details class="card">
     <summary>계산기 순위 바꾸기</summary>
@@ -100,6 +106,11 @@ function draw(){
   const left={};MATS.forEach(([k])=>left[k]=(parseFloat(S.m[k])||0)*(k==='yeop'?10000:1));
   let items=list.filter(x=>!S.done.includes(x.n)&&(!x.after||S.done.includes(x.after)));
   if(S.mode==='yohon')items=[...items].sort((a,b)=>(b.cp/(b.yohon||0.1))-(a.cp/(a.yohon||0.1)));
+  // 기회비용: 엽전 1만당 효율이나 요혼석 1개당 전투력이 지금 가장 좋은 것의 60%도 안 되면 뺌
+  const yoh=x=>x.yohon?x.cp/x.yohon:Infinity;
+  const bestPer=Math.max(0,...items.map(x=>x.per)),bestYoh=Math.max(0,...items.filter(x=>x.yohon).map(yoh));
+  const low=[];
+  items=items.filter(x=>{const r=[];if(x.per<bestPer*0.6)r.push('엽전 효율 낮음');if(x.yohon&&yoh(x)<bestYoh*0.6)r.push('요혼석 대비 낮음');if(r.length){low.push({...x,why:r});return false}return true});
   const now=[],later=[];
   items.forEach(x=>{
     const miss=MATS.filter(([k])=>(x[k]||0)>left[k]).map(([k,l])=>l+' '+fmt(x[k]-left[k]));
@@ -109,6 +120,8 @@ function draw(){
   document.getElementById('now').innerHTML=now.length?now.map(x=>row(x,1)).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요.</div>';
   document.getElementById('nowCnt').textContent=now.length?now.length+'개':'';
   document.getElementById('later').innerHTML=later.length?later.map(x=>row(x,1)).join(''):'<div class="empty">없어요.</div>';
+  document.getElementById('low').innerHTML=low.length?low.map(x=>`<div class="it"><b>${x.n}</b><span class="eff">+${x.cp}</span><span class="cost">${costText(x)} · 1만당 +${x.per}</span><span class="miss">${x.why.join(', ')}</span></div>`).join(''):'<div class="empty">없어요.</div>';
+  document.getElementById('lowCnt').textContent=low.length?low.length+'개':'';
   document.querySelectorAll('.done').forEach(b=>b.onclick=()=>{S.done.push(b.dataset.n);save();draw()});
 }
 // 깨비지지 '스펙업 비교' 목록 글을 읽어 순위로 바꿈. 숫자 순서: 엽전 환산, 엽전, ×요혼석, ×천요석, ×비법서
