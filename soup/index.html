@@ -45,6 +45,7 @@ ol{margin:12px 0 0;padding-left:22px}ol li{padding:5px 0}ol li::marker{font-weig
 .step b{min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
 .li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .li b{display:block}.li small{color:var(--muted)}
+.fb{grid-column:1/-1;gap:6px;align-items:center;flex-wrap:nowrap}.fb .chip{padding:4px 10px;font-size:13px}
 details.info{position:relative}
 details.info summary{list-style:none;cursor:pointer;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);font-weight:800}
 details.info summary::-webkit-details-marker{display:none}
@@ -150,7 +151,10 @@ const BOWL=[
  {n:'순두부',x:[['순두부',175,'g'],['파마산 치즈가루',1,'작은술']],s:'수프에 순두부를 숟가락으로 떠 넣고 2분 끓인 뒤 치즈가루를 뿌린다.'}
 ];
 const HINT={'양배추':'1통≈1.2kg','브로콜리':'1개≈300g','당근':'1개≈200g','고구마':'1개≈200g','감자':'1개≈200g'};
-const MIN_VEG=500,MIN_PRO=100,PRO_RATIO=.35,SALT=.007,FILL=.85;
+const MIN_VEG=500,MIN_PRO=100,PRO_RATIO=.35,SALT=.007,SALT_STEP=.0005,FILL=.85;
+// 간 맞추기: 끓인 뒤 '짰음'은 -1, '싱거움'은 +1. 한 번에 0.05%씩, 0.55~0.85%.
+const saltRate=()=>SALT+SALT_STEP*Math.max(-3,Math.min(3,S.sa||0)),pct=r=>(r*100).toFixed(2).replace(/0$/,'')+'%';
+const FB=[[-1,'짰음'],[0,'딱 맞음'],[1,'싱거움']];
 const KEY='soup.v2',$=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF={v:{},vw:{},p:{},pw:{},can:0,fl:'curry',pot:8,custom:[],bowl:'카레',bn:1,log:[],batch:null};
 let S=Object.assign({},DEF);try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
@@ -216,10 +220,10 @@ function calc(){
     const solid=sum(parts.map(([g,r])=>g*(1-r))),out=sum(parts.map(([g,r])=>g*r));
     const W=Math.max(300,r50(.7*solid-out+E));
     let Fw=sum(parts.map(x=>x[0]))+W-E;
-    const tgt=SALT*Fw;let fromS=sum(pro.map(x=>x.g*x.d[6]));
+    const tgt=saltRate()*Fw;let fromS=sum(pro.map(x=>x.g*x.d[6]));
     const seas=fl.x.map(s=>{const g=s[1]==='k'?s[2]*Fw/1000:s[1]==='c'?s[2]*cans:s[2]*tgt/s[3];fromS+=g*s[3];return{n:s[0],g,when:s[4],per:s[5],u:s[6]}});
     Fw+=sum(seas.filter(s=>s.u==='ml').map(s=>s.g));
-    const salt=Math.max(0,SALT*Fw-fromS);
+    const salt=Math.max(0,saltRate()*Fw-fromS);
     const butter=Math.max(10,Math.round(12*Fw/10000)*10),bay=Math.min(4,Math.max(2,Math.round(Fw/1000)));
     res={fl,veg,pro,V,onionN,onion,garlic,cans,T2,T3,TR,E,W,Fw,seas,salt,butter,bay,potOver:vs<1};
     if(Fw+E<=potMax)break;
@@ -275,14 +279,14 @@ function drawCook(){
   '<section class="card" id="rcp">'+drawRecipe(calc())+'</section>';
 }
 function drawRecipe(c){
-  const info='<details class="info"><summary aria-label="계산 기준">ⓘ</summary><div><p>물: 다 끓었을 때 국물이 건더기와 비슷하게 남도록 잡고, 채소·고기에서 나오는 물은 빼고 끓는 동안 날아가는 물(뚜껑 덮고 1분에 약 3ml)은 더해요. 날아가는 물은 재료 양이 아니라 시간과 냄비 크기로 정해요.</p><p>간: 완성 무게의 0.7%. 고형 카레·치킨스톡의 짠맛을 먼저 빼고 남은 만큼만 소금이에요.</p><p>고형 카레는 한 블록 110g(골든커리 220g 한 상자 = 2블록) 기준이에요. 고형 카레마다 짠맛이 조금 달라서 소금은 맛을 보며 넣어요.</p><p>맛은 인기순이에요. 기본은 만개의레시피에서 가장 많이 본 마녀스프(버터·카레·월계수잎)예요. 토마토는 해외에서 별점이 가장 높은 양배추 수프(Natasha’s Kitchen, 4.99점)로, 식초 없이 흑설탕으로 토마토 신맛을 잡아요. 물을 채소가 잠기게 넣으면 묽고 싱거워져요.</p><p>재료 목록은 실제 마녀스프·양배추 수프 35개에서 2번 이상 나온 것만, 많이 나온 순이에요.</p><p>상한: 냄비의 85%, 고기는 채소의 35%까지. 최소: 채소 합계 500g, 고기 100g.</p><label class="row">냄비 <input type="number" inputmode="decimal" id="pot" value="'+S.pot+'" style="width:70px;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--bg)"> L</label></div></details>';
+  const info='<details class="info"><summary aria-label="계산 기준">ⓘ</summary><div><p>물: 다 끓었을 때 국물이 건더기와 비슷하게 남도록 잡고, 채소·고기에서 나오는 물은 빼고 끓는 동안 날아가는 물(뚜껑 덮고 1분에 약 3ml)은 더해요. 날아가는 물은 재료 양이 아니라 시간과 냄비 크기로 정해요.</p><p>간: 완성 무게의 0.7%. 고형 카레·치킨스톡의 짠맛을 먼저 빼고 남은 만큼만 소금이에요. 끓인 기록에서 \'짰음\'·\'싱거움\'을 누르면 다음 번부터 한 번에 0.05%씩 바뀌어요(0.55~0.85%).</p><p>고형 카레는 한 블록 110g(골든커리 220g 한 상자 = 2블록) 기준이에요. 고형 카레마다 짠맛이 조금 달라서 소금은 맛을 보며 넣어요.</p><p>맛은 인기순이에요. 기본은 만개의레시피에서 가장 많이 본 마녀스프(버터·카레·월계수잎)예요. 토마토는 해외에서 별점이 가장 높은 양배추 수프(Natasha’s Kitchen, 4.99점)로, 식초 없이 흑설탕으로 토마토 신맛을 잡아요. 물을 채소가 잠기게 넣으면 묽고 싱거워져요.</p><p>재료 목록은 실제 마녀스프·양배추 수프 35개에서 2번 이상 나온 것만, 많이 나온 순이에요.</p><p>상한: 냄비의 85%, 고기는 채소의 35%까지. 최소: 채소 합계 500g, 고기 100g.</p><label class="row">냄비 <input type="number" inputmode="decimal" id="pot" value="'+S.pot+'" style="width:70px;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--bg)"> L</label></div></details>';
   const nr=nearest();
   const head='<div class="top"><h2>레시피</h2>'+info+'</div>'+(nr?'<p class="near">참고한 실제 레시피: '+esc(nr.name)+' · 고른 재료 '+nr.cnt+'개 중 '+nr.hit+'개 같음</p>':'');
   if(c.short!=null)return head+'<p class="note">'+(c.haveV?'채소가 합쳐서 최소 '+MIN_VEG+'g은 있어야 국물 맛이 나요. '+c.short+'g 모자라요.':'있는 채소를 골라 주세요.')+'</p>';
   const it=[['버터',c.butter+'g',''],['양파',half(c.onionN),c.onion+'g'],['마늘',c.garlic+'쪽','다진 마늘 '+num(Math.round(c.garlic/3*2)/2)+'큰술'],['물',c.W+'ml',cup(c.W)]];
   if(c.fl.t===0&&S.can)it.push(['홀토마토 캔','안 넣음','']);else if(c.cans)it.push(['홀토마토 캔',c.cans+'개',S.can>c.cans?S.can+'개 중':'']);
   c.seas.forEach(s=>it.push(s.u==='블록'?[s.n,Math.max(10,Math.round(s.g/10)*10)+'g',blk(s.g)+' · 1블록 110g']:[s.n,spoon(s.g,s.per,s.u),s.per?Math.round(s.g)+'g':'']));
-  if(c.salt>=1.5)it.push(['소금','최대 '+saltTxt(c.salt),Math.round(c.salt)+'g']);
+  if(c.salt>=1.5)it.push(['소금','최대 '+saltTxt(c.salt),Math.round(c.salt)+'g'+(S.sa?' · 간 '+pct(saltRate()):'')]);
   it.push(['월계수잎',c.bay+'장','없으면 빼도 됨'],['후추','10번쯤','']);
   return head+'<div class="big"><div><small>물</small><b>'+c.W+'ml</b></div><div><small>완성 · '+Math.max(1,Math.round(c.Fw/400))+'그릇</small><b>'+(c.Fw/1000).toFixed(1)+'L</b></div></div>'+
   (c.left.length?'<p class="note">남는 양(다음 번·냉동): '+esc(c.left.map(x=>x[0]+' '+x[1]+x[2]).join(', '))+(c.potOver?' · 냄비 '+S.pot+'L 기준':'')+'</p>':'')+
@@ -302,7 +306,7 @@ function drawBowl(){
   '<ol><li>'+esc(b.s)+'</li><li>맛을 보고 짜면 물을, 싱거우면 소금을 조금 넣는다.</li></ol></section>';
 }
 function drawLog(){
-  return'<section class="card"><h2>끓인 기록</h2>'+(S.log.length?S.log.slice(0,60).map((l,i)=>'<div class="li"><span><b>'+esc(l.d+' · '+l.n)+'</b><small>'+esc(l.it||'')+'</small></span><button class="btn" data-undo="'+i+'">지우기</button></div>').join(''):'<p class="muted">아직 없어요.</p>')+'</section>'+
+  return'<section class="card"><h2>끓인 기록</h2>'+(S.log.length?S.log.slice(0,60).map((l,i)=>'<div class="li"><span><b>'+esc(l.d+' · '+l.n)+(l.f!=null&&i?' · '+FB.find(x=>x[0]===l.f)[1]:'')+'</b><small>'+esc(l.it||'')+'</small></span><button class="btn" data-undo="'+i+'">지우기</button>'+(i?'':'<div class="row fb"><small>간 어땠어요?</small>'+FB.map(x=>'<button class="chip'+(l.f===x[0]?' on':'')+'" data-fb="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>')+'</div>').join(''):'<p class="muted">아직 없어요.</p>')+'</section>'+
   '<section class="card"><div class="top"><h2>백업</h2><span class="muted" style="font-size:13px">이 폰에만 저장</span></div><div class="row" style="margin-top:10px"><button class="btn" id="exp">백업 복사</button><button class="btn" id="imp">백업 붙여넣기</button></div><div id="impBox" hidden><textarea class="f" id="impT" rows="4" aria-label="백업 내용"></textarea><button class="btn main" id="impGo">되돌리기</button></div></section>';
 }
 function drawBatch(){
@@ -338,7 +342,8 @@ document.addEventListener('click',e=>{
   else if(d.bowl){S.bowl=d.bowl;save();draw()}
   else if(d.bn){S.bn=Math.max(1,Math.min(6,S.bn+ +d.bn));save();draw()}
   else if(d.t){ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();tEnd=Date.now()+d.t*6e4;clearInterval(tInt);tInt=setInterval(tick,500);tick()}
-  else if(d.undo){S.log.splice(+d.undo,1);save();draw()}
+  else if(d.undo){const l=S.log[+d.undo];if(l&&l.f)S.sa=Math.max(-3,Math.min(3,(S.sa||0)-l.f));S.log.splice(+d.undo,1);save();draw()}
+  else if(d.fb!=null){const l=S.log[0];if(!l)return;const f=+d.fb;S.sa=Math.max(-3,Math.min(3,(S.sa||0)-(l.f||0)+f));l.f=f;save();draw();toast(f<0?'다음 번 간을 조금 줄여요(소금 기준 '+pct(saltRate())+').':f>0?'다음 번 간을 조금 올려요(소금 기준 '+pct(saltRate())+').':'지금 간 그대로 갈게요.')}
   else switch(b.id){
     case'rnd':{const ok=f=>f.id!==S.fl&&!(f.t===2&&!S.can),recent=S.log.slice(0,2).map(l=>l.n);let c=FL.filter(f=>ok(f)&&!recent.includes(f.n));if(!c.length)c=FL.filter(ok);S.fl=c[Math.floor(Math.random()*c.length)].id;save();draw();break}
     case'clr':S.v={};S.p={};save();draw();break;
