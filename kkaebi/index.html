@@ -48,7 +48,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border:1px solid var(--line)
     · 끝낸 건 '했어요'를 누르면 목록에서 빠져요. 다음 단계 값은 새 캡처를 받으면 채워요.<br>
     · 도술 돌파는 실패해도 단계가 안 떨어져요. 목록은 요기 폭발 ★6, 나머지 도술 ★0 기준이에요.<br>
     · 영웅(산척) 장비는 바꿀 예정이라 목록에서 뺐어요. 붙여 넣은 순위에서도 빠져요.<br>
-    · 엽전 1만당 효율이나 요혼석 1개당 전투력이 지금 1등의 60%도 안 되면 '효율 낮아 뺀 것'으로 보내요. 위의 걸 끝내면 다시 올라올 수 있어요.<br>
+    · 지금 탭 기준 효율이 1등의 60%도 안 되면 효율 낮은 것으로 봐요. 위의 것과 그다음 단계 몫을 빼고도 재료가 남으면 '지금 할 것'에 '남는 재료로' 표시로 넣고, 모자라면 '효율 낮아 뺀 것'으로 보내요.<br>
     · 입력한 값은 이 폰에만 저장돼요.</span></span></div>
 
   <div class="card">
@@ -120,25 +120,33 @@ const info=document.getElementById('info');info.onclick=e=>{e.stopPropagation();
 function costText(x){const p=[];if(x.yohon)p.push('요혼석 '+fmt(x.yohon));if(x.cheon)p.push('천요석 '+fmt(x.cheon));if(x.legend)p.push('전설 비법서 '+fmt(x.legend));if(x.book)p.push('도술 요령서 '+fmt(x.book));if(x.yeop)p.push('엽전 '+fmt(x.yeop));return p.join(' · ')}
 function draw(){
   const left={};MATS.forEach(([k])=>left[k]=(parseFloat(S.m[k])||0)*(k==='yeop'?10000:1));
-  let items=list.filter(x=>!S.done.includes(x.n)&&(!x.after||S.done.includes(x.after)));
-  if(S.mode==='yohon')items=[...items].sort((a,b)=>(b.cp/(b.yohon||0.1))-(a.cp/(a.yohon||0.1)));
-  // 기회비용: 엽전 1만당 효율이나 요혼석 1개당 전투력이 지금 가장 좋은 것의 60%도 안 되면 뺌
-  const yoh=x=>x.yohon?x.cp/x.yohon:Infinity;
-  const bestPer=Math.max(0,...items.map(x=>x.per)),bestYoh=Math.max(0,...items.filter(x=>x.yohon).map(yoh));
-  const low=[];
-  items=items.filter(x=>{const r=[];if(x.per<bestPer*0.6)r.push('엽전 효율 낮음');if(x.yohon&&yoh(x)<bestYoh*0.6)r.push('요혼석 대비 낮음');if(r.length){low.push({...x,why:r});return false}return true});
-  const now=[],later=[];
-  items.forEach(x=>{
-    const miss=MATS.filter(([k])=>(x[k]||0)>left[k]).map(([k,l])=>l+' '+fmt(x[k]-left[k]));
-    if(!miss.length){MATS.forEach(([k])=>left[k]-=x[k]||0);now.push(x)}else later.push({...x,miss});
-  });
-  const row=(x,btn)=>`<div class="it"><b>${x.n}</b><span class="eff">+${x.cp}</span><span class="cost">${costText(x)} · 1만당 +${x.per}</span>${x.miss?`<span class="miss">모자람: ${x.miss.join(', ')}</span>`:''}${btn?`<button class="done" data-n="${x.n}">했어요</button>`:''}</div>`;
-  document.getElementById('now').innerHTML=now.length?now.map(x=>row(x,1)).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요.</div>';
+  const yoh=x=>x.cp/(x.yohon||0.1);
+  // 지금 탭 기준 하나로만 효율을 봄: 요혼석 아끼기=요혼석 1개당 전투력, 엽전 효율=계산기 순위(1만당)
+  const score=S.mode==='yohon'?yoh:x=>x.per;
+  const pending=list.filter(x=>!S.done.includes(x.n));
+  const open=x=>!x.after||S.done.includes(x.after);
+  let items=pending.filter(open);
+  if(S.mode==='yohon')items.sort((a,b)=>yoh(b)-yoh(a));
+  const best=Math.max(0,...items.map(score));
+  const isLow=x=>score(x)<best*0.6;
+  const now=[],later=[],low=[];
+  const need=x=>MATS.filter(([k])=>(x[k]||0)>left[k]).map(([k,l])=>l+' '+fmt(x[k]-left[k]));
+  const take=x=>MATS.forEach(([k])=>left[k]-=x[k]||0);
+  // 1) 효율 좋은 것부터 재료 배정
+  items.filter(x=>!isLow(x)).forEach(x=>{const m=need(x);if(!m.length){take(x);now.push(x)}else later.push({...x,miss:m})});
+  // 2) 앞 단계 끝나면 열릴 효율 좋은 다음 단계 몫은 남겨 둠
+  pending.filter(x=>!open(x)&&!isLow(x)).forEach(x=>MATS.forEach(([k])=>left[k]=Math.max(0,left[k]-(x[k]||0))));
+  // 3) 효율 낮은 것은 그러고도 재료가 남으면 지금 할 것에 넣음
+  items.filter(isLow).forEach(x=>{const m=need(x);if(!m.length){take(x);now.push({...x,extra:1})}else low.push({...x,why:['효율 낮음 · 위의 것 하고 나면 '+m.join(', ')+' 모자람']})});
+  const row=(x,btn)=>`<div class="it"><b>${x.n}</b><span class="eff">+${x.cp}</span><span class="cost">${costText(x)} · 1만당 +${x.per}${x.extra?' · 남는 재료로':''}</span>${x.miss?`<span class="miss">모자람: ${x.miss.join(', ')}</span>`:''}${btn?`<button class="done" data-n="${x.n}">했어요</button>`:''}</div>`;
+  const allDone=!items.length;
+  document.getElementById('now').innerHTML=now.length?now.map(x=>row(x,1)).join(''):allDone?'<div class="empty">목록을 다 했어요('+S.done.length+'개). 새 캡처 순위를 아래에 붙여 넣거나 했어요 기록을 지워 주세요.</div><button class="btn" id="undoAll">했어요 기록 지우기</button>':'<div class="empty">지금 재료로 할 수 있는 게 없어요.</div>';
   document.getElementById('nowCnt').textContent=now.length?now.length+'개':'';
   document.getElementById('later').innerHTML=later.length?later.map(x=>row(x,1)).join(''):'<div class="empty">없어요.</div>';
   document.getElementById('low').innerHTML=low.length?low.map(x=>`<div class="it"><b>${x.n}</b><span class="eff">+${x.cp}</span><span class="cost">${costText(x)} · 1만당 +${x.per}</span><span class="miss">${x.why.join(', ')}</span></div>`).join(''):'<div class="empty">없어요.</div>';
   document.getElementById('lowCnt').textContent=low.length?low.length+'개':'';
   document.querySelectorAll('.done').forEach(b=>b.onclick=()=>{S.done.push(b.dataset.n);save();draw()});
+  const u=document.getElementById('undoAll');if(u)u.onclick=()=>{S.done=[];save();draw()};
 }
 // 깨비지지 '스펙업 비교' 목록 글을 읽어 순위로 바꿈. 숫자 순서: 엽전 환산, 엽전, ×요혼석, ×천요석, ×비법서(장비) 또는 ×요령서(도술)
 document.getElementById('apply').onclick=()=>{
