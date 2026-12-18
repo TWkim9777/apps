@@ -42,6 +42,16 @@
     .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .theme-btn { flex: none; width: 40px; height: 40px; border-radius: 11px; border: 1px solid var(--border); background: var(--card-2);
       color: var(--text); font-size: 18px; line-height: 1; display: grid; place-items: center; padding: 0; }
+    .head-btns { display: flex; gap: 6px; }
+    .theme-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .ord-bar { display: none; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0 10px; padding: 6px 8px;
+      border: 1px dashed var(--accent); border-radius: 10px; font-size: 13px; color: var(--muted); }
+    .ordering .ord-bar { display: flex; }
+    .ord-bar .mv { display: flex; gap: 6px; }
+    .ord-bar button { min-width: 44px; min-height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 16px; }
+    .ord-bar button:disabled { opacity: .35; }
+    #ordReset { display: none; }
+    .ordering #ordReset { display: inline-flex; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html { -webkit-text-size-adjust: 100%; }
     body { margin: 0; padding: 12px 12px 90px; background: var(--bg); color: var(--text);
@@ -258,7 +268,11 @@
 <div class="wrap">
   <div class="card">
     <div class="head"><h1 id="appTitle">가계부</h1>
-      <button type="button" class="theme-btn" id="themeBtn" aria-label="밝은·어두운 화면 바꾸기" title="밝은·어두운 화면 바꾸기"></button></div>
+      <div class="head-btns">
+        <button type="button" class="btn sm" id="ordReset">처음 순서로</button>
+        <button type="button" class="theme-btn" id="ordBtn" aria-label="카드 순서 바꾸기" title="카드 순서 바꾸기">⇅</button>
+        <button type="button" class="theme-btn" id="themeBtn" aria-label="밝은·어두운 화면 바꾸기" title="밝은·어두운 화면 바꾸기"></button>
+      </div></div>
     <p class="sub" id="topSub">불러오는 중…</p>
     <div class="tabs" style="margin-top:12px">
       <button class="tab active" data-tab="ledger">가계부</button>
@@ -540,6 +554,8 @@
   });
   function showView(v) {
     ['ledger', 'rules', 'rebal'].forEach(x => $('#v-' + x).classList.toggle('hidden', x !== v));
+    try { localStorage.setItem('money.view', v); } catch (e) {}
+    if (window.ordSync) ordSync(v);
     if (v === 'rebal') { if (!PF) loadPortfolio(); else renderMonthly(); }
     if (v === 'rules') loadRules();
     window.scrollTo(0, 0);
@@ -1611,6 +1627,95 @@
   }
 
   loadLedger();
+  // 새로고침해도 보던 탭 그대로 (분류 사전은 가계부 탭 안 화면)
+  (function () {
+    let v = ''; try { v = localStorage.getItem('money.view') || ''; } catch (e) {}
+    if (v !== 'rebal' && v !== 'rules') return;
+    const tab = v === 'rebal' ? 'rebal' : 'ledger';
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
+    document.getElementById('appTitle').textContent = document.querySelector('.tab[data-tab="' + tab + '"]').textContent;
+    showView(v);
+  })();
+</script>
+<script>
+  /* ───── 카드 순서 바꾸기 (이 기기에만 저장) ───── */
+  (function () {
+    const wide = matchMedia('(min-width: 980px)');
+    const views = ['ledger', 'rebal'];
+    const key = v => 'money.order.' + v;
+    let editing = false, cur = 'ledger';
+    // 처음 순서 = 화면에 적힌 order 값 → 같으면 HTML 순서
+    const base = {};
+    views.forEach(v => {
+      const cards = Array.from(document.querySelectorAll('#v-' + v + ' .card'));
+      cards.forEach((c, i) => {
+        c.dataset.k = v + i;
+        const t = c.querySelector('h2 > span, summary');
+        const name = (t ? (t.childNodes[0].textContent || '').trim() : '') || (i === 0 ? '기간·합계' : '이 카드');
+        const bar = document.createElement('div');
+        bar.className = 'ord-bar';
+        bar.innerHTML = '<span data-n="' + name + '">' + (t ? '이 카드 옮기기' : name) + '</span><span class="mv"><button type="button" data-d="-1" aria-label="위로">▲</button><button type="button" data-d="1" aria-label="아래로">▼</button></span>';
+        bar.querySelectorAll('button').forEach(b => b.onclick = () => move(v, c, +b.dataset.d));
+        c.insertBefore(bar, c.firstChild);
+      });
+      base[v] = cards.map((c, i) => ({ k: c.dataset.k, o: +(c.style.order || 0), i }))
+        .sort((a, b) => a.o - b.o || a.i - b.i).map(x => x.k);
+    });
+    function load(v) {
+      let a = []; try { a = JSON.parse(localStorage.getItem(key(v)) || '[]'); } catch (e) {}
+      if (!Array.isArray(a)) a = [];
+      a = a.filter(k => base[v].includes(k));
+      base[v].forEach(k => { if (!a.includes(k)) a.push(k); });
+      return a;
+    }
+    function apply(v) {
+      const a = load(v);
+      a.forEach((k, i) => { const c = document.querySelector('[data-k="' + k + '"]'); if (c) c.style.order = i; });
+      const cards = Array.from(document.querySelectorAll('#v-' + v + ' .card'));
+      cards.forEach(c => {
+        const g = group(v, c), i = g.indexOf(c);
+        const [up, dn] = c.querySelectorAll('.ord-bar button');
+        up.disabled = i <= 0; dn.disabled = i >= g.length - 1;
+      });
+    }
+    // 위아래로 보이는 이웃: 좁은 화면은 전체, 넓은 화면(2단)은 같은 단 안
+    function group(v, c) {
+      const all = Array.from(document.querySelectorAll('#v-' + v + ' .card'));
+      const g = wide.matches ? all.filter(x => x.parentElement === c.parentElement) : all;
+      return g.sort((a, b) => (+a.style.order) - (+b.style.order));
+    }
+    function move(v, c, d) {
+      const g = group(v, c), i = g.indexOf(c), n = g[i + d];
+      if (!n) return;
+      const a = load(v), x = a.indexOf(c.dataset.k), y = a.indexOf(n.dataset.k);
+      [a[x], a[y]] = [a[y], a[x]];
+      try { localStorage.setItem(key(v), JSON.stringify(a)); } catch (e) {}
+      apply(v);
+      c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    function setEdit(on) {
+      editing = on && views.includes(cur);
+      document.body.classList.toggle('ordering', editing);
+      const b = document.getElementById('ordBtn');
+      b.classList.toggle('on', editing); b.textContent = editing ? '✓' : '⇅';
+      b.title = editing ? '순서 바꾸기 끝' : '카드 순서 바꾸기'; b.setAttribute('aria-label', b.title);
+    }
+    window.ordSync = v => {
+      cur = v;
+      document.getElementById('ordBtn').style.visibility = views.includes(v) ? '' : 'hidden';
+      if (!views.includes(v)) setEdit(false);
+      if (views.includes(v)) apply(v);
+    };
+    document.getElementById('ordBtn').onclick = () => setEdit(!editing);
+    document.getElementById('ordReset').onclick = () => {
+      try { localStorage.removeItem(key(cur)); } catch (e) {}
+      apply(cur);
+    };
+    wide.addEventListener && wide.addEventListener('change', () => views.forEach(apply));
+    views.forEach(apply);
+    let v0 = 'ledger'; try { v0 = localStorage.getItem('money.view') || 'ledger'; } catch (e) {}
+    ordSync(v0);
+  })();
 </script>
 <script>
   /* ───── 밝은·어두운 화면 ───── */
