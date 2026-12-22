@@ -21,13 +21,14 @@ button,input,textarea{font:inherit;color:inherit}
 .seg{display:flex;gap:6px;margin-bottom:10px}
 .seg button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:none;font-size:14px;font-weight:700}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:#1b0d08}
-.it{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.it{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .it:last-child{border-bottom:0}
 .it b{font-size:15.5px}
 .it .eff{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
-.it .cost{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.it .cost{display:none;grid-column:1/-1;font-size:13px;color:var(--muted)}.it.open .cost{display:block}.it b{cursor:pointer}.it b::after{content:' ▾';font-size:11px;color:var(--muted)}.it.open b::after{content:' ▴'}
+.hold{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--card2);font-size:13.5px}
 .it .miss{grid-column:1/-1;font-size:13px;color:var(--warn)}
-.it .done{grid-column:2;grid-row:2;min-height:36px;padding:4px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:13px;font-weight:700}
+.it .done{min-height:36px;padding:4px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:13px;font-weight:700}
 .empty{color:var(--muted);font-size:14px}
 .cnt{color:var(--ok)}
 .i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--muted);font-size:12px;cursor:pointer;margin-left:4px;position:relative}
@@ -63,6 +64,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     · 가진 재료 안에서 효율 좋은 순서대로 계획을 짜요. 요혼석처럼 적게 가진 재료일수록 비싸게 쳐서 아끼고, 한 줄에서 다음 3단계까지 묶어 봐요.<br>
     · 비용은 평균값이에요. 도술 돌파는 실패가 쌓이면 확정 성공이라 '최악 N번 시도'까지만 들어요.<br>
     · '추정'은 계산기에서 직접 재지 못한 값이에요(영웅 도술 6단계 이상, 전설·광역 도술, 투구·목걸이 다음 돌파, 기운 발현). 계산기 순위를 붙여 넣으면 그 값이 먼저 쓰여요.<br>
+    · 줄 이름을 누르면 평균 비용이 펼쳐져요.<br>
     · '했어요'를 누르면 그 줄 단계가 1 올라가요. 재료 숫자는 게임에서 보고 다시 넣어 주세요.<br>
     · 아직 안 산 매일·매주 상점 몫은 계획에 미리 더해요. 사고 나서 체크하고 재료 숫자를 고쳐 주세요.<br>
     · 체크는 매일 0시, 매주 월요일 0시(한국 시간)에 풀려요. 게임 초기화 시각과 다르면 알려 주세요.<br>
@@ -71,9 +73,9 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     · 내면의 길(영기 수련 55-1 필요)·영기 수련(시간 대기)·홍염(PvP)은 뺐어요. 영웅(산척) 장비도 뺐어요.<br>
     · 입력한 값은 이 기기에만 저장돼요.</span></span></div>
 
-  <div class="card">
-    <h2>지금 가진 재료</h2>
-    <div class="mats" id="mats"></div>
+  <div class="two">
+    <div class="card"><h2>매일 살 것</h2><div id="shop_d"></div></div>
+    <div class="card"><h2>매주 살 것</h2><div id="shop_w"></div></div>
   </div>
 
   <div class="card">
@@ -88,9 +90,9 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div id="later"></div>
   </div>
 
-  <div class="two">
-    <div class="card"><h2>매일 살 것</h2><div id="shop_d"></div></div>
-    <div class="card"><h2>매주 살 것</h2><div id="shop_w"></div></div>
+  <div class="card">
+    <h2>지금 가진 재료</h2>
+    <div class="mats" id="mats"></div>
   </div>
 
   <details class="card">
@@ -114,9 +116,9 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 </div>
 <script>
 // ── 재료 ──
-const MATS=[['yohon','요혼석'],['cheon','천요석'],['yeop','엽전(만)'],['geum','금전'],['book','도술 요령서'],['legend','전설 비법서'],['gaho','전설 가호 정수'],['life','생명의 정수'],['box','영웅 선택 상자'],['dan','단각'],['heuk','흑전'],['gok','초승달 곡옥']];
+const MATS=[['yohon','요혼석'],['cheon','천요석'],['yeop','엽전(만)'],['geum','금전'],['book','도술 요령서'],['legend','전설 비법서'],['gaho','전설 가호 정수'],['life','생명의 정수'],['yeo','여명의 정수'],['mong','몽환의 정수'],['hong','홍염의 정수'],['sun','태양의 정수'],['box','영웅 선택 상자'],['dan','단각'],['heuk','흑전'],['gok','초승달 곡옥']];
 const UNIT={yeop:10000};
-const NAME={yohon:'요혼석',cheon:'천요석',yeop:'엽전',book:'요령서',legend:'전설 비법서',gaho:'전설 가호 정수',life:'생명의 정수',geum:'금전',gok:'곡옥'};
+const NAME={yohon:'요혼석',cheon:'천요석',yeop:'엽전',book:'요령서',legend:'전설 비법서',gaho:'전설 가호 정수',life:'생명의 정수',yeo:'여명의 정수',mong:'몽환의 정수',sun:'태양의 정수',geum:'금전',gok:'곡옥'};
 // ── 도술 ── g: 영=영웅, 전=전설. lv는 처음 값(내 상태에서 고침)
 const SK={'꿰뚫는 저격':['전',1],'폭발하는 화살':['영',6],'일점 저격':['영',6],'요기 폭발':['전',6],'집중 사격':['영',6],'쐐기 화살':['영',5],'사격':['영',5],'용맹의 기운':['영',1],
  '하늘의 심판':['전',6],'생명의 흐름':['영',0],'번개 폭풍':['영',0],'연쇄 번개':['영',0],'낙뢰':['영',0],'화염 분출':['영',0]};
@@ -143,7 +145,11 @@ function gearStep(n,s){if(n==='무기')return WEAPON[s]?{...WEAPON[s],c:{...WEAP
 // ── 기운 발현(능력치당 전투력으로 추정) ──
 const ETC={'생명 레벨':{lv:9,step:s=>s===9?{c:{life:120},cp:481,est:1,note:'한 번에 30개, 성공 25%라 평균 120개'}:null},
  '여명 돌파':{lv:0,step:s=>s===0?{c:{yohon:900},cp:972,est:1}:null},
- '몽환 돌파':{lv:0,step:s=>s===0?{c:{yohon:900},cp:556,est:1}:null}};
+ '몽환 돌파':{lv:0,step:s=>s===0?{c:{yohon:900},cp:556,est:1}:null},
+ // 정수로 올리는 단계. 비용·전투력을 아직 몰라 '값이 없는 단계'에 떠요(캡처 받으면 채움)
+ '여명 레벨':{lv:0,name:s=>`여명 기운 8단계 Lv${s}→${s+1}(돌파 뒤)`,step:()=>null},
+ '몽환 레벨':{lv:0,name:s=>`몽환 기운 8단계 Lv${s}→${s+1}(돌파 뒤)`,step:()=>null},
+ '태양 레벨':{lv:0,name:s=>`태양 기운 1단계 Lv${s}→${s+1}`,step:()=>null}};
 // ── 매일·매주 살 것 ── add: 아직 안 샀으면 계획에 더해 줄 재료
 // ── 12-22 계산기(전투력순)에서 잰 값 ──
 // 무기 돌파: 평균 비용(성공률 반영)
@@ -157,13 +163,19 @@ const SWAP={'갑옷':['방',28000,1],'허리띠':['방',33490,1],'장갑':['방'
 const SWC={'방':{c:{yeop:11394444,yohon:838.9,cheon:7.8,legend:187.8},cp:6243},'장':{c:{yeop:16087500,yohon:1110,cheon:11.1,legend:280},cp:8117}};
 const SWNEXT={'방':{1:{c:{yeop:500000,yohon:100,cheon:17.5,legend:8.8},cp:552,est:1}},'장':{1:{c:{yeop:675000,yohon:135,cheon:22.5,legend:11.3},cp:699},2:{c:{yeop:771429,yohon:154.3,cheon:38.6,legend:12.9},cp:733}}};
 // 거래소 최저가(금전): [이름, 거래소, 상점]. 모자라면 계획이 금전으로 사서 채움
-const MKT={cheon:['천요석',790,1000],gok:['초승달 곡옥',1450,1600],life:['생명의 정수',17,0]};
+const MKT={cheon:['천요석',790,1000],gok:['초승달 곡옥',1450,1600],life:['생명의 정수',17,0],yeo:['여명의 정수',10,0],mong:['몽환의 정수',5,0],sun:['태양의 정수',499,0]};
 // 팔기 vs 쓰기: 거래소 값·처음 가진 수(캡처). how: 판정 방식, chk: 아이콘으로만 읽어 확인 필요
 const SELL=[{id:'danbox',n:'단 상자',p:3,o:750,how:'box'},{id:'luck',n:'행운엽전꾸러미',p:7,o:82,how:'yeop'},
  {id:'cloth',n:'옷감(파랑)',p:10,o:36,how:'mat',chk:1},{id:'iron',n:'철광석(파랑)',p:10,o:30,how:'mat',chk:1},{id:'hide',n:'피혁(파랑)',p:14,o:47,how:'mat',chk:1},{id:'gem',n:'보석(파랑)',p:12,o:57,how:'mat',chk:1},
- {id:'e_life',n:'생명의 정수',p:17,o:3,how:'life',chk:1},{id:'e_yeo',n:'여명의 정수',p:10,o:54,how:'keep',chk:1},{id:'e_mong',n:'몽환의 정수',p:5,o:15,how:'keep',chk:1},
- {id:'e_hong',n:'홍염의 정수',p:4,o:26,how:'pvp',chk:1},{id:'e_sun',n:'태양의 정수',p:499,o:0,how:'sun'}];
-const SHOP={d:[{id:'d_yohon',t:'단각 상점 요혼석 100개',s:'단각 1,000',add:m=>m.dan>=1000?{yohon:100,dan:-1000}:null}],
+ {id:'e_life',n:'생명의 정수',mat:'life',how:'life'},{id:'e_yeo',n:'여명의 정수',mat:'yeo',how:'ess'},{id:'e_mong',n:'몽환의 정수',mat:'mong',how:'ess'},
+ {id:'e_hong',n:'홍염의 정수',p:4,mat:'hong',how:'pvp'},{id:'e_sun',n:'태양의 정수',mat:'sun',how:'sun'}];
+// 매일: 단각 상점(위에서부터 먼저 사요. 단각이 모자라면 아래 것은 계획에 안 넣음)
+const dan=(id,t,s,need,get)=>({id,t,s,add:m=>m.dan>=need?{...get,dan:-need}:null});
+const SHOP={d:[dan('d_yohon','단각 상점 요혼석 100개','단각 1,000(10씩 100번)',1000,{yohon:100}),
+  dan('d_legend','단각 상점 전설 비법서 10개','단각 1,000(100씩 10번)',1000,{legend:10}),
+  dan('d_book','단각 상점 도술 요령서 30개','단각 3,000(100씩 30번)',3000,{book:30}),
+  dan('d_gaho','단각 상점 전설 가호 정수 10개','단각 1,000(100씩 10번)',1000,{gaho:10}),
+  dan('d_yeop','단각 상점 엽전 100만','단각 1,000(10씩 100번)',1000,{yeop:1000000})],
  w:[{id:'w_cheon1',t:'잡화 상점 2곳 천요석 40개',s:'엽전 800만(10만×20·30만×20)',add:m=>m.yeop>=8000000?{cheon:40,yeop:-8000000}:null},
   {id:'w_cheon2',t:'성장 금전 상점 천요석 25개',s:'금전 25,000 · 거래소가 더 싸면 거기서(아래 사고팔기)'},
   {id:'w_heuk',t:'흑전 상점 요혼석 ×10 묶음',s:'10흑전씩 주 30번',add:m=>{const k=Math.min(30,Math.floor(m.heuk/10));return k?{yohon:k*10,heuk:-k*10}:null}},
@@ -213,6 +225,7 @@ const typeOf=key=>key.includes('|')?key.split('|')[1]:'';
 function stepName(t,s){const ty=typeOf(t.key);
   if(ty==='돌파')return `${t.label} ★${s}→${s+1}`;if(ty)return `${t.label} +${s}→${s+1} ${ty}`;
   if(t.key.endsWith(' 교체'))return `${t.label} 영웅 → 전설 교체`;if(ENH[t.key])return t.key==='무기 강화'||s>49?`${t.label} +${s}→${s+1}`:`${t.label} +49→50 개방`;
+  if(ETC[t.key]&&ETC[t.key].name)return ETC[t.key].name(s);
   return t.label==='생명 레벨'?`생명 기운 Lv${s}→${s+1}`:`${t.label.replace(' 돌파','')} 기운 7단계 돌파`;}
 function costText(c){return Object.keys(NAME).filter(k=>c[k]).map(k=>NAME[k]+' '+fmt(c[k])).join(' · ')}
 
@@ -221,7 +234,7 @@ function plan(){
   const own={};MATS.forEach(([k])=>own[k]=(parseFloat(S.m[k])||0)*(UNIT[k]||1));
   const pool={...own};pool.life+=pool.box;
   const bonus={};
-  SHOP.d.concat(SHOP.w).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add)return;const a=it.add(own);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
+  SHOP.d.concat(SHOP.w).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add)return;const a=it.add(pool);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
   const W={};for(const k in NAME)W[k]=1/Math.max(pool[k]||0,1);
   // 금전은 천요석(상점 1,000·거래소 중 싼 값)으로 바뀌는 만큼만 값을 침. 거래소에서 살 수 있는 건 그 값보다 비싸게 치지 않음
   W.geum=W.cheon/cheonP();for(const k in MKT)if(mp(k)>0)W[k]=Math.min(W[k],mp(k)*W.geum);
@@ -229,14 +242,20 @@ function plan(){
   const T=tracks(),lv={};T.forEach(t=>lv[t.key]=S.lv[t.key]);
   const left={...pool};
   // 모자란 거래소 재료는 금전으로 사서 채운 비용으로 바꿈
-  const adj=c=>{const o={...c},buy={};for(const k in MKT){const have=Math.max(left[k]||0,0);if(o[k]>have+1e-6&&mp(k)>0){const n=Math.ceil(o[k]-have);o[k]-=n;o.geum=(o.geum||0)+n*mp(k);buy[k]=n}}return {c:o,buy}};
-  const fits=c=>{const a=adj(c).c;return Object.keys(a).every(k=>(left[k]||0)>=a[k]-1e-6)};
+  const adj=(c,base=left)=>{const o={...c},buy={};for(const k in MKT){const have=Math.max(base[k]||0,0);if(o[k]>have+1e-6&&mp(k)>0){const n=Math.ceil(o[k]-have);o[k]-=n;o.geum=(o.geum||0)+n*mp(k);buy[k]=n}}return {c:o,buy}};
+  const fits=(c,base=left)=>{const a=adj(c,base).c;return Object.keys(a).every(k=>(base[k]||0)>=a[k]-1e-6)};
   // 한 트랙에서 다음 1~3단계를 묶어 보고 가장 좋은 묶음의 효율을 그 트랙 점수로 씀(앞이 싸고 뒤가 큰 경우를 놓치지 않게)
   const score=t=>{let cp=0,w=0,best=0;for(let k=0;k<3;k++){const st=t.next(lv[t.key]+k);if(!st)break;cp+=st.cp;w+=wcost(st.c);best=Math.max(best,cp/w)}return best};
-  const steps=[];
+  const steps=[];let hold=null;
   for(let i=0;i<40;i++){
+    // 지금은 못 하지만 가장 효율 좋은 것(목표)이 할 수 있는 것보다 좋으면, 그 몫을 먼저 떼어 두고 남는 재료로만 고름
+    let goal=null,gs=0,best=0;
+    T.forEach(t=>{const st=t.next(lv[t.key]);if(!st)return;const sc=score(t);if(fits(st.c))best=Math.max(best,sc);else if(sc>gs){gs=sc;goal={t,st}}});
+    const base={...left};hold=null;
+    if(goal&&gs>best){const r=adj(goal.st.c).c;for(const k in r)base[k]=(base[k]||0)-r[k];
+      hold={n:stepName(goal.t,lv[goal.t.key]),miss:Object.keys(r).filter(k=>(left[k]||0)<r[k]-1e-6).map(k=>NAME[k]+' '+fmt(r[k]-(left[k]||0)))}}
     let pick=null,ps=0;
-    T.forEach(t=>{const st=t.next(lv[t.key]);if(!st||!fits(st.c))return;const sc=score(t);if(sc>ps){ps=sc;pick={t,st}}});
+    T.forEach(t=>{if(goal&&t===goal.t)return;const st=t.next(lv[t.key]);if(!st||!fits(st.c,base))return;const sc=score(t);if(sc>ps){ps=sc;pick={t,st}}});
     if(!pick)break;
     const {t,st}=pick,a=adj(st.c);for(const k in a.c)left[k]-=a.c[k];
     const bn=Object.keys(a.buy).map(k=>`거래소에서 ${MKT[k][0]} ${a.buy[k]}개 사기`).join(' · ');
@@ -247,7 +266,7 @@ function plan(){
     const a=adj(st.c).c,miss=Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>NAME[k]+' '+fmt(a[k]-(left[k]||0)));
     return {n:stepName(t,lv[t.key]),...st,miss,sc:score(t)}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).slice(0,5);
   const nodata=T.filter(t=>!t.key.endsWith(' 교체')&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
-  return {steps,goals,nodata,bonus};
+  return {steps,goals,nodata,bonus,hold};
 }
 
 function draw(){
@@ -256,12 +275,14 @@ function draw(){
   const badge=x=>x.est?'<span class="est">추정</span>':'';
   const extra=x=>[x.worst?`최악 ${x.worst}번 시도`:'',x.note||''].filter(Boolean).join(' · ');
   $('now').innerHTML=P.steps.length?P.steps.map((x,i)=>`<div class="it"><b>${i+1}. ${x.n}</b><span class="eff">+${x.cp}${badge(x)}</span><span class="cost">평균 ${costText(x.c)}${extra(x)?' · '+extra(x):''}</span>${x.first?`<button class="done" data-k="${x.key}">했어요</button>`:''}</div>`).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요. 아래 다음 목표를 보세요.</div>';
+  if(P.hold)$('now').innerHTML+=`<div class="hold">그다음은 <b>${P.hold.n}</b> 하려고 재료를 남겨 둬요. 더 효율 좋아서 그 전에 다른 데 쓰지 않아요.${P.hold.miss.length?'<br>모자람: '+P.hold.miss.join(', '):''}</div>`;
   const tot=P.steps.reduce((a,x)=>a+x.cp,0);
   $('nowCnt').textContent=P.steps.length?`${P.steps.length}개 · 전투력 +${tot.toLocaleString()}`:'';
   const b=Object.keys(P.bonus);$('bonus').textContent=b.length?'상점에서 더 살 몫 포함: '+b.map(k=>NAME[k]+' +'+P.bonus[k]).join(', '):'';
   $('later').innerHTML=P.goals.length?P.goals.map(x=>`<div class="it"><b>${x.n}</b><span class="eff">+${x.cp}${badge(x)}</span><span class="cost">평균 ${costText(x.c)}</span>${x.miss.length?`<span class="miss">모자람: ${x.miss.join(', ')}</span>`:''}</div>`).join(''):'<div class="empty">없어요.</div>';
   $('nodata').innerHTML=P.nodata.length?P.nodata.join(' · ')+'<div class="msg">계산기 순위를 붙여 넣으면 들어가요.</div>':'없어요.';
   document.querySelectorAll('.done').forEach(btn=>btn.onclick=()=>{S.lv[btn.dataset.k]++;save();draw();drawState()});
+  document.querySelectorAll('.it b').forEach(b=>b.onclick=()=>b.parentNode.classList.toggle('open'));
   drawShop();drawTrade();
 }
 function drawTrade(){
@@ -271,16 +292,17 @@ function drawTrade(){
     return `<div class="st"><span>${n}<small>상점 ${shop?shop.toLocaleString():'—'}</small></span><span><input class="mk" data-k="${k}" inputmode="numeric" value="${S.mk[k]??MKT[k][1]}"> ${v}</span></div>`}).join('');
   const own={};MATS.forEach(([k])=>own[k]=(parseFloat(S.m[k])||0)*(UNIT[k]||1));
   const be=Math.ceil(7/(cp/300000));
-  const sell=SELL.map(it=>{const p=+(S.sp[it.id]??it.p)||0,o=+(S.so[it.id]??it.o)||0,tot=Math.round(p*o*(1-fee));
+  const sell=SELL.map(it=>{const p=it.mat&&MKT[it.mat]?mp(it.mat):+(S.sp[it.id]??it.p)||0,o=it.mat?+(S.m[it.mat]||0):+(S.so[it.id]??it.o)||0,tot=Math.round(p*o*(1-fee));
     let v;
-    if(it.how==='box')v='열면 뭐가 나오는지 알려 주면 판정해요';
+    // 정기단 1개 = 단각 1개. 단각 10 = 요혼석 1, 요혼석 값 = (천요석 − 엽전 5만)/10(도사당 제작 기준)
+    if(it.how==='box'){const dv=cp*(5/6)/100;v=p*(1-fee)<dv?`<b class="good">열기</b> · 정기단 1개만 나와도 단각 1개(약 ${dv.toFixed(1)}금전)라 파는 값보다 커요`:`정기단 기대 개수를 알아야 판정해요`}
     else if(it.how==='yeop'){const b=Math.ceil(p*(1-fee)/(cp/300000));v=`열어서 엽전 ${b.toLocaleString()} 넘게 나오면 열기, 아니면 <b>팔기</b>`}
     else if(it.how==='mat')v='<b class="good">팔기</b> · 장비는 만드는 것보다 사는 게 싸서 안 써요';
     else if(it.how==='life')v='<b>쓰기</b> · 생명 기운에 들어가요. 모자라면 거래소가 싸서 계획에 사는 걸로 넣었어요';
     else if(it.how==='pvp')v='<b class="good">팔기</b> · PvP용이라 안 써요';
-    else if(it.how==='sun')v='태양 기운 비용을 몰라서 판정 못 해요(확인 필요)';
-    else v=tot<cp?'<b>두기</b> · 다 팔아도 천요석 1개도 안 돼요':'기운 올릴 때 쓰는 정수예요. 안 쓸 거면 팔기';
-    return `<div class="st sl"><span>${it.n}${it.chk?' <span class="est">수 확인</span>':''}<small>팔면 ${tot.toLocaleString()}금전 ≈ 천요석 ${ce(tot)}개</small></span><span><input class="sp" data-id="${it.id}" inputmode="numeric" value="${S.sp[it.id]??it.p}">금전 × <input class="so" data-id="${it.id}" inputmode="numeric" value="${S.so[it.id]??it.o}">개</span><span class="v">${v}</span></div>`}).join('');
+    else if(it.how==='sun')v='<b>쓰기</b> · 태양 기운 Lv0→1에 써요. 1개 499금전이라 비싸서, 몇 개 드는지 알아야 사서 채울지 판정해요';
+    else v='<b>쓰기</b> · 7단계 돌파(요혼석 900) 뒤 8단계 레벨업에 써요. 1개 값이 작아 팔아도 얼마 안 돼요';
+    return `<div class="st sl"><span>${it.n}${it.chk?' <span class="est">수 확인</span>':''}<small>팔면 ${tot.toLocaleString()}금전 ≈ 천요석 ${ce(tot)}개</small></span><span>${it.mat&&MKT[it.mat]?`${p.toLocaleString()}금전(위 값)`:`<input class="sp" data-id="${it.id}" inputmode="numeric" value="${S.sp[it.id]??it.p}">금전`} × ${it.mat?`${o}개(가진 재료)`:`<input class="so" data-id="${it.id}" inputmode="numeric" value="${S.so[it.id]??it.o}">개`}</span><span class="v">${v}</span></div>`}).join('');
   $('trade').innerHTML='<h3>살 때(거래소 최저가)</h3>'+buy
    +`<h3>가진 것 팔기 vs 쓰기 <span class="fee">수수료 <input id="fee" inputmode="decimal" value="${S.fee??''}" placeholder="0">%</span></h3>`+sell;
   const on=(sel,obj,key)=>document.querySelectorAll(sel).forEach(i=>i.onchange=()=>{S[obj][i.dataset[key]]=i.value.replace(/,/g,'');save();draw()});
@@ -295,7 +317,7 @@ function drawState(){
   const row=(key,label,grade)=>`<div class="st"><span>${label}${grade?` <button class="gr" data-n="${grade}">${(S.g[grade]||SK[grade][0])==='전'?'전설':'영웅'}</button>`:''}</span><span class="pm"><button data-k="${key}" data-v="-1">−</button><b>${S.lv[key]}</b><button data-k="${key}" data-v="1">+</button></span></div>`;
   $('state').innerHTML='<h3>도술 돌파(★)</h3>'+DECK[S.deck].map(n=>row(n+'|돌파',n,n)).join('')
    +'<h3>전설 장비 돌파(★)</h3>'+Object.keys(GEAR).map(n=>row(n+'|돌파',n)).join('')
-   +'<h3>기운 발현</h3>'+row('생명 레벨','생명 레벨')+row('여명 돌파','여명 7단계 돌파(0·1)')+row('몽환 돌파','몽환 7단계 돌파(0·1)')
+   +'<h3>기운 발현</h3>'+row('생명 레벨','생명 레벨')+row('여명 돌파','여명 7단계 돌파(0·1)')+row('몽환 돌파','몽환 7단계 돌파(0·1)')+row('여명 레벨','여명 8단계 레벨')+row('몽환 레벨','몽환 8단계 레벨')+row('태양 레벨','태양 1단계 레벨')
    +'<h3>강화(+)</h3>'+Object.keys(ENH).map(n=>row(n,n)).join('')
    +'<h3>영웅 → 전설 교체(0 안 함 · 1 함)</h3>'+Object.keys(SWAP).map(n=>row(n+' 교체',n+` <input class="pr" data-n="${n}" inputmode="numeric" value="${S.price[n]??SWAP[n][1]}"> 금전`)).join('');
   document.querySelectorAll('.pm button').forEach(b=>b.onclick=()=>{S.lv[b.dataset.k]=Math.max(0,S.lv[b.dataset.k]+ +b.dataset.v);save();draw();drawState()});
