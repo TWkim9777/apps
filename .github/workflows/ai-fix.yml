@@ -1,0 +1,36 @@
+name: AI 수정
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: ai-fix
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    # 공개 저장소라 주인이 쓴 글에만 반응한다
+    if: github.actor == github.repository_owner && github.event.issue.state == 'open' && (github.event_name == 'issues' || github.event.comment.user.login == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: |
+          cp -r .github/ai "$RUNNER_TEMP/ai"
+          pip install --quiet playwright
+          sudo apt-get install -y -qq fonts-noto-cjk > /dev/null
+      - run: python3 "$RUNNER_TEMP/ai/fix.py"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          MODEL: anthropic/claude-sonnet-5.6
