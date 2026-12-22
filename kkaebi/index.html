@@ -252,6 +252,7 @@ S.price=S.price||{};S.mk=S.mk||{};S.sp=S.sp||{};S.so=S.so||{};
 delete S.list;delete S.done;
 const save=()=>localStorage.setItem('kkaebi',JSON.stringify(S));
 if(!S.fillKnown){const K={geum:'42434',dan:'26386',heuk:'90',box:'50',life:'6',gaho:'171'};for(const k in K)if(S.m[k]==null||S.m[k]==='')S.m[k]=K[k];S.fillKnown=1;save()} // 12-22 오전 본인 캡처(금전·단각·흑전·영웅 선택 상자·생명 정수·전설 가호 정수). 빈 칸만 채움
+if(!S.fillKnown2){const K={yeo:'602',mong:'866',hong:'315'};for(const k in K)if(S.m[k]==null||S.m[k]===''||S.m[k]==='0')S.m[k]=K[k];S.fillKnown2=1;save()} // 12-22 가방 캡처 정수 주머니(청록 554+48·보라 851+15·빨강 292+23), 본인 '맞겠지'
 const $=id=>document.getElementById(id);
 const fmt=v=>v>=10000?(Math.round(v/1000)/10).toLocaleString()+'만':(v<10&&v%1?v.toFixed(1):Math.round(v).toLocaleString());
 
