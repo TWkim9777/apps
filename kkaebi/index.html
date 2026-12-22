@@ -200,7 +200,7 @@ const SHOP={d:[dan('d_yohon','단각 상점 요혼석 100개','단각 1,000(10�
   {id:'w_jeong',t:'단각 상점 기운 정수 ×4',s:'단각 10씩 주 10번(종류 확인 필요)'}]};
 
 const S=JSON.parse(localStorage.getItem('kkaebi')||'{}');
-S.m=S.m||{};S.lv=S.lv||{};S.g=S.g||{};S.paste=S.paste||{single:{},aoe:{}};S.deck=S.deck||'single';S.ck=S.ck||{d:{},w:{}};S.cf=S.cf||{};
+S.m=S.m||{};S.lv=S.lv||{};S.g=S.g||{};S.paste=S.paste||{single:{},aoe:{}};S.deck=S.deck||'single';S.ck=S.ck||{d:{},w:{}};S.cf=S.cf||{cheol:[2,17,234],ot:[15,6,268],pi:[14,15,259],bo:[5,15,269],box:157}; // 기본값: 12-22 본인 캡처
 for(const n in SK)if(S.lv[n+'|돌파']==null)S.lv[n+'|돌파']=SK[n][1];
 for(const n in GEAR)if(S.lv[n+'|돌파']==null)S.lv[n+'|돌파']=GEAR[n];
 for(const n in ETC)if(S.lv[n]==null)S.lv[n]=ETC[n].lv;
