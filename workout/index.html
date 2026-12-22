@@ -746,6 +746,17 @@
     }
 
     /* ---------- 기록 기반 자동 추천 ---------- */
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let judgeAsked = '';     // 같은 메모를 거듭 묻지 않게 마지막으로 부탁한 기록
+
+    // 판단 안 된 메모가 있으면 서버에 맡기고, 끝나면 추천을 다시 계산
+    function askJudge() {
+      const wait = history.filter(x => x.note && !x.ai).map(x => x.ts).join();
+      if (!wait || wait === judgeAsked) return;
+      judgeAsked = wait;
+      google.script.run.withSuccessHandler(r => { if (r && r.judged) loadHistory(); }).withFailureHandler(() => {}).judgeNotes();
+    }
+
     const HIST_KEY = 'workout.history';   // 지난번에 받은 기록: 열자마자 추천을 보여 주려고 폰에 둠
     const NOTES_KEY = 'workout.notes';    // 날짜별 메모: 서버가 비고를 안 돌려줄 때 씀
 
@@ -786,6 +797,7 @@
     // 메모를 문장·구절로 잘라 프레스/풀업이 수월했는지(+) 힘들었는지(−) 읽음
     // 다른 무게를 두고 한 말(예: 22.5kg은 무거워서 내림)은 그날 기준 무게 평가에서 뺌
     function readNote(x) {
+      if (x.ai) return { press: x.ai.press, pull: x.ai.pull, pain: x.ai.pain, why: x.ai.why, text: x.note || '' };   // 시트에 AI 판단이 있으면 그걸 씀
       const text = (x.note || '').replace(/^세트별 무게: [\d., ]+(\/ )?/, '').replace(/아침\s*풀업\s*\d+\s*(회|개)/g, '');
       const res = { press: 0, pull: 0, pain: PAIN.test(text) && !/안\s*아|통증\s*(은|이)?\s*없/.test(text), text };
       text.split(/(?<!\d)\.|\.(?!\d)|[\n!?]/).forEach(sentence => {
@@ -820,6 +832,7 @@
           renderWeekTable();
           restoring = false;
           syncSaveButtonState();
+          askJudge();
         })
         .withFailureHandler(() => {})
         .getRecentLogs();
@@ -916,7 +929,7 @@
       else if (plan.atMax) why.push('24kg에서 다 채웠어요. 이제 템포를 늦춰 보세요.');
       else if (plan.kgStreak === 1 && nextKg(plan.kg)) why.push(`오늘도 ${r.pressMax}회를 다 채우면 다음엔 ${nextKg(plan.kg)}kg예요.`);
       const word = v => (v > 0 ? '수월' : v < 0 ? '힘듦' : '보통');
-      if (plan.feel && plan.feel.text.trim()) why.push(`지난 메모 반영: 프레스 ${word(plan.feel.press)}, 풀업 ${word(plan.feel.pull)}.`);
+      if (plan.feel && plan.feel.text.trim()) why.push(`지난 메모 반영: 프레스 ${word(plan.feel.press)}, 풀업 ${word(plan.feel.pull)}${plan.feel.why ? ' · ' + esc(plan.feel.why) : ''}`);
       return `<div class="rec">${main}${why.length ? `<div class="rec-why">${why.join(' ')}</div>` : ''}</div>`;
     }
 
