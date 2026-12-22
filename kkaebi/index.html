@@ -68,7 +68,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     · 줄 이름을 누르면 평균 비용이 펼쳐져요.<br>
     · '했어요'를 누르면 그 줄 단계가 1 올라가요. 재료 숫자는 게임에서 보고 다시 넣어 주세요.<br>
     · 아직 안 산 매일·매주 상점 몫은 계획에 미리 더해요. 사고 나서 체크하고 재료 숫자를 고쳐 주세요.<br>
-    · 체크는 매일 0시, 매주 월요일 0시(한국 시간)에 풀려요. 게임 초기화 시각과 다르면 알려 주세요.<br>
+    · 체크는 매일 오전 6시, 매주 수요일 오전 6시(한국 시간, 게임 초기화와 같음)에 풀려요.<br>
     · 광역 도술·용맹의 기운 등급은 짐작이에요. 틀리면 '내 상태'에서 눌러 바꿔 주세요.<br>
     · 영웅 → 전설 교체는 깨비지지 '장비 교체' 값(거래소에서 사서 +50·★1까지 다시 키우는 비용)이에요. 세트 효과는 계산기가 안 넣어서 빠져 있어요. 거래소 가격은 '내 상태'에서 고쳐요.<br>
     · 내면의 길(영기 수련 55-1 필요)·영기 수련(시간 대기)·홍염(PvP)은 뺐어요. 영웅(산척) 장비도 뺐어요.<br>
@@ -154,13 +154,13 @@ const GEAR={'투구':1,'신발':2,'무기':4,'목걸이':0};
 // 12-22 본인 게임 돌파 화면 캡처(1회 비용·성공률) + 깨비지지 강화 계산기(돌파 보장: 1번 실패하면 다음은 성공 → 평균 시도 = 2 − 성공률, 최대 2번).
 // 빨간 재료 = 천요석(깨비지지 신발 ★2→3 평균 천요석 27 = 21×1.3으로 확인). 전투력 = 단계 능력치 차이 × 깨비지지 '능력치 1당 전투력'(W1, 본인 상태)
 const GSTEP={'투구':{1:{try:{yohon:80,cheon:14,legend:7,yeop:400000},p:.8,st:{hp:379,def:96,crit:16}}},
- '신발':{2:{try:{yohon:80,cheon:21,legend:7,yeop:400000},p:.7,st:{hp:505,def:128},note:'이동 속도 +2.29% 몫은 1당 값이 없어 빠짐(실제는 조금 더 큼)'}},
+ '신발':{2:{try:{yohon:80,cheon:21,legend:7,yeop:400000},p:.7,st:{hp:505,def:128,mv:2.29}}},
  '목걸이':{0:{try:{yohon:108,cheon:10,legend:9,yeop:540000},p:.9,st:{hp:460,cres:36}}}};
 function gearStep(n,s){if(n==='무기')return WEAPON[s]?{...WEAPON[s],c:{...WEAPON[s].c}}:null;const g=(GSTEP[n]||{})[s];if(!g)return null;
   const t=2-g.p,c={};for(const k in g.try)c[k]=Math.round(g.try[k]*t*10)/10;return {c,cp:cpOf(g.st),worst:2,rate:g.p,note:g.note}}
 // ── 기운 발현(능력치당 전투력으로 추정) ──
 // 기운 발현: 깨비지지 기운 발현 계산기 능력치 표 × 스펙업 계산기 '능력치 +1 당 전투력'(12-22, 본인 상세 능력치 기준)
-const W1={atk:5.1,acc:6.3,crit:9.5,cres:11.7,def:1.9,hp:.77,eva:2.2,block:4.7,regen:2.5};
+const W1={atk:5.1,acc:6.3,crit:9.5,cres:11.7,def:1.9,hp:.77,eva:2.2,block:4.7,regen:2.5,mv:16.4}; // mv: 이동 속도 +1%당(12-22 깨비지지)
 const cpOf=o=>Math.round(Object.keys(o).reduce((a,k)=>a+o[k]*W1[k],0));
 // 8단계: 한 번에 정수 40개, 성공 65%부터 레벨마다 5%씩 내려감(평균 = 40 ÷ 확률)
 const lv8=(k,rows)=>rows.map((r,i)=>({c:{[k]:Math.round(40/(.65-.05*i))},cp:cpOf(r),note:`한 번에 40개, 성공 ${65-5*i}%`}));
@@ -224,10 +224,10 @@ const save=()=>localStorage.setItem('kkaebi',JSON.stringify(S));
 const $=id=>document.getElementById(id);
 const fmt=v=>v>=10000?(Math.round(v/1000)/10).toLocaleString()+'만':(v<10&&v%1?v.toFixed(1):Math.round(v).toLocaleString());
 
-// 날짜·주가 바뀌면 체크 풀기(한국 시간 0시, 주는 월요일)
+// 날짜·주가 바뀌면 체크 풀기
 function resetCheck(){
-  const k=new Date(Date.now()+9*3600e3),day=k.toISOString().slice(0,10);
-  // 주간 초기화: 매주 수요일 오전 6시(본인 말 12-22). 6시간 당겨서 수요일 0시 기준으로 셈
+  // 매일·매주 초기화: 매일 오전 6시, 매주 수요일 오전 6시(본인 말 12-22)
+  const k=new Date(Date.now()+9*3600e3),day=new Date(k.getTime()-6*3600e3).toISOString().slice(0,10);
   const k6=new Date(k.getTime()-6*3600e3),wed=new Date(k6);wed.setUTCDate(k6.getUTCDate()-((k6.getUTCDay()+4)%7));const week=wed.toISOString().slice(0,10);
   if(S.ck.day!==day){S.ck.day=day;S.ck.d={}}if(S.ck.week!==week){S.ck.week=week;S.ck.w={}}save();
 }
