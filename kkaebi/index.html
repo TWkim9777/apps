@@ -127,14 +127,13 @@ const DECK={single:['용맹의 기운','꿰뚫는 저격','폭발하는 화살',
 const RATE=[.9,.8,.7,.55,.4,.25,.1,.05,.05,.05], PITY=[1,1,1,2,3,5,14,29,29,29];
 const TRY=RATE.map((r,s)=>{let e=0;for(let k=0;k<=PITY[s];k++)e+=Math.pow(1-r,k);return e});
 const LCHEON=[5,8,10,15,20,30,45,65,85,115];
-// 12-22 계산기(단일 덱)에서 잰 영웅 도술 단계별 전투력. 6단계부터는 추정
-const MEAS=['폭발하는 화살','일점 저격','집중 사격','쐐기 화살','사격'];
-const SKG=[402,418,419,419,435,436,445,450,455,460];
+// 12-22 깨비지지 스펙업 비교(본인 상세 능력치 26개 넣은 상태). 전투력은 등급·단계로만 정해짐. 없는 칸은 '값 필요'
+const SKCP={'영':{5:930,6:930,7:965,8:965},'전':{6:1073,7:1144,8:1144}};
 function skillStep(n,s){
   if(s>=10)return null;const g=S.g[n]||SK[n][0],t=TRY[s];
   const per=g==='영'?{yohon:30,cheon:4,book:2,yeop:100000}:{yohon:100,cheon:LCHEON[s],book:10,yeop:500000};
   const c={};for(const k in per)c[k]=per[k]*t;
-  return {c,cp:SKG[s],est:!(MEAS.includes(n)&&g==='영'&&s<6&&S.deck==='single'),worst:PITY[s]+1,rate:RATE[s]};
+  const cp=SKCP[g][s];return {c,cp:cp||0,est:!cp,worst:PITY[s]+1,rate:RATE[s]};
 }
 // ── 장비(전설) 돌파: 12-18 계산기 값(성공률 반영 평균) ──
 const GEAR={'투구':1,'신발':2,'무기':4,'목걸이':0};
@@ -143,25 +142,31 @@ const GCP={'투구':[512,534],'신발':[530,552],'목걸이':[520,540],'무기':
 const GREAL={'투구|0':1,'신발|0':1,'신발|1':1};
 function gearStep(n,s){if(n==='무기')return WEAPON[s]?{...WEAPON[s],c:{...WEAPON[s].c}}:null;if(!GCOST[s]||!GCP[n][s])return null;return {c:{...GCOST[s]},cp:GCP[n][s],est:!GREAL[n+'|'+s]}}
 // ── 기운 발현(능력치당 전투력으로 추정) ──
-// 8단계 레벨업 값: 공개된 곳을 못 찾음. 캡처·계산기 값 받으면 채움
-const LV8={yeo:[],mong:[]};
-const ETC={'생명 레벨':{lv:9,step:s=>s===9?{c:{life:120},cp:481,est:1,note:'한 번에 30개, 성공 25%라 평균 120개'}:null},
+// 기운 발현: 깨비지지 기운 발현 계산기 능력치 표 × 스펙업 계산기 '능력치 +1 당 전투력'(12-22, 본인 상세 능력치 기준)
+const W1={atk:5.1,acc:6.3,crit:9.5,cres:11.7,def:1.9,hp:.77,eva:2.2,block:4.7,regen:2.5};
+const cpOf=o=>Math.round(Object.keys(o).reduce((a,k)=>a+o[k]*W1[k],0));
+// 8단계: 한 번에 정수 40개, 성공 65%부터 레벨마다 5%씩 내려감(평균 = 40 ÷ 확률)
+const lv8=(k,rows)=>rows.map((r,i)=>({c:{[k]:Math.round(40/(.65-.05*i))},cp:cpOf(r),note:`한 번에 40개, 성공 ${65-5*i}%`}));
+const LV8={yeo:lv8('yeo',[[44,3],[45,3],[45,3],[45,3],[45,4],[45,4],[47,4],[47,4],[48,4],[47,4]].map(([atk,acc])=>({atk,acc}))),
+ mong:lv8('mong',[[19,4],[19,4],[19,4],[20,4],[20,4],[20,4],[20,4],[20,4],[21,6],[21,6]].map(([atk,crit])=>({atk,crit,cres:1})))};
+const ETC={'생명 레벨':{lv:9,step:s=>s===9?{c:{life:120},cp:cpOf({def:72,hp:428,eva:6,block:7,regen:21}),note:'한 번에 30개, 성공 25%라 평균 120개'}:null},
  // 돌파(0→1) 뒤 8단계 정수 레벨업으로 이어지는 한 줄. 효율은 돌파와 뒤 레벨을 묶어서 봄. 8단계 값(LV8)은 캡처 받으면 채움
- '여명 돌파':{lv:0,name:s=>s?`여명 기운 8단계 Lv${s-1}→${s}`:'여명 기운 7단계 돌파',step:s=>s===0?{c:{yohon:900},cp:972,est:1}:LV8.yeo[s-1]||null},
- '몽환 돌파':{lv:0,name:s=>s?`몽환 기운 8단계 Lv${s-1}→${s}`:'몽환 기운 7단계 돌파',step:s=>s===0?{c:{yohon:900},cp:556,est:1}:LV8.mong[s-1]||null},
- '태양 레벨':{lv:0,name:s=>`태양 기운 1단계 Lv${s}→${s+1}`,step:s=>s===0?{c:{sun:1},cp:5,est:1,note:'공격력·방어력 +1 등'}:null}};
+ '여명 돌파':{lv:0,name:s=>s?`여명 기운 8단계 Lv${s-1}→${s}`:'여명 기운 7단계 돌파',step:s=>s===0?{c:{yohon:900},cp:1142}:LV8.yeo[s-1]||null},
+ '몽환 돌파':{lv:0,name:s=>s?`몽환 기운 8단계 Lv${s-1}→${s}`:'몽환 기운 7단계 돌파',step:s=>s===0?{c:{yohon:900},cp:cpOf({atk:87,crit:15,cres:6})}:LV8.mong[s-1]||null},
+ '태양 레벨':{lv:0,name:s=>`태양 기운 1단계 Lv${s}→${s+1}`,step:s=>s===0?{c:{sun:1},cp:Math.round(cpOf({atk:1,def:1})+.03*828+.03*839),note:'공격력·방어력 +1, 관통률·관통 저항 +0.03%'}:null}};
 // ── 매일·매주 살 것 ── add: 아직 안 샀으면 계획에 더해 줄 재료
 // ── 12-22 계산기(전투력순)에서 잰 값 ──
 // 무기 돌파: 평균 비용(성공률 반영)
-const WEAPON={4:{c:{yohon:500,cheon:225,legend:45,yeop:2500000},cp:2957},5:{c:{yohon:800,cheon:432,legend:72,yeop:4000000},cp:3080},6:{c:{yohon:2000,cheon:1260,legend:180,yeop:10000000},cp:3216}};
+const WEAPON={4:{c:{yohon:500,cheon:225,legend:45,yeop:2500000},cp:3409},5:{c:{yohon:800,cheon:432,legend:72,yeop:4000000},cp:3550},6:{c:{yohon:2000,cheon:1260,legend:180,yeop:10000000},cp:3707}};
 // 스타일·무기 강화: +49→50 개방, 그 뒤 한 단계씩
-const ENH={'저격 강화':{lv:49,deck:'single',step:s=>s===49?{c:{yeop:3000000,yohon:500},cp:638}:s<100?{c:{yeop:600000,gok:12,book:20},cp:671+3*(s-50),est:s>51}:null},
+const ENH={'저격 강화':{lv:49,deck:'single',step:s=>s===49?{c:{yeop:3000000,yohon:500},cp:1362}:s<52?{c:{yeop:600000,gok:12,book:20},cp:[1433,1439][s-50]}:null},
  '파멸 강화':{lv:49,deck:'aoe',step:s=>s===49?{c:{yeop:3000000,yohon:500},cp:638,est:1}:s<100?{c:{yeop:600000,gok:12,book:20},cp:671+3*(s-50),est:1}:null},
- '무기 강화':{lv:50,step:s=>s>=50&&s<100?{c:{yeop:2000000,gok:20,legend:50},cp:561+4.5*(s-50)|0,est:s>52}:null}};
+ '무기 강화':{lv:50,step:()=>null}};
 // 영웅(산척) → 전설(수호자의 축복) 교체: 거래소에서 사서 +50·★1까지 키우는 비용(계산기 '장비 교체'). 금전은 거래소 최저가(12-22 캡처)
-const SWAP={'갑옷':['방',28000,1],'허리띠':['방',33490,1],'장갑':['방',35000,0],'각반':['방',34200,0],'귀걸이':['장',29000,1],'반지':['장',34500,0],'팔찌':['장',28900,0]};
-const SWC={'방':{c:{yeop:11394444,yohon:838.9,cheon:7.8,legend:187.8},cp:6243},'장':{c:{yeop:16087500,yohon:1110,cheon:11.1,legend:280},cp:8117}};
-const SWNEXT={'방':{1:{c:{yeop:500000,yohon:100,cheon:17.5,legend:8.8},cp:552,est:1}},'장':{1:{c:{yeop:675000,yohon:135,cheon:22.5,legend:11.3},cp:699},2:{c:{yeop:771429,yohon:154.3,cheon:38.6,legend:12.9},cp:733}}};
+const SWAP={'갑옷':['방',28000,0],'허리띠':['허',33490,1],'장갑':['방',35000,0],'각반':['방',34200,0],'귀걸이':['귀',28000,1],'반지':['장',34500,0],'팔찌':['장',28900,0]};
+// 12-22 깨비지지 '장비 교체'(본인 상태): 허리띠는 수호자의 축복 +29를 사서 +50, 귀걸이는 산군의 어금니 +19를 사서 +50. 나머지 칸은 값 필요
+const SWC={'허':{c:{yeop:3990000,yohon:150,legend:81},cp:3305,note:'거래소 수호자의 축복 +29 사서 +50까지'},'귀':{c:{yeop:2832500,yohon:70,legend:63},cp:2694,note:'거래소 산군의 어금니 +19 사서 +50까지'}};
+const SWNEXT={};
 // 거래소 최저가(금전): [이름, 거래소, 상점]. 모자라면 계획이 금전으로 사서 채움
 const MKT={cheon:['천요석',790,1000],gok:['초승달 곡옥',1450,1600],life:['생명의 정수',17,0],yeo:['여명의 정수',10,0],mong:['몽환의 정수',5,0],sun:['태양의 정수',499,0]};
 // 팔기 vs 쓰기: 거래소 값·처음 가진 수(캡처). how: 판정 방식, chk: 아이콘으로만 읽어 확인 필요
@@ -187,7 +192,7 @@ for(const n in SK)if(S.lv[n+'|돌파']==null)S.lv[n+'|돌파']=SK[n][1];
 for(const n in GEAR)if(S.lv[n+'|돌파']==null)S.lv[n+'|돌파']=GEAR[n];
 for(const n in ETC)if(S.lv[n]==null)S.lv[n]=ETC[n].lv;
 for(const n in ENH)if(S.lv[n]==null)S.lv[n]=ENH[n].lv;
-for(const n in SWAP){if(S.lv[n+' 교체']==null)S.lv[n+' 교체']=0;if(S.lv[n+' 전설|돌파']==null)S.lv[n+' 전설|돌파']=1}
+for(const n in SWAP){if(S.lv[n+' 교체']==null)S.lv[n+' 교체']=0;if(S.lv[n+' 전설|돌파']==null)S.lv[n+' 전설|돌파']=0}
 S.price=S.price||{};S.mk=S.mk||{};S.sp=S.sp||{};S.so=S.so||{};
 delete S.list;delete S.done;
 const save=()=>localStorage.setItem('kkaebi',JSON.stringify(S));
@@ -211,8 +216,8 @@ function tracks(){
   for(const n in ETC)add(n,n,ETC[n].step);
   for(const n in ENH)if(!ENH[n].deck||ENH[n].deck===deck)add(n,n,ENH[n].step);
   for(const n in SWAP){const [ty,pr,real]=SWAP[n];
-    if(!S.lv[n+' 교체'])add(n+' 교체',n,s=>s===0?{c:{...SWC[ty].c,geum:+(S.price[n]??pr)},cp:SWC[ty].cp,est:!real,note:'거래소에서 수호자의 축복 사서 +50·★1까지'}:null);
-    else add(n+' 전설|돌파',n+'(전설)',s=>SWNEXT[ty][s]||null);}
+    if(!S.lv[n+' 교체'])add(n+' 교체',n,s=>s===0&&SWC[ty]?{c:{...SWC[ty].c,geum:+(S.price[n]??pr)},cp:SWC[ty].cp,note:SWC[ty].note}:null);
+    else add(n+' 전설|돌파',n+'(전설)',s=>(SWNEXT[ty]||{})[s]||null);}
   // 붙여 넣은 것 중 위에 없는 것(가호·강화·개방 등)
   const seen=new Set(T.map(t=>t.key));
   [deck,other].forEach(d=>Object.keys(S.paste[d]).forEach(k=>{const key=k.slice(0,k.lastIndexOf('|'));
@@ -301,7 +306,7 @@ function drawTrade(){
     else if(it.how==='mat')v='<b class="good">팔기</b> · 장비는 만드는 것보다 사는 게 싸서 안 써요';
     else if(it.how==='life')v='<b>쓰기</b> · 생명 기운에 들어가요. 모자라면 거래소가 싸서 계획에 사는 걸로 넣었어요';
     else if(it.how==='pvp')v='<b class="good">팔기</b> · PvP용이라 안 써요';
-    else if(it.how==='sun')v='1개로 공격력·방어력 +1 등이 올라요. 전투력 값이 없어 판정 못 해요(값 필요)';
+    else if(it.how==='sun')v=`<b>쓰기</b> · 태양 기운 Lv0→1에 1개(전투력 +${ETC['태양 레벨'].step(0).cp}). 그다음 레벨은 값 필요`;
     else v='<b>쓰기</b> · 돌파(요혼석 900) 뒤 8단계 레벨업에 써요. 1개 값이 작아 팔아도 얼마 안 되고, 모자라면 사는 게 싸요';
     return `<div class="st sl"><span>${it.n}${it.chk?' <span class="est">수 확인</span>':''}<small>팔면 ${tot.toLocaleString()}금전 ≈ 천요석 ${ce(tot)}개</small></span><span>${it.mat&&MKT[it.mat]?`${p.toLocaleString()}금전(위 값)`:`<input class="sp" data-id="${it.id}" inputmode="numeric" value="${S.sp[it.id]??it.p}">금전`} × ${it.mat?`${o}개(가진 재료)`:`<input class="so" data-id="${it.id}" inputmode="numeric" value="${S.so[it.id]??it.o}">개`}</span><span class="v">${v}</span></div>`}).join('');
   $('trade').innerHTML='<h3>살 때(거래소 최저가)</h3>'+buy
