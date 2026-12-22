@@ -1366,7 +1366,7 @@
 
   function plan() {
     const H = PF.holdings.map(h => Object.assign({}, h, { avail: h.평가 }));
-    H.forEach(h => { if (h.cash && h.통화 === 'USD') h.avail = Math.max(0, h.평가 - PF.keepUsd * PF.fx); if (h.avail < 0) h.avail = 0; });
+    H.forEach(h => { if (h.cash && h.통화 === 'USD') h.avail = Math.max(0, h.평가 - PF.keepUsd * PF.fx); if (h.locked || h.avail < 0) h.avail = 0; });
     const total = H.reduce((s, h) => s + h.평가, 0);
     const cls = classes();
     const cur = {}, tgt = {}, buy = {}, sell = {};
@@ -1410,7 +1410,7 @@
         chunks.push({ s: s, left: m }); s.avail -= m; need -= m;
       });
     });
-    const cashHome = H.filter(h => h.cash && pref(h.계좌))[0] || H.filter(h => h.cash && !isISA(h.계좌))[0];
+    const cashHome = H.filter(h => h.cash && !h.locked && pref(h.계좌))[0] || H.filter(h => h.cash && !h.locked && !isISA(h.계좌))[0];
     cls.forEach(u => {
       if (!(buy[u] > 0)) return;
       chunks.filter(c => c.left > 0).sort((a, b) => !!destIn(b.s.계좌, u) - !!destIn(a.s.계좌, u)).forEach(c => {
@@ -1545,7 +1545,7 @@
   }
   // 분류마다 살 수 있는 곳: 그 분류 종목 + (현금 분류면) 원화 현금 계좌
   function mbOptions(c) {
-    return PF.holdings.filter(h => h.분류 === c && (!h.cash || (h.통화 === 'KRW' && h.평가 >= 0)));
+    return PF.holdings.filter(h => h.분류 === c && !h.locked && (!h.cash || (h.통화 === 'KRW' && h.평가 >= 0)));
   }
   const hk = h => h.계좌 + '|' + h.이름;
   function mbDest(c) {
