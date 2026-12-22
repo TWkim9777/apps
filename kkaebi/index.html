@@ -49,6 +49,9 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 .st{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:14.5px}
 .pm{display:flex;align-items:center;gap:8px}.pm b{min-width:22px;text-align:center}
 .pm button,.gr{min-width:32px;min-height:32px;border-radius:8px;border:1px solid var(--line);background:var(--card2);font-weight:700}
+.mk,.sp,.so,#fee{width:58px;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:13px;color:inherit}
+.sl{flex-wrap:wrap;gap:4px 8px}.sl>span:first-child{flex:1 1 55%}.sl .v{flex:1 1 100%;font-size:13px;color:var(--muted)}.st small{display:block;font-size:12px;color:var(--muted)}
+.good{color:var(--ok)}.fee{font-weight:400;font-size:12px}
 .pr{width:72px;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:13px}
 .gr{min-width:auto;min-height:26px;padding:0 8px;font-size:12px;color:var(--muted)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:480px){.two{grid-template-columns:1fr}}
@@ -89,6 +92,11 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div class="card"><h2>매일 살 것</h2><div id="shop_d"></div></div>
     <div class="card"><h2>매주 살 것</h2><div id="shop_w"></div></div>
   </div>
+
+  <details class="card">
+    <summary>사고팔기(거래소 vs 상점 · 팔기 vs 쓰기)</summary>
+    <div id="trade"></div>
+  </details>
 
   <details class="card">
     <summary>내 상태(단계 고치기)</summary>
@@ -148,9 +156,16 @@ const ENH={'저격 강화':{lv:49,deck:'single',step:s=>s===49?{c:{yeop:3000000,
 const SWAP={'갑옷':['방',28000,1],'허리띠':['방',33490,1],'장갑':['방',35000,0],'각반':['방',34200,0],'귀걸이':['장',29000,1],'반지':['장',34500,0],'팔찌':['장',28900,0]};
 const SWC={'방':{c:{yeop:11394444,yohon:838.9,cheon:7.8,legend:187.8},cp:6243},'장':{c:{yeop:16087500,yohon:1110,cheon:11.1,legend:280},cp:8117}};
 const SWNEXT={'방':{1:{c:{yeop:500000,yohon:100,cheon:17.5,legend:8.8},cp:552,est:1}},'장':{1:{c:{yeop:675000,yohon:135,cheon:22.5,legend:11.3},cp:699},2:{c:{yeop:771429,yohon:154.3,cheon:38.6,legend:12.9},cp:733}}};
+// 거래소 최저가(금전): [이름, 거래소, 상점]. 모자라면 계획이 금전으로 사서 채움
+const MKT={cheon:['천요석',790,1000],gok:['초승달 곡옥',1450,1600],life:['생명의 정수',17,0]};
+// 팔기 vs 쓰기: 거래소 값·처음 가진 수(캡처). how: 판정 방식, chk: 아이콘으로만 읽어 확인 필요
+const SELL=[{id:'danbox',n:'단 상자',p:3,o:750,how:'box'},{id:'luck',n:'행운엽전꾸러미',p:7,o:82,how:'yeop'},
+ {id:'cloth',n:'옷감(파랑)',p:10,o:36,how:'mat',chk:1},{id:'iron',n:'철광석(파랑)',p:10,o:30,how:'mat',chk:1},{id:'hide',n:'피혁(파랑)',p:14,o:47,how:'mat',chk:1},{id:'gem',n:'보석(파랑)',p:12,o:57,how:'mat',chk:1},
+ {id:'e_life',n:'생명의 정수',p:17,o:3,how:'life',chk:1},{id:'e_yeo',n:'여명의 정수',p:10,o:54,how:'keep',chk:1},{id:'e_mong',n:'몽환의 정수',p:5,o:15,how:'keep',chk:1},
+ {id:'e_hong',n:'홍염의 정수',p:4,o:26,how:'pvp',chk:1},{id:'e_sun',n:'태양의 정수',p:499,o:0,how:'sun'}];
 const SHOP={d:[{id:'d_yohon',t:'단각 상점 요혼석 100개',s:'단각 1,000',add:m=>m.dan>=1000?{yohon:100,dan:-1000}:null}],
  w:[{id:'w_cheon1',t:'잡화 상점 2곳 천요석 40개',s:'엽전 800만(10만×20·30만×20)',add:m=>m.yeop>=8000000?{cheon:40,yeop:-8000000}:null},
-  {id:'w_cheon2',t:'성장 금전 상점 천요석 25개',s:'금전 25,000 · 장비 살 금전과 겹쳐서 계획엔 안 넣음'},
+  {id:'w_cheon2',t:'성장 금전 상점 천요석 25개',s:'금전 25,000 · 거래소가 더 싸면 거기서(아래 사고팔기)'},
   {id:'w_heuk',t:'흑전 상점 요혼석 ×10 묶음',s:'10흑전씩 주 30번',add:m=>{const k=Math.min(30,Math.floor(m.heuk/10));return k?{yohon:k*10,heuk:-k*10}:null}},
   {id:'w_jeong',t:'단각 상점 기운 정수 ×4',s:'단각 10씩 주 10번(종류 확인 필요)'}]};
 
@@ -161,7 +176,7 @@ for(const n in GEAR)if(S.lv[n+'|돌파']==null)S.lv[n+'|돌파']=GEAR[n];
 for(const n in ETC)if(S.lv[n]==null)S.lv[n]=ETC[n].lv;
 for(const n in ENH)if(S.lv[n]==null)S.lv[n]=ENH[n].lv;
 for(const n in SWAP){if(S.lv[n+' 교체']==null)S.lv[n+' 교체']=0;if(S.lv[n+' 전설|돌파']==null)S.lv[n+' 전설|돌파']=1}
-S.price=S.price||{};
+S.price=S.price||{};S.mk=S.mk||{};S.sp=S.sp||{};S.so=S.so||{};
 delete S.list;delete S.done;
 const save=()=>localStorage.setItem('kkaebi',JSON.stringify(S));
 const $=id=>document.getElementById(id);
@@ -193,6 +208,7 @@ function tracks(){
     add(key,key.split('|')[0],()=>null)}));
   return T;
 }
+const mp=k=>+(S.mk[k]??MKT[k][1])||0,cheonP=()=>Math.min(1000,mp('cheon')||1000);
 const typeOf=key=>key.includes('|')?key.split('|')[1]:'';
 function stepName(t,s){const ty=typeOf(t.key);
   if(ty==='돌파')return `${t.label} ★${s}→${s+1}`;if(ty)return `${t.label} +${s}→${s+1} ${ty}`;
@@ -207,11 +223,14 @@ function plan(){
   const bonus={};
   SHOP.d.concat(SHOP.w).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add)return;const a=it.add(own);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
   const W={};for(const k in NAME)W[k]=1/Math.max(pool[k]||0,1);
-  // 금전은 상점 천요석(1,000금전=1개)으로 바뀌는 만큼만 값을 침
-  W.geum=W.cheon/1000;
+  // 금전은 천요석(상점 1,000·거래소 중 싼 값)으로 바뀌는 만큼만 값을 침. 거래소에서 살 수 있는 건 그 값보다 비싸게 치지 않음
+  W.geum=W.cheon/cheonP();for(const k in MKT)if(mp(k)>0)W[k]=Math.min(W[k],mp(k)*W.geum);
   const wcost=c=>Object.keys(c).reduce((a,k)=>a+c[k]*(W[k]||0),0)||1e-9;
   const T=tracks(),lv={};T.forEach(t=>lv[t.key]=S.lv[t.key]);
-  const left={...pool},fits=c=>Object.keys(c).every(k=>(left[k]||0)>=c[k]-1e-6);
+  const left={...pool};
+  // 모자란 거래소 재료는 금전으로 사서 채운 비용으로 바꿈
+  const adj=c=>{const o={...c},buy={};for(const k in MKT){const have=Math.max(left[k]||0,0);if(o[k]>have+1e-6&&mp(k)>0){const n=Math.ceil(o[k]-have);o[k]-=n;o.geum=(o.geum||0)+n*mp(k);buy[k]=n}}return {c:o,buy}};
+  const fits=c=>{const a=adj(c).c;return Object.keys(a).every(k=>(left[k]||0)>=a[k]-1e-6)};
   // 한 트랙에서 다음 1~3단계를 묶어 보고 가장 좋은 묶음의 효율을 그 트랙 점수로 씀(앞이 싸고 뒤가 큰 경우를 놓치지 않게)
   const score=t=>{let cp=0,w=0,best=0;for(let k=0;k<3;k++){const st=t.next(lv[t.key]+k);if(!st)break;cp+=st.cp;w+=wcost(st.c);best=Math.max(best,cp/w)}return best};
   const steps=[];
@@ -219,12 +238,13 @@ function plan(){
     let pick=null,ps=0;
     T.forEach(t=>{const st=t.next(lv[t.key]);if(!st||!fits(st.c))return;const sc=score(t);if(sc>ps){ps=sc;pick={t,st}}});
     if(!pick)break;
-    const {t,st}=pick;for(const k in st.c)left[k]-=st.c[k];
-    steps.push({key:t.key,n:stepName(t,lv[t.key]),from:lv[t.key],...st,first:!steps.some(x=>x.key===t.key)});lv[t.key]++;
+    const {t,st}=pick,a=adj(st.c);for(const k in a.c)left[k]-=a.c[k];
+    const bn=Object.keys(a.buy).map(k=>`거래소에서 ${MKT[k][0]} ${a.buy[k]}개 사기`).join(' · ');
+    steps.push({key:t.key,n:stepName(t,lv[t.key]),from:lv[t.key],...st,c:a.c,note:[st.note,bn].filter(Boolean).join(' · '),first:!steps.some(x=>x.key===t.key)});lv[t.key]++;
   }
   // 다음 목표: 지금은 못 하지만 효율 좋은 것
   const goals=T.map(t=>{const st=t.next(lv[t.key]);if(!st)return null;
-    const miss=Object.keys(st.c).filter(k=>(left[k]||0)<st.c[k]).map(k=>NAME[k]+' '+fmt(st.c[k]-(left[k]||0)));
+    const a=adj(st.c).c,miss=Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>NAME[k]+' '+fmt(a[k]-(left[k]||0)));
     return {n:stepName(t,lv[t.key]),...st,miss,sc:score(t)}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).slice(0,5);
   const nodata=T.filter(t=>!t.key.endsWith(' 교체')&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
   return {steps,goals,nodata,bonus};
@@ -242,7 +262,30 @@ function draw(){
   $('later').innerHTML=P.goals.length?P.goals.map(x=>`<div class="it"><b>${x.n}</b><span class="eff">+${x.cp}${badge(x)}</span><span class="cost">평균 ${costText(x.c)}</span>${x.miss.length?`<span class="miss">모자람: ${x.miss.join(', ')}</span>`:''}</div>`).join(''):'<div class="empty">없어요.</div>';
   $('nodata').innerHTML=P.nodata.length?P.nodata.join(' · ')+'<div class="msg">계산기 순위를 붙여 넣으면 들어가요.</div>':'없어요.';
   document.querySelectorAll('.done').forEach(btn=>btn.onclick=()=>{S.lv[btn.dataset.k]++;save();draw();drawState()});
-  drawShop();
+  drawShop();drawTrade();
+}
+function drawTrade(){
+  const cp=cheonP(),fee=(+S.fee||0)/100,ce=g=>Math.round(g/cp*10)/10;
+  const buy=Object.keys(MKT).map(k=>{const [n,,shop]=MKT[k],m=mp(k);
+    const v=!shop?'거래소에서만 팔아요':m&&m<shop?`<b class="good">거래소가 ${Math.round((1-m/shop)*100)}% 싸요</b>`:'<b>상점이 싸거나 같아요</b>';
+    return `<div class="st"><span>${n}<small>상점 ${shop?shop.toLocaleString():'—'}</small></span><span><input class="mk" data-k="${k}" inputmode="numeric" value="${S.mk[k]??MKT[k][1]}"> ${v}</span></div>`}).join('');
+  const own={};MATS.forEach(([k])=>own[k]=(parseFloat(S.m[k])||0)*(UNIT[k]||1));
+  const be=Math.ceil(7/(cp/300000));
+  const sell=SELL.map(it=>{const p=+(S.sp[it.id]??it.p)||0,o=+(S.so[it.id]??it.o)||0,tot=Math.round(p*o*(1-fee));
+    let v;
+    if(it.how==='box')v='열면 뭐가 나오는지 알려 주면 판정해요';
+    else if(it.how==='yeop'){const b=Math.ceil(p*(1-fee)/(cp/300000));v=`열어서 엽전 ${b.toLocaleString()} 넘게 나오면 열기, 아니면 <b>팔기</b>`}
+    else if(it.how==='mat')v='<b class="good">팔기</b> · 장비는 만드는 것보다 사는 게 싸서 안 써요';
+    else if(it.how==='life')v='<b>쓰기</b> · 생명 기운에 들어가요. 모자라면 거래소가 싸서 계획에 사는 걸로 넣었어요';
+    else if(it.how==='pvp')v='<b class="good">팔기</b> · PvP용이라 안 써요';
+    else if(it.how==='sun')v='태양 기운 비용을 몰라서 판정 못 해요(확인 필요)';
+    else v=tot<cp?'<b>두기</b> · 다 팔아도 천요석 1개도 안 돼요':'기운 올릴 때 쓰는 정수예요. 안 쓸 거면 팔기';
+    return `<div class="st sl"><span>${it.n}${it.chk?' <span class="est">수 확인</span>':''}<small>팔면 ${tot.toLocaleString()}금전 ≈ 천요석 ${ce(tot)}개</small></span><span><input class="sp" data-id="${it.id}" inputmode="numeric" value="${S.sp[it.id]??it.p}">금전 × <input class="so" data-id="${it.id}" inputmode="numeric" value="${S.so[it.id]??it.o}">개</span><span class="v">${v}</span></div>`}).join('');
+  $('trade').innerHTML='<h3>살 때(거래소 최저가)</h3>'+buy
+   +`<h3>가진 것 팔기 vs 쓰기 <span class="fee">수수료 <input id="fee" inputmode="decimal" value="${S.fee??''}" placeholder="0">%</span></h3>`+sell;
+  const on=(sel,obj,key)=>document.querySelectorAll(sel).forEach(i=>i.onchange=()=>{S[obj][i.dataset[key]]=i.value.replace(/,/g,'');save();draw()});
+  on('.mk','mk','k');on('.sp','sp','id');on('.so','so','id');
+  $('fee').onchange=e=>{S.fee=e.target.value;save();draw()};
 }
 function drawShop(){
   ['d','w'].forEach(p=>{$('shop_'+p).innerHTML=SHOP[p].map(it=>`<label class="ck"><input type="checkbox" data-p="${p}" data-id="${it.id}" ${S.ck[p][it.id]?'checked':''}><span><b>${it.t}</b><small>${it.s}</small></span></label>`).join('')});
