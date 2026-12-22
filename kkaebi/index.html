@@ -173,8 +173,10 @@ const ETC={'생명 레벨':{lv:9,step:s=>s===9?{c:{life:120},cp:cpOf({def:72,hp:
  // 무기 각성(12-22 깨비지지 장비 강화 계산기, 칠흑의 마력봉 +50★4): 0→1 공격력 +782(엽전 25만+같은 무기 1), 1→2 +812(50만+2), 2→3 +842(75만+3).
  // 같은 무기 = 강화하지 않은 칠흑의 마력봉(깨비지지 시스템 가이드). 거래소 최저가 45,000(12-22 본인 캡처). 전투력은 스펙업 비교 값.
  // 제작(지팡이 도안·철 주괴 20·보석 20·요혼석 100·신기 가루 5,000·엽전 50만)은 귀속 무기가 각성 재료로 되는지 확인 전이라 뺌
- '무기 각성':{lv:0,name:s=>`무기 각성 ${s}→${s+1}`,step:s=>{const A=[[782,3949],[812,4101],[842,4252]][s];if(!A)return null;const q=s+1;
-   return {c:{yeop:250000*q,geum:WPRICE()*q},atk:A[0],cp:A[1],note:`강화 안 한 칠흑의 마력봉 ${q}개 거래소에서 사서 재료로`}}},
+ // 12-22 본인 결정: 무기를 [저격] 화령궁으로 바꿈(변경권 3개 보유, 강화 수치 이전). 화령궁도 공격력 값은 같음(깨비지지 확인).
+ // 화령궁은 거래소 매물 0 → 각성 재료는 활 도안(2개)으로 제작: 철 주괴 20·보석 20·요혼석 100·신기 가루 5,000·엽전 50만. 귀속 무기가 각성 재료로 되는지는 확인 전(chk)
+ '무기 각성':{lv:0,name:s=>`무기 각성 ${s}→${s+1}`,step:s=>{if(s!==0)return null;
+   return {c:{yeop:750000,yohon:100,cf_cheol:20,cf_bo:20},atk:782,cp:3949,chk:'귀속 재료 확인 필요',note:'화령궁 1개 만들기(활 도안 1·신기 가루 5,000, 귀속) 뒤 각성 0→1'}}},
  '태양 레벨':{lv:0,name:s=>`태양 기운 1단계 Lv${s}→${s+1}`,step:s=>s===0?{c:{sun:1},cp:Math.round(cpOf({atk:1,def:1})+.03*828+.03*839),atk:1,note:'공격력·방어력 +1, 관통률·관통 저항 +0.03%'}:null}};
 // ── 매일·매주 살 것 ── add: 아직 안 샀으면 계획에 더해 줄 재료
 // ── 12-22 계산기(전투력순)에서 잰 값 ──
@@ -344,7 +346,7 @@ function plan(){
 function draw(){
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.d===S.deck));
   const P=plan();
-  const badge=x=>x.est?'<span class="est">추정</span>':'';
+  const badge=x=>x.est?'<span class="est">추정</span>':x.chk?`<span class="est">${x.chk}</span>`:'';
   const gain=x=>`<span class="eff">공격력 +${(x.atk||0).toLocaleString()}<small>전투력 +${x.cp.toLocaleString()}</small></span>`;
   const extra=x=>[x.worst?`최악 ${x.worst}번 시도`:'',x.note||''].filter(Boolean).join(' · ');
   $('now').innerHTML=P.steps.length?P.steps.map((x,i)=>`<div class="it"><b>${i+1}. ${x.n}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}${extra(x)?' · '+extra(x):''}</span>${x.first?`<button class="done" data-k="${x.key}">했어요</button>`:''}</div>`).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요. 아래 다음 목표를 보세요.</div>';
@@ -388,7 +390,7 @@ function drawTrade(){
 // 시세 갱신: 결과에 크게 영향을 주는 4개는 위, 나머지는 접음. 하나라도 고치면 날짜 갱신, 7일 지나면 흐리게
 const PTOP=[['cheon','천요석','거래소 vs 도사당 만들기'],['cf_pi','파랑 피혁','제작 재료'],['cf_bo','파랑 보석','장신구 제작 재료'],['life','생명의 정수','생명 기운']];
 const PREST=()=>[['cf_ot','파랑 옷감',''],['cf_cheol','파랑 철광석',''],['gok','초승달 곡옥',''],['yeo','여명의 정수',''],['mong','몽환의 정수',''],['sun','태양의 정수',''],['d_반지','수호자 반지 도안',''],['d_장갑','수호자 장갑 도안','']]
-  .concat([['p_무기','칠흑의 마력봉','각성 재료']]).concat(Object.keys(SWAP).map(n=>['p_'+n,'수호자 '+n,'0강']));
+  .concat(Object.keys(SWAP).map(n=>['p_'+n,'수호자 '+n,'0강']));
 const pval=k=>k==='p_무기'?WPRICE():k.startsWith('p_')?(S.price[k.slice(2)]??SWAP[k.slice(2)][1]):k.startsWith('cf_')?cfp(k.slice(3)):k.startsWith('d_')?dop(k.slice(2)):mp(k);
 function drawPrice(){
   if(!S.mkAt)S.mkAt=new Date(2026,11,22).getTime(); // 기본값은 12-22 본인 캡처 시세
