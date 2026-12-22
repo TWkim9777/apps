@@ -143,10 +143,13 @@ function skillStep(n,s){
 }
 // ── 장비(전설) 돌파: 12-18 계산기 값(성공률 반영 평균) ──
 const GEAR={'투구':1,'신발':2,'무기':4,'목걸이':0};
-const GCOST=[{yeop:444444,yohon:88.9,cheon:7.8,legend:7.8},{yeop:500000,yohon:100,cheon:17.5,legend:8.8}];
-const GCP={'투구':[512,534],'신발':[530,552],'목걸이':[520,540],'무기':[]};
-const GREAL={'투구|0':1,'신발|0':1,'신발|1':1};
-function gearStep(n,s){if(n==='무기')return WEAPON[s]?{...WEAPON[s],c:{...WEAPON[s].c}}:null;if(!GCOST[s]||!GCP[n][s])return null;return {c:{...GCOST[s]},cp:GCP[n][s],est:!GREAL[n+'|'+s]}}
+// 12-22 본인 게임 돌파 화면 캡처(1회 비용·성공률) + 깨비지지 강화 계산기(돌파 보장: 1번 실패하면 다음은 성공 → 평균 시도 = 2 − 성공률, 최대 2번).
+// 빨간 재료 = 천요석(깨비지지 신발 ★2→3 평균 천요석 27 = 21×1.3으로 확인). 전투력 = 단계 능력치 차이 × 깨비지지 '능력치 1당 전투력'(W1, 본인 상태)
+const GSTEP={'투구':{1:{try:{yohon:80,cheon:14,legend:7,yeop:400000},p:.8,st:{hp:379,def:96,crit:16}}},
+ '신발':{2:{try:{yohon:80,cheon:21,legend:7,yeop:400000},p:.7,st:{hp:505,def:128},note:'이동 속도 +2.29% 몫은 1당 값이 없어 빠짐(실제는 조금 더 큼)'}},
+ '목걸이':{0:{try:{yohon:108,cheon:10,legend:9,yeop:540000},p:.9,st:{hp:460,cres:36}}}};
+function gearStep(n,s){if(n==='무기')return WEAPON[s]?{...WEAPON[s],c:{...WEAPON[s].c}}:null;const g=(GSTEP[n]||{})[s];if(!g)return null;
+  const t=2-g.p,c={};for(const k in g.try)c[k]=Math.round(g.try[k]*t*10)/10;return {c,cp:cpOf(g.st),worst:2,rate:g.p,note:g.note}}
 // ── 기운 발현(능력치당 전투력으로 추정) ──
 // 기운 발현: 깨비지지 기운 발현 계산기 능력치 표 × 스펙업 계산기 '능력치 +1 당 전투력'(12-22, 본인 상세 능력치 기준)
 const W1={atk:5.1,acc:6.3,crit:9.5,cres:11.7,def:1.9,hp:.77,eva:2.2,block:4.7,regen:2.5};
