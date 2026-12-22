@@ -34,6 +34,7 @@ button,input,textarea{font:inherit;color:inherit}
 .i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--muted);font-size:12px;cursor:pointer;margin-left:4px;position:relative}
 .tip{display:none;position:absolute;right:0;top:26px;width:260px;z-index:5;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12.5px;line-height:1.5;color:var(--text);text-align:left;font-weight:400}
 .i.open .tip{display:block}
+.stale .prow{opacity:.55}.prow input{width:84px}
 @media(hover:hover){.i:hover .tip{display:block}}
 details summary{cursor:pointer;color:var(--muted);font-size:14px}
 textarea{width:100%;min-height:110px;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px;font-size:13px}
@@ -93,6 +94,13 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   <div class="card">
     <h2>지금 가진 재료</h2>
     <div class="mats" id="mats"></div>
+  </div>
+
+  <div class="card" id="pcard">
+    <h2>시세 갱신 <span class="i" id="pinfo">i<span class="tip">· 거래소 최저가를 넣는 곳이에요. 계획이 '사기 vs 만들기', '거래소 vs 도사당'을 이 값으로 골라요.<br>· 위 4개는 일주일에 한 번, 접힌 건 살 일이 생길 때만 고치면 돼요.<br>· 하나라도 고치면 날짜가 오늘로 바뀌고, 7일이 지나면 흐리게 '갱신 필요'가 떠요.</span></span></h2>
+    <div class="msg" id="pdate"></div>
+    <div id="ptop"></div>
+    <details><summary>나머지 시세(장비·도안·정수 등)</summary><div id="prest"></div></details>
   </div>
 
   <details class="card">
@@ -236,7 +244,7 @@ function tracks(){
   for(const n in SWAP){const [ty,pr,real]=SWAP[n];
     if(!S.lv[n+' 교체'])add(n+' 교체',n,s=>{if(s!==0||!SWC[n])return null;const w=SWC[n],buy={c:{...w.c,geum:+(S.price[n]??pr)*(w.qty||1)},cp:w.cp,note:w.note},r=CRAFT[n];
       if(!r||!CTX)return buy;
-      const q=w.qty||1,mk={c:{...w.c,yohon:(w.c.yohon||0)+100*q,yeop:(w.c.yeop||0)+500000*q,['cf_'+r.m[0]]:20*q,['cf_'+r.m[1]]:20*q},cp:w.cp,note:`${q>1?q+'개 ':''}만들기(${r.d?'도안 '+(r.d*q)+'금전 · ':''}신기 가루 ${(5000*q).toLocaleString()} · 귀속) 뒤 ${w.note.replace(/^.*사서(\(1개는 각성용\))? /,'')}`};if(r.d)mk.c.geum=r.d*q;
+      const q=w.qty||1,mk={c:{...w.c,yohon:(w.c.yohon||0)+100*q,yeop:(w.c.yeop||0)+500000*q,['cf_'+r.m[0]]:20*q,['cf_'+r.m[1]]:20*q},cp:w.cp,note:`${q>1?q+'개 ':''}만들기(${dop(n)?'도안 '+(dop(n)*q)+'금전 · ':''}신기 가루 ${(5000*q).toLocaleString()} · 귀속) 뒤 ${w.note.replace(/^.*사서(\(1개는 각성용\))? /,'')}`};if(dop(n))mk.c.geum=dop(n)*q;
       const fb=CTX.fit(buy.c),fm=CTX.fit(mk.c);if(fb!==fm)return fm?mk:buy;return CTX.w(mk.c)<CTX.w(buy.c)?mk:buy});
     else add(n+' 전설|돌파',n+'(전설)',s=>(SWNEXT[ty]||{})[s]||null);}
   // 붙여 넣은 것 중 위에 없는 것(가호·강화·개방 등)
@@ -247,6 +255,7 @@ function tracks(){
     add(key,key.split('|')[0],()=>null)}));
   return T;
 }
+const cfp=t=>+(S.mk['cf_'+t]??CFT[t][1])||0,dop=n=>+(S.mk['d_'+n]??CRAFT[n].d)||0;
 const mp=k=>+(S.mk[k]??MKT[k][1])||0,cheonP=()=>Math.min(1000,mp('cheon')||1000);
 const typeOf=key=>key.includes('|')?key.split('|')[1]:'';
 function stepName(t,s){const ty=typeOf(t.key);
@@ -284,7 +293,7 @@ function plan(){
     // 노랑 제작 재료: 가진 것 → 보라 선택 상자는 피혁에만(파랑이 가장 비싸고(14금전) 6개 제작 중 5개에 들어감) → 모자란 만큼 파랑을 사서 합성
     let bx=Math.max(base.cf_box||0,0);for(const t in CFT){const k='cf_'+t;if(!(o[k]>0))continue;let sh=o[k]-Math.max(base[k]||0,0);if(sh<=1e-6)continue;
       const m=t==='pi'?Math.min(sh,bx):0;if(m>0){o[k]-=m;o.cf_box=(o.cf_box||0)+m;bx-=m;sh-=m;buy.box=(buy.box||0)+Math.ceil(m*10-1e-6)}
-      if(sh>1e-6){const n=Math.ceil(sh*100-1e-6);o[k]-=sh;o.geum=(o.geum||0)+n*CFT[t][1];buy[k]=n}}
+      if(sh>1e-6){const n=Math.ceil(sh*100-1e-6);o[k]-=sh;o.geum=(o.geum||0)+n*cfp(t);buy[k]=n}}
     return {c:o,buy}};
   const fits=(c,base=left)=>{const a=adj(c,base).c;return Object.keys(a).every(k=>(base[k]||0)>=a[k]-1e-6)};
   CTX={w:c=>wcost(adj(c).c),fit:c=>fits(c)};
@@ -327,13 +336,13 @@ function draw(){
   $('nodata').innerHTML=P.nodata.length?P.nodata.join(' · ')+'<div class="msg">계산기 순위를 붙여 넣으면 들어가요.</div>':'없어요.';
   document.querySelectorAll('.done').forEach(btn=>btn.onclick=()=>{S.lv[btn.dataset.k]++;save();draw();drawState()});
   document.querySelectorAll('.it b').forEach(b=>b.onclick=()=>b.parentNode.classList.toggle('open'));
-  drawShop();drawTrade();
+  drawShop();drawTrade();drawPrice();
 }
 function drawTrade(){
   const cp=cheonP(),fee=(+S.fee||0)/100,ce=g=>Math.round(g/cp*10)/10;
   const buy=Object.keys(MKT).map(k=>{const [n,,shop]=MKT[k],m=mp(k);
     const v=!shop?'거래소에서만 팔아요':m&&m<shop?`<b class="good">거래소가 ${Math.round((1-m/shop)*100)}% 싸요</b>`:'<b>상점이 싸거나 같아요</b>';
-    return `<div class="st"><span>${n}<small>상점 ${shop?shop.toLocaleString():'—'}</small></span><span><input class="mk" data-k="${k}" inputmode="numeric" value="${S.mk[k]??MKT[k][1]}"> ${v}</span></div>`}).join('');
+    return `<div class="st"><span>${n}<small>상점 ${shop?shop.toLocaleString():'—'}</small></span><span>${m.toLocaleString()}금전 · ${v}</span></div>`}).join('');
   const own={};MATS.forEach(([k])=>own[k]=(parseFloat(S.m[k])||0)*(UNIT[k]||1));
   const be=Math.ceil(7/(cp/300000));
   const sell=SELL.map(it=>{const p=it.mat&&MKT[it.mat]?mp(it.mat):+(S.sp[it.id]??it.p)||0,o=it.mat?+(S.m[it.mat]||0):+(S.so[it.id]??it.o)||0,tot=Math.round(p*o*(1-fee));
@@ -347,11 +356,25 @@ function drawTrade(){
     else if(it.how==='sun')v=`<b>쓰기</b> · 태양 기운 Lv0→1에 1개(전투력 +${ETC['태양 레벨'].step(0).cp}). 그다음 레벨은 값 필요`;
     else v='<b>쓰기</b> · 돌파(요혼석 900) 뒤 8단계 레벨업에 써요. 1개 값이 작아 팔아도 얼마 안 되고, 모자라면 사는 게 싸요';
     return `<div class="st sl"><span>${it.n}${it.chk?' <span class="est">수 확인</span>':''}<small>팔면 ${tot.toLocaleString()}금전 ≈ 천요석 ${ce(tot)}개</small></span><span>${it.mat&&MKT[it.mat]?`${p.toLocaleString()}금전(위 값)`:`<input class="sp" data-id="${it.id}" inputmode="numeric" value="${S.sp[it.id]??it.p}">금전`} × ${it.mat?`${o}개(가진 재료)`:`<input class="so" data-id="${it.id}" inputmode="numeric" value="${S.so[it.id]??it.o}">개`}</span><span class="v">${v}</span></div>`}).join('');
-  $('trade').innerHTML='<h3>살 때(거래소 최저가)</h3>'+buy
+  $('trade').innerHTML='<h3>살 때(거래소 최저가 · 값은 위 시세 갱신에서)</h3>'+buy
    +`<h3>가진 것 팔기 vs 쓰기 <span class="fee">수수료 <input id="fee" inputmode="decimal" value="${S.fee??''}" placeholder="0">%</span></h3>`+sell;
   const on=(sel,obj,key)=>document.querySelectorAll(sel).forEach(i=>i.onchange=()=>{S[obj][i.dataset[key]]=i.value.replace(/,/g,'');save();draw()});
-  on('.mk','mk','k');on('.sp','sp','id');on('.so','so','id');
+  on('.sp','sp','id');on('.so','so','id');
   $('fee').onchange=e=>{S.fee=e.target.value;save();draw()};
+}
+// 시세 갱신: 결과에 크게 영향을 주는 4개는 위, 나머지는 접음. 하나라도 고치면 날짜 갱신, 7일 지나면 흐리게
+const PTOP=[['cheon','천요석','거래소 vs 도사당 만들기'],['cf_pi','파랑 피혁','제작 재료'],['cf_bo','파랑 보석','장신구 제작 재료'],['life','생명의 정수','생명 기운']];
+const PREST=()=>[['cf_ot','파랑 옷감',''],['cf_cheol','파랑 철광석',''],['gok','초승달 곡옥',''],['yeo','여명의 정수',''],['mong','몽환의 정수',''],['sun','태양의 정수',''],['d_반지','수호자 반지 도안',''],['d_장갑','수호자 장갑 도안','']]
+  .concat(Object.keys(SWAP).map(n=>['p_'+n,'수호자 '+n,'0강']));
+const pval=k=>k.startsWith('p_')?(S.price[k.slice(2)]??SWAP[k.slice(2)][1]):k.startsWith('cf_')?cfp(k.slice(3)):k.startsWith('d_')?dop(k.slice(2)):mp(k);
+function drawPrice(){
+  if(!S.mkAt)S.mkAt=new Date(2026,11,22).getTime(); // 기본값은 12-22 본인 캡처 시세
+  const d=new Date(S.mkAt),days=Math.floor((Date.now()-S.mkAt)/864e5),stale=days>=7;
+  $('pcard').classList.toggle('stale',stale);
+  $('pdate').innerHTML=`마지막 수정 ${d.getMonth()+1}-${d.getDate()}${stale?' <span class="est">갱신 필요</span>':''}`;
+  const row=([k,n,w])=>`<div class="st prow"><span>${n}${w?`<small>${w}</small>`:''}</span><span><input class="pv" data-k="${k}" inputmode="numeric" value="${pval(k)}"> 금전</span></div>`;
+  $('ptop').innerHTML=PTOP.map(row).join('');$('prest').innerHTML=PREST().map(row).join('');
+  document.querySelectorAll('.pv').forEach(i=>i.onchange=()=>{const k=i.dataset.k,v=i.value.replace(/,/g,'');if(k.startsWith('p_'))S.price[k.slice(2)]=+v||0;else S.mk[k]=v;S.mkAt=Date.now();save();draw()});
 }
 function drawShop(){
   ['d','w'].forEach(p=>{$('shop_'+p).innerHTML=SHOP[p].map(it=>`<label class="ck"><input type="checkbox" data-p="${p}" data-id="${it.id}" ${S.ck[p][it.id]?'checked':''}><span><b>${it.t}</b><small>${it.s}</small></span></label>`).join('')});
@@ -363,9 +386,8 @@ function drawState(){
    +'<h3>전설 장비 돌파(★)</h3>'+Object.keys(GEAR).map(n=>row(n+'|돌파',n)).join('')
    +'<h3>기운 발현</h3>'+row('생명 레벨','생명 레벨')+row('여명 돌파','여명(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('몽환 돌파','몽환(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('태양 레벨','태양 1단계 레벨')
    +'<h3>강화(+)</h3>'+Object.keys(ENH).map(n=>row(n,n)).join('')
-   +'<h3>영웅 → 전설 교체(0 안 함 · 1 함)</h3>'+Object.keys(SWAP).map(n=>row(n+' 교체',n+` <input class="pr" data-n="${n}" inputmode="numeric" value="${S.price[n]??SWAP[n][1]}"> 금전`)).join('');
+   +'<h3>영웅 → 전설 교체(0 안 함 · 1 함)</h3>'+Object.keys(SWAP).map(n=>row(n+' 교체',n)).join('');
   document.querySelectorAll('.pm button').forEach(b=>b.onclick=()=>{S.lv[b.dataset.k]=Math.max(0,S.lv[b.dataset.k]+ +b.dataset.v);save();draw();drawState()});
-  document.querySelectorAll('.pr').forEach(i=>{i.onclick=e=>e.stopPropagation();i.onchange=()=>{S.price[i.dataset.n]=+i.value.replace(/,/g,'')||0;save();draw()}});
   document.querySelectorAll('.gr').forEach(b=>b.onclick=()=>{const n=b.dataset.n,cur=S.g[n]||SK[n][0];S.g[n]=cur==='전'?'영':'전';save();draw();drawState()});
 }
 // 제작 재료 칸
@@ -394,6 +416,7 @@ $('apply').onclick=()=>{
   S.paste[S.deck]=out;save();draw();msg.textContent=cnt+'개를 읽었어요. 계산기 값이 추정값보다 먼저 쓰여요.';
 };
 $('clearp').onclick=()=>{S.paste[S.deck]={};save();draw();$('pmsg').textContent='붙여 넣은 값을 지웠어요.'};
+const pinfo=$('pinfo');pinfo.onclick=e=>{e.stopPropagation();pinfo.classList.toggle('open')};document.addEventListener('click',()=>pinfo.classList.remove('open'));
 const info=$('info');info.onclick=e=>{e.stopPropagation();info.classList.toggle('open')};document.onclick=()=>info.classList.remove('open');
 draw();drawState();
 setInterval(()=>{const d=S.ck.day,w=S.ck.week;resetCheck();if(d!==S.ck.day||w!==S.ck.week)draw()},60000);
