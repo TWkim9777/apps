@@ -17,6 +17,7 @@ button,input,textarea{font:inherit;color:inherit}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .mats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mats label{background:var(--card2);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--muted)}
+.mats label.auto{box-shadow:inset 0 0 0 1px var(--warn,#d9a441)}.mats label.auto::before{content:'자동';float:right;font-size:11px;color:var(--warn,#d9a441)}.sync{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);margin:-4px 0 8px}.sync button{min-height:32px;padding:2px 10px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--text);font-size:13px;font-weight:700}.sync.old{color:var(--warn,#d9a441)}
 .mats input{display:block;width:100%;margin-top:2px;border:0;background:none;font-size:20px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
 .seg{display:flex;gap:6px;margin-bottom:10px}
 .seg button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:none;font-size:14px;font-weight:700}
@@ -26,6 +27,7 @@ button,input,textarea{font:inherit;color:inherit}
 .it b{font-size:15.5px}
 .it .eff{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}.it .eff small{display:block;font-weight:600;font-size:12px;opacity:.7}
 .it .cost{display:none;grid-column:1/-1;font-size:13px;color:var(--muted)}.it.open .cost{display:block}.it b{cursor:pointer}.it b::after{content:' ▾';font-size:11px;color:var(--muted)}.it.open b::after{content:' ▴'}
+.undo{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:var(--card2);font-size:13px}.undo:empty{display:none}.undo button,.tries button{min-height:32px;padding:2px 10px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--text);font-size:13px;font-weight:700}.tries{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;margin-top:6px}.tries input{width:56px}
 .hold{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--card2);font-size:13.5px}
 .it .miss{grid-column:1/-1;font-size:13px;color:var(--warn)}
 .it .done{min-height:36px;padding:4px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:13px;font-weight:700}
@@ -66,8 +68,8 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     · 비용은 평균값이에요. 도술 돌파는 실패가 쌓이면 확정 성공이라 '최악 N번 시도'까지만 들어요.<br>
     · 계산기나 공식에서 확인한 값만 계산에 써요. 값이 없는 단계는 계획에서 빼고 맨 아래 '값 필요'에 모아요. 계산기 순위를 붙여 넣으면 들어가요.<br>
     · 줄 이름을 누르면 평균 비용이 펼쳐져요.<br>
-    · '했어요'를 누르면 그 줄 단계가 1 올라가요. 재료 숫자는 게임에서 보고 다시 넣어 주세요.<br>
-    · 아직 안 산 매일·매주 상점 몫은 계획에 미리 더해요. 사고 나서 체크하고 재료 숫자를 고쳐 주세요.<br>
+    · '했어요'를 누르면 그 줄 단계가 1 오르고 쓴 재료가 재료 칸에서 빠져요. 돌파는 몇 번 만에 됐는지 고르면 그만큼만 빼요. 사냥·이벤트로 늘어난 건 직접 고쳐 주세요.<br>
+    · 아직 안 산 매일·매주 상점 몫은 계획에 미리 더해요. 사고 나서 체크하면 산 만큼 재료 칸에 더해지고, 체크를 풀면 다시 빠져요.<br>· 잘못 눌렀으면 '지금 할 것' 위 '되돌리기'를 누르세요(최근 10번까지).<br>· 앱이 자동으로 바꾼 재료 칸엔 '자동'이 붙어요. 수요일 초기화 뒤 게임 숫자로 고치고 '다 맞췄어요'를 누르면 지워져요. 직접 고친 칸은 바로 지워져요.<br>
     · 체크는 매일 오전 6시, 매주 수요일 오전 6시(한국 시간, 게임 초기화와 같음)에 풀려요.<br>
     · 광역 도술·용맹의 기운 등급은 짐작이에요. 틀리면 '내 상태'에서 눌러 바꿔 주세요.<br>
     · 영웅 → 전설 교체는 깨비지지 '장비 교체' 값(거래소에서 사서 +50·★1까지 다시 키우는 비용)이에요. 세트 효과는 계산기가 안 넣어서 빠져 있어요. 거래소 가격은 '내 상태'에서 고쳐요.<br>
@@ -83,6 +85,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div class="seg"><button data-d="single">단일 덱</button><button data-d="aoe">광역 덱</button></div>
     <h2>지금 할 것 <span class="cnt" id="nowCnt"></span></h2>
     <div class="bonus" id="bonus"></div>
+    <div class="undo" id="undo"></div>
     <div id="now"></div>
   </div>
 
@@ -93,6 +96,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 
   <div class="card">
     <h2>지금 가진 재료</h2>
+    <div class="sync" id="sync"></div>
     <div class="mats" id="mats"></div>
   </div>
 
@@ -132,7 +136,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 // ── 재료 ──
 const MATS=[['yohon','요혼석'],['cheon','천요석'],['yeop','엽전(만)'],['geum','금전'],['book','도술 요령서'],['legend','전설 비법서'],['gaho','전설 가호 정수'],['life','생명의 정수'],['yeo','여명의 정수'],['mong','몽환의 정수'],['hong','홍염의 정수'],['sun','태양의 정수'],['box','영웅 선택 상자'],['dan','단각'],['heuk','흑전'],['gok','초승달 곡옥']];
 const UNIT={yeop:10000};
-const NAME={heuk:'흑전',yohon:'요혼석',cheon:'천요석',yeop:'엽전',book:'요령서',legend:'전설 비법서',gaho:'전설 가호 정수',life:'생명의 정수',yeo:'여명의 정수',mong:'몽환의 정수',sun:'태양의 정수',geum:'금전',gok:'곡옥',cf_pi:'노랑 피혁',cf_bo:'노랑 보석',cf_ot:'노랑 옷감',cf_cheol:'노랑 철 주괴',cf_box:'보라 선택 상자(노랑 몫)',box:'영웅 선택 상자'};
+const NAME={dan:'단각',hong:'홍염의 정수',heuk:'흑전',yohon:'요혼석',cheon:'천요석',yeop:'엽전',book:'요령서',legend:'전설 비법서',gaho:'전설 가호 정수',life:'생명의 정수',yeo:'여명의 정수',mong:'몽환의 정수',sun:'태양의 정수',geum:'금전',gok:'곡옥',cf_pi:'노랑 피혁',cf_bo:'노랑 보석',cf_ot:'노랑 옷감',cf_cheol:'노랑 철 주괴',cf_box:'보라 선택 상자(노랑 몫)',box:'영웅 선택 상자'};
 // ── 도술 ── g: 영=영웅, 전=전설. lv는 처음 값(내 상태에서 고침)
 const SK={'꿰뚫는 저격':['전',1],'폭발하는 화살':['영',6],'일점 저격':['영',6],'요기 폭발':['전',6],'집중 사격':['영',6],'쐐기 화살':['영',5],'사격':['영',5],'용맹의 기운':['전',1],
  '하늘의 심판':['전',6],'생명의 흐름':['영',0],'번개 폭풍':['영',0],'연쇄 번개':['영',0],'낙뢰':['영',0],'화염 분출':['영',0]};
@@ -163,18 +167,18 @@ function gearStep(n,s){if(n==='무기')return WEAPON[s]?{...WEAPON[s],c:{...WEAP
 const W1={atk:5.1,acc:6.3,crit:9.5,cres:11.7,def:1.9,hp:.77,eva:2.2,block:4.7,regen:2.5,mv:16.4}; // mv: 이동 속도 +1%당(12-22 깨비지지)
 const cpOf=o=>Math.round(Object.keys(o).reduce((a,k)=>a+o[k]*W1[k],0));
 // 8단계: 한 번에 정수 40개, 성공 65%부터 레벨마다 5%씩 내려감(평균 = 40 ÷ 확률)
-const lv8=(k,rows)=>rows.map((r,i)=>({c:{[k]:Math.round(40/(.65-.05*i))},cp:cpOf(r),atk:r.atk,note:`한 번에 40개, 성공 ${65-5*i}%`}));
+const lv8=(k,rows)=>rows.map((r,i)=>({c:{[k]:Math.round(40/(.65-.05*i))},per:{[k]:40},cp:cpOf(r),atk:r.atk,note:`한 번에 40개, 성공 ${65-5*i}%`}));
 const LV8={yeo:lv8('yeo',[[44,3],[45,3],[45,3],[45,3],[45,4],[45,4],[47,4],[47,4],[48,4],[47,4]].map(([atk,acc])=>({atk,acc}))),
  mong:lv8('mong',[[19,4],[19,4],[19,4],[20,4],[20,4],[20,4],[20,4],[20,4],[21,6],[21,6]].map(([atk,crit])=>({atk,crit,cres:1})))};
 // 12-22 깨비지지 기운 발현 계산기: 생명 8단계(돌파 요혼석 900·100%, 레벨은 한 번에 40개·65%부터 5%씩↓), 태양 1·2단계
 const LIFE8=lv8('life',[[72,438,4,4,21],[73,444,5,6,22],[76,449,5,7,22],[77,458,6,7,22],[78,466,6,7,22],[79,471,6,7,22],[79,479,6,7,22],[81,486,6,7,22],[82,493,6,7,23],[83,498,6,7,23]].map(([def,hp,eva,block,regen])=>({def,hp,eva,block,regen})));
 const SUN1=[[1,1],[1,1],[1,1],[1,2],[1,2],[1,2],[2,2],[2,2],[2,3],[2,3]],SUN2=[[2,4],[3,4],[3,4],[3,4],[3,4],[3,5],[3,5],[3,5],[4,5],[4,5]];
 const sunCp=(atk,def)=>Math.round(cpOf({atk,def})+.03*828+.03*839);
-function sunStep(s){if(s<10){const p=1-.05*s,[atk,def]=SUN1[s];return {c:{sun:Math.round(1/p*100)/100},atk,cp:sunCp(atk,def),note:`한 번에 1개, 성공 ${Math.round(p*100)}%. 공격력 +${atk}·방어력 +${def}, 관통률·관통 저항 +0.03%`}}
+function sunStep(s){if(s<10){const p=1-.05*s,[atk,def]=SUN1[s];return {c:{sun:Math.round(1/p*100)/100},per:{sun:1},atk,cp:sunCp(atk,def),note:`한 번에 1개, 성공 ${Math.round(p*100)}%. 공격력 +${atk}·방어력 +${def}, 관통률·관통 저항 +0.03%`}}
   if(s===10)return {c:{yohon:100},atk:9,cp:cpOf({atk:9,def:12}),note:'2단계 돌파(100%). 공격력 +9·방어력 +12'};
-  const i=s-11;if(i>9)return null;const p=.95-.05*i,[atk,def]=SUN2[i];return {c:{sun:Math.round(4/p*10)/10},atk,cp:sunCp(atk,def),note:`한 번에 4개, 성공 ${Math.round(p*100)}%. 공격력 +${atk}·방어력 +${def}, 관통률·관통 저항 +0.03%`}}
+  const i=s-11;if(i>9)return null;const p=.95-.05*i,[atk,def]=SUN2[i];return {c:{sun:Math.round(4/p*10)/10},per:{sun:4},atk,cp:sunCp(atk,def),note:`한 번에 4개, 성공 ${Math.round(p*100)}%. 공격력 +${atk}·방어력 +${def}, 관통률·관통 저항 +0.03%`}}
 const ETC={'생명 레벨':{lv:9,name:s=>s<10?`생명 기운 7단계 Lv${s}→${s+1}`:s===10?'생명 기운 7단계 돌파':`생명 기운 8단계 Lv${s-11}→${s-10}`,
-  step:s=>s===9?{c:{life:120},cp:cpOf({def:72,hp:428,eva:6,block:7,regen:21}),note:'한 번에 30개, 성공 25%라 평균 120개'}:s===10?{c:{yohon:900},cp:cpOf({def:349,hp:2127,eva:15,block:18,regen:91}),note:'8단계 돌파(100%)'}:s>10?LIFE8[s-11]||null:null},
+  step:s=>s===9?{c:{life:120},per:{life:30},cp:cpOf({def:72,hp:428,eva:6,block:7,regen:21}),note:'한 번에 30개, 성공 25%라 평균 120개'}:s===10?{c:{yohon:900},cp:cpOf({def:349,hp:2127,eva:15,block:18,regen:91}),note:'8단계 돌파(100%)'}:s>10?LIFE8[s-11]||null:null},
  // 돌파(0→1) 뒤 8단계 정수 레벨업으로 이어지는 한 줄. 효율은 돌파와 뒤 레벨을 묶어서 봄. 8단계 값(LV8)은 캡처 받으면 채움
  '여명 돌파':{lv:0,name:s=>s?`여명 기운 8단계 Lv${s-1}→${s}`:'여명 기운 7단계 돌파',step:s=>s===0?{c:{yohon:900},cp:1142}:LV8.yeo[s-1]||null},
  '몽환 돌파':{lv:0,name:s=>s?`몽환 기운 8단계 Lv${s-1}→${s}`:'몽환 기운 7단계 돌파',step:s=>s===0?{c:{yohon:900},cp:cpOf({atk:87,crit:15,cres:6}),atk:87}:LV8.mong[s-1]||null},
@@ -229,19 +233,19 @@ const SELL=[{id:'danbox',n:'단 상자',p:3,o:750,how:'box'},{id:'luck',n:'행�
  {id:'e_life',n:'생명의 정수',mat:'life',how:'life'},{id:'e_yeo',n:'여명의 정수',mat:'yeo',how:'ess'},{id:'e_mong',n:'몽환의 정수',mat:'mong',how:'ess'},
  {id:'e_hong',n:'홍염의 정수',p:4,mat:'hong',how:'pvp'},{id:'e_sun',n:'태양의 정수',mat:'sun',how:'sun'}];
 // 매일: 단각 상점(위에서부터 먼저 사요. 단각이 모자라면 아래 것은 계획에 안 넣음)
-const dan=(id,t,s,need,get)=>({id,t,s,add:m=>m.dan>=need?{...get,dan:-need}:null});
+const dan=(id,t,s,need,get)=>({id,t,s,add:m=>m.dan>=need?{...get,dan:-need}:null,buy:()=>({...get,dan:-need})});
 const SHOP={d:[dan('d_yohon','단각 상점 요혼석 100개','단각 1,000(10씩 100번)',1000,{yohon:100}),
   dan('d_legend','단각 상점 전설 비법서 10개','단각 1,000(100씩 10번)',1000,{legend:10}),
   dan('d_book','단각 상점 도술 요령서 30개','단각 3,000(100씩 30번)',3000,{book:30}),
   dan('d_gaho','단각 상점 전설 가호 정수 10개','단각 1,000(100씩 10번)',1000,{gaho:10}),
   dan('d_yeop','단각 상점 엽전 100만','단각 1,000(10씩 100번)',1000,{yeop:1000000})],
- w:[{id:'w_cheon1',t:'잡화 상점 2곳 천요석 40개',s:'엽전 800만(10만×20·30만×20)',add:m=>m.yeop>=8000000?{cheon:40,yeop:-8000000}:null},
-  {id:'w_cheon2',t:'성장 금전 상점 천요석 25개',s:'금전 25,000 · 거래소가 더 싸면 거기서(아래 사고팔기)'},
-  {id:'w_heuk',t:'흑전 상점 요혼석 ×10 묶음',s:'10흑전씩 주 30번',add:m=>{const k=Math.min(30,Math.floor(m.heuk/10));return k?{yohon:k*10,heuk:-k*10}:null}},
+ w:[{id:'w_cheon1',t:'잡화 상점 2곳 천요석 40개',s:'엽전 800만(10만×20·30만×20)',add:m=>m.yeop>=8000000?{cheon:40,yeop:-8000000}:null,buy:()=>({cheon:40,yeop:-8000000})},
+  {id:'w_cheon2',t:'성장 금전 상점 천요석 25개',s:'금전 25,000 · 거래소가 더 싸면 거기서(아래 사고팔기)',buy:()=>({cheon:25,geum:-25000})},
+  {id:'w_heuk',t:'흑전 상점 요혼석 ×10 묶음',s:'10흑전씩 주 30번',add:m=>{const k=Math.min(30,Math.floor(m.heuk/10));return k?{yohon:k*10,heuk:-k*10}:null},buy:m=>{const k=Math.min(30,Math.floor(m.heuk/10));return {yohon:k*10,heuk:-k*10}}},
   {id:'w_jeong',t:'단각 상점 기운 정수 ×4',s:'단각 10씩 주 10번(종류 확인 필요)'}]};
 
 const S=JSON.parse(localStorage.getItem('kkaebi')||'{}');
-S.m=S.m||{};S.lv=S.lv||{};S.g=S.g||{};S.paste=S.paste||{single:{},aoe:{}};S.deck=S.deck||'single';S.ck=S.ck||{d:{},w:{}};S.cf=S.cf||{cheol:[2,17,234],ot:[15,6,268],pi:[14,15,259],bo:[5,15,269],box:157}; // 기본값: 12-22 본인 캡처
+S.m=S.m||{};S.lv=S.lv||{};S.g=S.g||{};S.paste=S.paste||{single:{},aoe:{}};S.deck=S.deck||'single';S.ck=S.ck||{d:{},w:{}};S.ckd=S.ckd||{};S.undo=S.undo||[];S.autoK=S.autoK||{};S.cf=S.cf||{cheol:[2,17,234],ot:[15,6,268],pi:[14,15,259],bo:[5,15,269],box:157}; // 기본값: 12-22 본인 캡처
 for(const n in SK)if(S.lv[n+'|돌파']==null)S.lv[n+'|돌파']=SK[n][1];
 for(const n in GEAR)if(S.lv[n+'|돌파']==null)S.lv[n+'|돌파']=GEAR[n];
 for(const n in ETC)if(S.lv[n]==null)S.lv[n]=ETC[n].lv;
@@ -261,7 +265,7 @@ function resetCheck(){
   // 매일·매주 초기화: 매일 오전 6시, 매주 수요일 오전 6시(본인 말 12-22)
   const k=new Date(Date.now()+9*3600e3),day=new Date(k.getTime()-6*3600e3).toISOString().slice(0,10);
   const k6=new Date(k.getTime()-6*3600e3),wed=new Date(k6);wed.setUTCDate(k6.getUTCDate()-((k6.getUTCDay()+4)%7));const week=wed.toISOString().slice(0,10);
-  if(S.ck.day!==day){S.ck.day=day;S.ck.d={}}if(S.ck.week!==week){S.ck.week=week;S.ck.w={}}save();
+  if(S.ck.day!==day){S.ck.day=day;S.ck.d={};for(const k in S.ckd)if(k[0]==='d')delete S.ckd[k]}if(S.ck.week!==week){S.ck.week=week;S.ck.w={};for(const k in S.ckd)if(k[0]==='w')delete S.ckd[k]}save();
 }
 // 트랙: 지금 단계에서 다음 단계 값을 돌려주는 것들
 function tracks(){
@@ -299,6 +303,28 @@ function stepName(t,s){const ty=typeOf(t.key);
   return t.label==='생명 레벨'?`생명 기운 Lv${s}→${s+1}`:`${t.label.replace(' 돌파','')} 기운 7단계 돌파`;}
 function costText(c){return Object.keys(NAME).filter(k=>c[k]>0).map(k=>NAME[k]+' '+fmt(c[k])).join(' · ')}
 
+// 재료 칸 자동 반영: d는 계획 단위(엽전은 원, 제작 재료는 노랑 1개 단위). sign -1이면 뺌
+function ownRaw(){const o={};MATS.forEach(([k])=>o[k]=(parseFloat(S.m[k])||0)*(UNIT[k]||1));return o}
+function applyDelta(d,sign){const out={};
+  for(const k in d){let v=sign*d[k];if(!v||k==='dosa')continue;
+    if(k==='cf_box'){S.cf.box=String(Math.max(0,Math.round((+S.cf.box||0)+v*10)));out[k]=v*10;continue}
+    if(k.startsWith('cf_')){const t=k.slice(3),a=(S.cf[t]=S.cf[t]||[]).map(x=>+x||0);while(a.length<3)a.push(0);
+      if(v>0)a[0]+=v;else{let r=-v;for(const [i,f] of [[0,1],[1,10],[2,100]]){const take=Math.min(a[i],r*f);a[i]-=take;r-=take/f;if(r<=1e-9)break}}
+      S.cf[t]=a.map(x=>String(Math.round(x)));out[k]=v;continue}
+    const u=UNIT[k]||1,cur=parseFloat(S.m[k])||0,nv=Math.max(0,cur+v/u);S.m[k]=String(u>1?Math.round(nv*10)/10:Math.round(nv));S.autoK[k]=1;out[k]=v}
+  return out}
+function deltaText(d){return Object.keys(d).filter(k=>d[k]&&k!=='dosa').map(k=>(k==='cf_box'?'보라 선택 상자':k.startsWith('cf_')?'노랑 '+CFT[k.slice(3)][0]:NAME[k]||k)+' '+(d[k]>0?'+':'−')+(k==='cf_box'?Math.round(Math.abs(d[k])):fmt(Math.abs(d[k])))).join(', ')}
+function snap(label){S.undo.push({label,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
+function fillInputs(){document.querySelectorAll('#mats input').forEach(i=>{i.value=S.m[i.dataset.k]??'';i.parentNode.classList.toggle('auto',!!S.autoK[i.dataset.k])});drawSync();document.querySelectorAll('.cf').forEach(i=>{const t=i.dataset.t;i.value=t==='box'?(S.cf.box??''):((S.cf[t]||[])[+i.dataset.i]??'')})}
+let LASTP=null,MSG='';
+// 게임과 맞춘 날: 수요일 초기화 뒤 한 번 게임 숫자로 맞추면 '자동' 표시가 지워짐
+function drawSync(){const el=$('sync');if(!el)return;const at=S.syncAt,days=at?Math.floor((Date.now()-at)/864e5):null,n=Object.keys(S.autoK).length;
+  el.className='sync'+(days==null||days>=7?' old':'');
+  el.innerHTML=`<span>${at?`게임과 맞춘 날 ${new Date(at+9*3600e3).toISOString().slice(5,10).replace('-','/')} (${days}일 전)`:'아직 게임과 맞춘 적 없음'}${n?` · 그 뒤 자동으로 바뀐 칸 ${n}개`:''}</span><button id="syncB">다 맞췄어요</button>`;
+  $('syncB').onclick=()=>{S.syncAt=Date.now();S.autoK={};MSG='';save();fillInputs();draw()}}
+function expTries(x){let e=0;for(let k=0;k<x.worst;k++)e+=Math.pow(1-x.rate,k);return e}
+function doneStep(x,n){const T=x.rate&&x.worst>1?expTries(x):0,f=T&&n?n/T:1,c={};if(x.per&&n)for(const k in x.per)c[k]=x.per[k]*n;else for(const k in x.c)c[k]=x.c[k]*f;
+  snap(x.n);const d=applyDelta(c,-1);S.lv[x.key]++;MSG=`${x.n}${n?` (${n}번 만에)`:''}: ${deltaText(d)||'뺀 재료 없음'}`;save();fillInputs();draw();drawState()}
 function plan(){
   resetCheck();
   const own={};MATS.forEach(([k])=>own[k]=(parseFloat(S.m[k])||0)*(UNIT[k]||1));
@@ -363,19 +389,26 @@ function plan(){
 
 function draw(){
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.d===S.deck));
-  const P=plan();
+  const P=plan();LASTP=P;
   const badge=x=>x.est?'<span class="est">추정</span>':x.chk?`<span class="est">${x.chk}</span>`:'';
   const gain=x=>`<span class="eff">공격력 +${(x.atk||0).toLocaleString()}<small>전투력 +${x.cp.toLocaleString()}</small></span>`;
   const extra=x=>[x.worst?`최악 ${x.worst}번 시도`:'',x.note||''].filter(Boolean).join(' · ');
-  $('now').innerHTML=P.steps.length?P.steps.map((x,i)=>`<div class="it"><b>${i+1}. ${x.n}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}${extra(x)?' · '+extra(x):''}</span>${x.first?`<button class="done" data-k="${x.key}">했어요</button>`:''}</div>`).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요. 아래 다음 목표를 보세요.</div>';
+  $('now').innerHTML=P.steps.length?P.steps.map((x,i)=>`<div class="it"><b>${i+1}. ${x.n}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}${extra(x)?' · '+extra(x):''}</span>${x.first?`<button class="done" data-i="${i}">했어요</button>`:''}</div>`).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요. 아래 다음 목표를 보세요.</div>';
   if(P.hold)$('now').innerHTML+=`<div class="hold">그다음은 <b>${P.hold.n}</b> 하려고 재료를 남겨 둬요. 더 효율 좋아서 그 전에 다른 데 쓰지 않아요.${P.hold.miss.length?'<br>모자람: '+P.hold.miss.join(', '):''}</div>`;
   const tot=P.steps.reduce((a,x)=>a+x.cp,0),ta=P.steps.reduce((a,x)=>a+(x.atk||0),0);
   $('nowCnt').textContent=P.steps.length?`${P.steps.length}개 · 공격력 +${ta.toLocaleString()} · 전투력 +${tot.toLocaleString()}`:'';
-  const b=Object.keys(P.bonus);$('bonus').innerHTML=b.length?'아직 안 산 상점 몫까지 넣은 계획: '+b.map(k=>NAME[k]+' +'+fmt(P.bonus[k])).join(', ')+' <span class="i" id="binfo">i<span class="tip">· 위 매일·매주 살 것 중 체크 안 한 것을 이번 주 안에 산다고 치고 보유량에 더해 계획을 짰어요.<br>· 숫자는 그렇게 늘어나는 양이에요. 산 뒤 체크하면 이 줄에서 빠지고, 그만큼 위 보유량 칸을 고치면 돼요.<br>· 엽전은 만 단위로 보여요(100만 = 칸에 100).</span></span>':'';
+  const b=Object.keys(P.bonus);$('bonus').innerHTML=b.length?'아직 안 산 상점 몫까지 넣은 계획: '+b.map(k=>NAME[k]+' +'+fmt(P.bonus[k])).join(', ')+' <span class="i" id="binfo">i<span class="tip">· 위 매일·매주 살 것 중 체크 안 한 것을 이번 주 안에 산다고 치고 보유량에 더해 계획을 짰어요.<br>· 숫자는 그렇게 늘어나는 양이에요. 산 뒤 체크하면 이 줄에서 빠지고 재료 칸에 자동으로 더해져요.<br>· 엽전은 만 단위로 보여요(100만 = 칸에 100).</span></span>':'';
   const bi=$('binfo');if(bi)bi.onclick=e=>{e.stopPropagation();bi.classList.toggle('open')};
   $('later').innerHTML=P.goals.length?P.goals.map(x=>`<div class="it"><b>${x.n}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}</span>${x.miss.length?`<span class="miss">모자람: ${x.miss.join(', ')}</span>`:''}</div>`).join(''):'<div class="empty">없어요.</div>';
   $('nodata').innerHTML=P.nodata.length?P.nodata.join(' · ')+'<div class="msg">계산기 순위를 붙여 넣으면 들어가요.</div>':'없어요.';
-  document.querySelectorAll('.done').forEach(btn=>btn.onclick=()=>{S.lv[btn.dataset.k]++;save();draw();drawState()});
+  document.querySelectorAll('.done').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const x=LASTP.steps[+btn.dataset.i];
+    const pity=x.rate&&x.worst>1;if(!pity&&!x.per){doneStep(x,0);return}
+    const k0=x.per&&Object.keys(x.per)[0],T=pity?expTries(x):x.c[k0]/x.per[k0],box=document.createElement('span');box.className='tries';
+    box.innerHTML=`몇 번 만에 성공? <input type="number" inputmode="numeric" min="1"${pity?` max="${x.worst}"`:''} value="${Math.max(1,Math.round(T))}"> <small>${pity?`(최대 ${x.worst}번)`:`(평균 ${Math.round(T*10)/10}번)`}</small> <button>확인</button> <button>취소</button>`;
+    btn.replaceWith(box);const [ok,no]=box.querySelectorAll('button'),inp=box.querySelector('input');inp.focus();
+    ok.onclick=()=>{const n=Math.min(pity?x.worst:999,Math.max(1,Math.round(+inp.value||1)));doneStep(x,n)};no.onclick=()=>draw()});
+  const u=S.undo[S.undo.length-1];$('undo').innerHTML=MSG||u?`<span>${MSG||'마지막: '+u.label}</span>${u?'<button id="undoB">되돌리기</button>':''}`:'';
+  if($('undoB'))$('undoB').onclick=()=>{const v=S.undo.pop();if(!v)return;S.m=v.m;S.cf=v.cf;S.lv=v.lv;S.ck=v.ck;S.ckd=v.ckd;S.autoK=v.autoK||{};MSG=`되돌렸어요: ${v.label}`;save();fillInputs();draw();drawState()};
   document.querySelectorAll('.it b').forEach(b=>b.onclick=()=>b.parentNode.classList.toggle('open'));
   drawShop();drawTrade();drawPrice();
 }
@@ -422,7 +455,11 @@ function drawPrice(){
 }
 function drawShop(){
   ['d','w'].forEach(p=>{$('shop_'+p).innerHTML=SHOP[p].map(it=>`<label class="ck"><input type="checkbox" data-p="${p}" data-id="${it.id}" ${S.ck[p][it.id]?'checked':''}><span><b>${it.t}</b><small>${it.s}</small></span></label>`).join('')});
-  document.querySelectorAll('.ck input').forEach(c=>c.onchange=()=>{S.ck[c.dataset.p][c.dataset.id]=c.checked;save();draw()});
+  document.querySelectorAll('.ck input').forEach(c=>c.onchange=()=>{const p=c.dataset.p,id=c.dataset.id,it=SHOP[p].find(z=>z.id===id);
+    snap((c.checked?'체크 ':'체크 풀기 ')+it.t);S.ck[p][id]=c.checked;
+    if(c.checked){if(it.buy){const d=applyDelta(it.buy(ownRaw()),1);S.ckd[id]=d;MSG=`${it.t}: ${deltaText(d)}`}else MSG=`${it.t}: 정수 종류를 몰라 재료 칸은 그대로예요`}
+    else if(S.ckd[id]){const d=applyDelta(S.ckd[id],-1);delete S.ckd[id];MSG=`체크 풀기 ${it.t}: ${deltaText(d)}`}else MSG='';
+    save();fillInputs();draw()});
 }
 function drawState(){
   const row=(key,label,grade)=>`<div class="st"><span>${label}${grade?` <button class="gr" data-n="${grade}">${(S.g[grade]||SK[grade][0])==='전'?'전설':'영웅'}</button>`:''}</span><span class="pm"><button data-k="${key}" data-v="-1">−</button><b>${S.lv[key]}</b><button data-k="${key}" data-v="1">+</button></span></div>`;
@@ -440,7 +477,8 @@ $('craft').innerHTML='<div class="st"><span></span><span>노랑 · 보라 · 파
 document.querySelectorAll('.cf').forEach(i=>i.oninput=()=>{const t=i.dataset.t,v=i.value.replace(/,/g,'');if(t==='box')S.cf.box=v;else{(S.cf[t]=S.cf[t]||[])[+i.dataset.i]=v}save();draw()});
 // 재료 칸
 $('mats').innerHTML=MATS.map(([k,l])=>`<label>${l}<input inputmode="decimal" data-k="${k}" value="${S.m[k]??''}" placeholder="0"></label>`).join('');
-document.querySelectorAll('#mats input').forEach(i=>i.oninput=()=>{S.m[i.dataset.k]=i.value.replace(/,/g,'');save();draw()});
+document.querySelectorAll('#mats input').forEach(i=>i.oninput=()=>{S.m[i.dataset.k]=i.value.replace(/,/g,'');delete S.autoK[i.dataset.k];i.parentNode.classList.remove('auto');MSG='';save();draw();drawSync()});
+fillInputs();
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.deck=b.dataset.d;save();draw();drawState();$('pdeck').textContent=S.deck==='single'?'단일':'광역'});
 $('pdeck').textContent=S.deck==='single'?'단일':'광역';
 // 깨비지지 '스펙업 비교' 목록 글 읽기. 숫자 순서: 엽전 환산, 엽전, ×요혼석, ×천요석, ×비법서·요령서·정수
