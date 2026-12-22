@@ -63,7 +63,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   <div class="top"><h1>깨비 할 일</h1><span class="i" id="info">i<span class="tip">
     · 가진 재료 안에서 효율 좋은 순서대로 계획을 짜요. 요혼석처럼 적게 가진 재료일수록 비싸게 쳐서 아끼고, 한 줄에서 다음 3단계까지 묶어 봐요.<br>
     · 비용은 평균값이에요. 도술 돌파는 실패가 쌓이면 확정 성공이라 '최악 N번 시도'까지만 들어요.<br>
-    · '추정'은 계산기에서 직접 재지 못한 값이에요(영웅 도술 6단계 이상, 전설·광역 도술, 투구·목걸이 다음 돌파, 기운 발현). 계산기 순위를 붙여 넣으면 그 값이 먼저 쓰여요.<br>
+    · 계산기나 공식에서 확인한 값만 계산에 써요. 값이 없는 단계는 계획에서 빼고 맨 아래 '값 필요'에 모아요. 계산기 순위를 붙여 넣으면 들어가요.<br>
     · 줄 이름을 누르면 평균 비용이 펼쳐져요.<br>
     · '했어요'를 누르면 그 줄 단계가 1 올라가요. 재료 숫자는 게임에서 보고 다시 넣어 주세요.<br>
     · 아직 안 산 매일·매주 상점 몫은 계획에 미리 더해요. 사고 나서 체크하고 재료 숫자를 고쳐 주세요.<br>
@@ -111,7 +111,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <button class="btn" id="apply">이 값 쓰기</button>
     <button class="btn" id="clearp">붙여 넣은 값 지우기</button>
     <div class="msg" id="pmsg"></div>
-    <div class="msg">값이 없는 단계: <div id="nodata"></div></div>
+    <div class="msg">값 필요(계산기·공식 값이 없어 계획에서 뺀 단계): <div id="nodata"></div></div>
   </details>
 </div>
 <script>
@@ -143,12 +143,13 @@ const GCP={'투구':[512,534],'신발':[530,552],'목걸이':[520,540],'무기':
 const GREAL={'투구|0':1,'신발|0':1,'신발|1':1};
 function gearStep(n,s){if(n==='무기')return WEAPON[s]?{...WEAPON[s],c:{...WEAPON[s].c}}:null;if(!GCOST[s]||!GCP[n][s])return null;return {c:{...GCOST[s]},cp:GCP[n][s],est:!GREAL[n+'|'+s]}}
 // ── 기운 발현(능력치당 전투력으로 추정) ──
+// 8단계 레벨업 값: 공개된 곳을 못 찾음. 캡처·계산기 값 받으면 채움
 const LV8={yeo:[],mong:[]};
 const ETC={'생명 레벨':{lv:9,step:s=>s===9?{c:{life:120},cp:481,est:1,note:'한 번에 30개, 성공 25%라 평균 120개'}:null},
  // 돌파(0→1) 뒤 8단계 정수 레벨업으로 이어지는 한 줄. 효율은 돌파와 뒤 레벨을 묶어서 봄. 8단계 값(LV8)은 캡처 받으면 채움
  '여명 돌파':{lv:0,name:s=>s?`여명 기운 8단계 Lv${s-1}→${s}`:'여명 기운 7단계 돌파',step:s=>s===0?{c:{yohon:900},cp:972,est:1}:LV8.yeo[s-1]||null},
  '몽환 돌파':{lv:0,name:s=>s?`몽환 기운 8단계 Lv${s-1}→${s}`:'몽환 기운 7단계 돌파',step:s=>s===0?{c:{yohon:900},cp:556,est:1}:LV8.mong[s-1]||null},
- '태양 레벨':{lv:0,name:s=>`태양 기운 1단계 Lv${s}→${s+1}`,step:()=>null}};
+ '태양 레벨':{lv:0,name:s=>`태양 기운 1단계 Lv${s}→${s+1}`,step:s=>s===0?{c:{sun:1},cp:5,est:1,note:'공격력·방어력 +1 등'}:null}};
 // ── 매일·매주 살 것 ── add: 아직 안 샀으면 계획에 더해 줄 재료
 // ── 12-22 계산기(전투력순)에서 잰 값 ──
 // 무기 돌파: 평균 비용(성공률 반영)
@@ -203,7 +204,8 @@ function resetCheck(){
 function tracks(){
   const T=[],deck=S.deck,other=deck==='single'?'aoe':'single';
   const pasted=(key,s,skill)=>S.paste[deck][key+'|'+s]||(!skill&&S.paste[other][key+'|'+s]);
-  const add=(key,label,gen,skill)=>T.push({key,label,next:s=>{const p=pasted(key,s,skill);return p?{...p,est:0}:gen(s)}});
+  // 추정값은 계산에 안 씀(본인 지시 12-22): 계산기·공식 값이 없는 단계는 '값 필요'로
+  const add=(key,label,gen,skill)=>T.push({key,label,next:s=>{const p=pasted(key,s,skill);if(p)return {...p,est:0};const g=gen(s);return g&&!g.est?g:null}});
   DECK[deck].forEach(n=>add(n+'|돌파',n,s=>skillStep(n,s),1));
   for(const n in GEAR)add(n+'|돌파',n,s=>gearStep(n,s));
   for(const n in ETC)add(n,n,ETC[n].step);
@@ -264,8 +266,7 @@ function plan(){
   const goals=T.map(t=>{const st=t.next(lv[t.key]);if(!st)return null;
     const a=adj(st.c).c,miss=Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>NAME[k]+' '+fmt(a[k]-(left[k]||0)));
     return {n:stepName(t,lv[t.key]),...st,miss,sc:score(t)}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).slice(0,5);
-  const nodata=T.filter(t=>!t.key.endsWith(' 교체')&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
-  for(const k in LV8)if(!LV8[k].length)nodata.push(`${NAME[k].slice(0,2)} 기운 8단계 레벨업(돌파 뒤)`);
+  const nodata=T.filter(t=>!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
   return {steps,goals,nodata,bonus,hold};
 }
 
@@ -300,8 +301,8 @@ function drawTrade(){
     else if(it.how==='mat')v='<b class="good">팔기</b> · 장비는 만드는 것보다 사는 게 싸서 안 써요';
     else if(it.how==='life')v='<b>쓰기</b> · 생명 기운에 들어가요. 모자라면 거래소가 싸서 계획에 사는 걸로 넣었어요';
     else if(it.how==='pvp')v='<b class="good">팔기</b> · PvP용이라 안 써요';
-    else if(it.how==='sun')v='<b>쓰기</b> · 태양 기운 Lv0→1에 써요. 1개 499금전이라 비싸서, 몇 개 드는지 알아야 사서 채울지 판정해요';
-    else v='<b>쓰기</b> · 7단계 돌파(요혼석 900) 뒤 8단계 레벨업에 써요. 1개 값이 작아 팔아도 얼마 안 돼요';
+    else if(it.how==='sun')v='1개로 공격력·방어력 +1 등이 올라요. 전투력 값이 없어 판정 못 해요(값 필요)';
+    else v='<b>쓰기</b> · 돌파(요혼석 900) 뒤 8단계 레벨업에 써요. 1개 값이 작아 팔아도 얼마 안 되고, 모자라면 사는 게 싸요';
     return `<div class="st sl"><span>${it.n}${it.chk?' <span class="est">수 확인</span>':''}<small>팔면 ${tot.toLocaleString()}금전 ≈ 천요석 ${ce(tot)}개</small></span><span>${it.mat&&MKT[it.mat]?`${p.toLocaleString()}금전(위 값)`:`<input class="sp" data-id="${it.id}" inputmode="numeric" value="${S.sp[it.id]??it.p}">금전`} × ${it.mat?`${o}개(가진 재료)`:`<input class="so" data-id="${it.id}" inputmode="numeric" value="${S.so[it.id]??it.o}">개`}</span><span class="v">${v}</span></div>`}).join('');
   $('trade').innerHTML='<h3>살 때(거래소 최저가)</h3>'+buy
    +`<h3>가진 것 팔기 vs 쓰기 <span class="fee">수수료 <input id="fee" inputmode="decimal" value="${S.fee??''}" placeholder="0">%</span></h3>`+sell;
