@@ -522,11 +522,11 @@
 <script>
     const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
     const ROUTINES = {
-      '월': { theme: '근비대 메인 A', kg: '18', press: '10~12회 (이완 2~3초)', pullup: '6~10회 (오버그립 깔끔컷)', targetSets: 6, setsLabel: '6세트', tip: '10회 못 채우는 세트가 많으면 그날은 16kg', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
+      '월': { theme: '근비대 메인 A', kg: '18', press: '10~12회 (이완 2~3초)', pullup: '6~10회 (오버그립 깔끔컷)', targetSets: 5, setsLabel: '5세트', tip: '10회를 못 채우면 남은 세트는 한 단계 가볍게', pressMin: 10, pressMax: 12, pullMax: 6, progress: true, drop: true },
       '화': { theme: '이완·컨트롤', kg: '16', press: '11회 (하단 1초 정지)', pullup: '7회 (반동 최소화)', targetSets: 5, setsLabel: '5세트', tip: '관절·템포 유지 위주', pressMin: 10, pressMax: 12, pullMax: 7, progress: false, light: true },
       '수': { theme: '고중량 자극', kg: '20.5', press: '5~8회', pullup: '6~10회', targetSets: 5, setsLabel: '5세트', tip: '팔꿈치 45도, 끝에서 팔 완전히 펴지 않기', pressMin: 5, pressMax: 8, pullMax: 6, progress: true },
       '목': { theme: '과음 피로 리셋', kg: '16', press: '12회 (가벼운 자극)', pullup: '4~5회', targetSets: 4, setsLabel: '4세트', tip: '전날 음주 피로가 크면 가볍게 전환', pressMin: 12, pressMax: 12, pullMax: 5, progress: false },
-      '금': { theme: '근비대 메인 B', kg: '18', press: '10~12회', pullup: '6~10회', targetSets: 6, setsLabel: '6세트', tip: '주간 메인 볼륨 마무리', pressMin: 10, pressMax: 12, pullMax: 6, progress: true },
+      '금': { theme: '근비대 메인 B', kg: '18', press: '10~12회', pullup: '6~10회', targetSets: 5, setsLabel: '5세트', tip: '10회를 못 채우면 남은 세트는 한 단계 가볍게', pressMin: 10, pressMax: 12, pullMax: 6, progress: true, drop: true },
       '토': { theme: '이완·컨트롤', kg: '16', press: '11회', pullup: '7회', targetSets: 5, setsLabel: '5세트', tip: '어깨·팔꿈치 상태 체크', pressMin: 10, pressMax: 12, pullMax: 7, progress: false, light: true },
       '일': { theme: '초경량 리셋', kg: '16', press: '12회', pullup: '4~5회', targetSets: 4, setsLabel: '4세트', tip: '다음 주 시작 전 가볍게 순환', pressMin: 12, pressMax: 12, pullMax: 5, progress: false }
     };
@@ -882,6 +882,13 @@
 
     const sum = arr => arr.reduce((a, b) => a + b, 0);
 
+    // 월·금(drop)은 무거운 무게로 시작해 도중에 내리는 날: 섞어 든 날은 시작 무게와 그 무게로 한 횟수로 판단
+    function startSets(x, r) {
+      const k = kgsOf(x);
+      if (!r.drop || !isMixed(k) || k.length !== x.press.length || k[0] <= Number(x.kg)) return null;
+      return { kg: k[0], reps: x.press.filter((_, i) => k[i] === k[0]) };
+    }
+
     // 같은 요일 기록만 오래된 순으로 훑어서 오늘 무게·횟수를 정함
     // 무게: 모든 세트 목표 상단을 2번 연속(메모가 수월했으면 1번) 채우면 한 단계 올리고, 절반 이상이 목표 하단에 못 미치면 내림
     // 프레스 횟수는 nextReps, 풀업 횟수는 pullPlan. 화·토(light)는 고정
@@ -906,12 +913,13 @@
       const hold = plan.pain || plan.gap;
 
       ss.forEach(x => {
-        const reps = pressAt(x);
+        const st = startSets(x, r);
+        const reps = st ? st.reps : pressAt(x);
         const mixed = isMixed(kgsOf(x));
         const hit = !mixed && x.target > 0 && x.press.length >= x.target && x.press.every(n => n >= r.pressMax);
         const low = reps.length > 0 && reps.filter(n => n < r.pressMin).length * 2 >= reps.length;
         plan.kgStreak = hit ? (x.kg === plan.kg ? plan.kgStreak : 0) + 1 : 0;
-        plan.kg = x.kg;
+        plan.kg = st ? st.kg : x.kg;
         plan.justUp = plan.justDown = plan.atMax = false;
         if (hit && (plan.kgStreak >= 2 || readNote(x).press > 0)) {
           const nk = nextKg(plan.kg);
@@ -924,8 +932,10 @@
       });
 
       const clamp = n => Math.max(r.pressMin, Math.min(r.pressMax, n));
-      const reps = last && Number(last.kg) === plan.kg ? pressAt(last) : [];
-      plan.press = reps.length ? clamp(nextReps(reps, plan.feel.press, hold))
+      const st = last && startSets(last, r);
+      const reps = st ? (st.kg === plan.kg ? st.reps : []) : last && Number(last.kg) === plan.kg ? pressAt(last) : [];
+      plan.dropped = !!(st && reps.length);
+      plan.press = reps.length ? clamp(nextReps(reps, plan.feel.press, hold || !!st))
         : plan.justDown ? Math.round((r.pressMin + r.pressMax) / 2) : r.pressMin;
       const pp = pullPlan(all, hold);
       if (pp.goal) plan.pull = pp.goal;
@@ -957,6 +967,7 @@
       else if (plan.gap) why.push('열흘 넘게 쉬어서 지난번만큼만 잡았어요.');
       if (plan.justUp) why.push(`지난번에 ${r.pressMax}회를 다 채워서 ${plan.kg}kg로 올렸어요.`);
       else if (plan.justDown) why.push(`지난번에 ${r.pressMin}회를 못 채운 세트가 많아 ${plan.kg}kg로 내렸어요.`);
+      else if (plan.dropped) why.push(`지난번엔 도중에 내렸으니 ${plan.kg}kg로 더 오래 버티는 게 목표예요.`);
       else if (plan.atMax) why.push('24kg에서 다 채웠어요. 이제 템포를 늦춰 보세요.');
       else if (plan.kgStreak === 1 && nextKg(plan.kg)) why.push(`오늘도 ${r.pressMax}회를 다 채우면 다음엔 ${nextKg(plan.kg)}kg예요.`);
       if (plan.pullFull) why.push('풀업 10회를 다 채웠어요. 이제 무게를 달거나 천천히 내려오세요.');
@@ -1066,6 +1077,9 @@
       if (extra > 0) {
         badge.textContent = `추가 +${extra}세트`;
         badge.style.color = '#86efac';
+      } else if (extra === -1 && ROUTINES[selectedDay].progress) {
+        badge.textContent = '마지막 세트 · 1~2회 남을 때까지';
+        badge.style.color = '#fde68a';
       } else if (extra < 0) {
         badge.textContent = `${-extra}세트 남음`;
         badge.style.color = '#fca5a5';
@@ -1154,7 +1168,10 @@
       completedSets += 1;
       updateSetDisplay();
       syncSaveButtonState();
-      startTimer(75, `프레스 완료 (${completedSets}세트) → 75초 휴식`);
+      // 월·금: 목표 하단을 못 채웠고 남은 세트가 있으면 무게를 내리라고 알림 (무게는 직접 바꿈)
+      const r = ROUTINES[selectedDay], pk = prevKg($('dumbbellKg').value), n = Number($('lastPressRep').value);
+      const down = r.drop && pk && n > 0 && n < r.pressMin && completedSets < Number($('targetSetsInput').value);
+      startTimer(75, down ? `${completedSets}세트 완료 → 다음은 ${pk}kg로` : `프레스 완료 (${completedSets}세트) → 75초 휴식`);
     }
 
     /* ---------- 타이머 ---------- */
