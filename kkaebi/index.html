@@ -175,8 +175,7 @@ const ETC={'생명 레벨':{lv:9,step:s=>s===9?{c:{life:120},cp:cpOf({def:72,hp:
  // 제작(지팡이 도안·철 주괴 20·보석 20·요혼석 100·신기 가루 5,000·엽전 50만)은 귀속 무기가 각성 재료로 되는지 확인 전이라 뺌
  // 12-22 본인 결정: 무기를 [저격] 화령궁으로 바꿈(변경권 3개 보유, 강화 수치 이전). 화령궁도 공격력 값은 같음(깨비지지 확인).
  // 화령궁은 거래소 매물 0 → 각성 재료는 활 도안(2개)으로 제작: 철 주괴 20·보석 20·요혼석 100·신기 가루 5,000·엽전 50만. 귀속 무기가 각성 재료로 되는지는 확인 전(chk)
- '무기 각성':{lv:0,name:s=>`무기 각성 ${s}→${s+1}`,step:s=>{if(s!==0)return null;
-   return {c:{yeop:750000,yohon:100,cf_cheol:20,cf_bo:20},atk:782,cp:3949,chk:'귀속 재료 확인 필요',note:'화령궁 1개 만들기(활 도안 1·신기 가루 5,000, 귀속) 뒤 각성 0→1'}}},
+ '무기 각성':{lv:0,name:s=>`무기 각성 ${s}→${s+1}(귀속 재료 확인 전 보류)`,step:()=>null}, // 12-22 본인 결정: 귀속 화령궁이 각성 재료로 되는지 확인 전까지 보류(값 필요 목록에 남김)
  '태양 레벨':{lv:0,name:s=>`태양 기운 1단계 Lv${s}→${s+1}`,step:s=>s===0?{c:{sun:1},cp:Math.round(cpOf({atk:1,def:1})+.03*828+.03*839),atk:1,note:'공격력·방어력 +1, 관통률·관통 저항 +0.03%'}:null}};
 // ── 매일·매주 살 것 ── add: 아직 안 샀으면 계획에 더해 줄 재료
 // ── 12-22 계산기(전투력순)에서 잰 값 ──
@@ -260,7 +259,8 @@ function tracks(){
   for(const n in SWAP){const [ty,pr,real]=SWAP[n];
     if(!S.lv[n+' 교체'])add(n+' 교체',n,s=>{if(s!==0||!SWC[n])return null;const w=SWC[n],buy={c:{...w.c,geum:+(S.price[n]??pr)*(w.qty||1)},cp:w.cp,atk:w.atk||0,note:w.note},r=CRAFT[n];
       if(!r||!CTX)return buy;
-      const q=w.qty||1,mk={c:{...w.c,yohon:(w.c.yohon||0)+100*q,yeop:(w.c.yeop||0)+500000*q,['cf_'+r.m[0]]:20*q,['cf_'+r.m[1]]:20*q},cp:w.cp,atk:w.atk||0,note:`${q>1?q+'개 ':''}만들기(${dop(n)?'도안 '+(dop(n)*q)+'금전 · ':''}신기 가루 ${(5000*q).toLocaleString()} · 귀속) 뒤 ${w.note.replace(/^.*사서(\(1개는 각성용\))? /,'')}`};if(dop(n))mk.c.geum=dop(n)*q;
+      // 만드는 건 착용할 1개만. 각성 재료 몫(q-1)은 귀속 장비가 재료로 되는지 확인 전이라 거래소에서 삼(12-22)
+      const q=w.qty||1,ex=+(S.price[n]??pr)*(q-1),mk={c:{...w.c,yohon:(w.c.yohon||0)+100,yeop:(w.c.yeop||0)+500000,['cf_'+r.m[0]]:20,['cf_'+r.m[1]]:20},cp:w.cp,atk:w.atk||0,note:`1개 만들기(${dop(n)?'도안 '+dop(n)+'금전 · ':''}신기 가루 5,000 · 귀속)${q>1?` + 각성 재료 ${q-1}개 거래소에서 사기`:''} 뒤 ${w.note.replace(/^.*사서(\(1개는 각성용\))? /,'')}`};if(dop(n)+ex)mk.c.geum=dop(n)+ex;
       const fb=CTX.fit(buy.c),fm=CTX.fit(mk.c);if(fb!==fm)return fm?mk:buy;return CTX.w(mk.c)<CTX.w(buy.c)?mk:buy});
     else add(n+' 전설|돌파',n+'(전설)',s=>(SWNEXT[ty]||{})[s]||null);}
   // 붙여 넣은 것 중 위에 없는 것(가호·강화·개방 등)
