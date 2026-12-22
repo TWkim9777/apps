@@ -206,7 +206,6 @@ const SHOP={d:[dan('d_yohon','단각 상점 요혼석 100개','단각 1,000(10�
   dan('d_gaho','단각 상점 전설 가호 정수 10개','단각 1,000(100씩 10번)',1000,{gaho:10}),
   dan('d_yeop','단각 상점 엽전 100만','단각 1,000(10씩 100번)',1000,{yeop:1000000})],
  w:[{id:'w_cheon1',t:'잡화 상점 2곳 천요석 40개',s:'엽전 800만(10만×20·30만×20)',add:m=>m.yeop>=8000000?{cheon:40,yeop:-8000000}:null},
-  {id:'w_dosa',t:'도사당 천요석 만들기 주 100개',s:'1개에 요혼석 10·엽전 5만(100%) · 계획이 거래소보다 쌀 때만 씀'},
   {id:'w_cheon2',t:'성장 금전 상점 천요석 25개',s:'금전 25,000 · 거래소가 더 싸면 거기서(아래 사고팔기)'},
   {id:'w_heuk',t:'흑전 상점 요혼석 ×10 묶음',s:'10흑전씩 주 30번',add:m=>{const k=Math.min(30,Math.floor(m.heuk/10));return k?{yohon:k*10,heuk:-k*10}:null}},
   {id:'w_jeong',t:'단각 상점 기운 정수 ×4',s:'단각 10씩 주 10번(종류 확인 필요)'}]};
@@ -270,7 +269,7 @@ function plan(){
   const own={};MATS.forEach(([k])=>own[k]=(parseFloat(S.m[k])||0)*(UNIT[k]||1));
   const pool={...own};pool.life+=pool.box;
   for(const t in CFT){const v=S.cf[t]||[];pool['cf_'+t]=(+v[0]||0)+(+v[1]||0)/10+(+v[2]||0)/100}pool.cf_box=(+S.cf.box||0)/10;
-  pool.dosa=S.ck.w.w_dosa?0:100; // 이번 주 도사당에서 더 만들 수 있는 천요석
+  pool.dosa=0; // 천요석 제작(잠재된 천요석+요혼석 10)은 12-2~12-16 이벤트였고 끝남(게임지식 글). 지금은 잡화 상점·거래소만
   const bonus={};
   SHOP.d.concat(SHOP.w).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add)return;const a=it.add(pool);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
   const W={};for(const k in NAME)W[k]=1/Math.max(pool[k]||0,1);W.cheon=1/Math.max((pool.cheon||0)+pool.dosa,1);W.dosa=0;
@@ -347,8 +346,10 @@ function drawTrade(){
   const be=Math.ceil(7/(cp/300000));
   const sell=SELL.map(it=>{const p=it.mat&&MKT[it.mat]?mp(it.mat):+(S.sp[it.id]??it.p)||0,o=it.mat?+(S.m[it.mat]||0):+(S.so[it.id]??it.o)||0,tot=Math.round(p*o*(1-fee));
     let v;
-    // 정기단 1개 = 단각 1개. 단각 10 = 요혼석 1, 요혼석 값 = (천요석 − 엽전 5만)/10(도사당 제작 기준)
-    if(it.how==='box'){const dv=cp*(5/6)/100;v=p*(1-fee)<dv?`<b class="good">열기</b> · 정기단 1개만 나와도 단각 1개(약 ${dv.toFixed(1)}금전)라 파는 값보다 커요`:`정기단 기대 개수를 알아야 판정해요`}
+    // 단 상자 = 정기단 1~10개. 정기단 봉인 해제 = 단각 1개 확정(kakao.gg) + 공식 확률표(10-10) 보상.
+    // 단각 값: 단각 상점 엽전 1만 = 단각 10 → 단각 1 = 엽전 1,000 = 금전 3.3(잡화 상점 엽전 10만 = 333금전 환산).
+    // 확률표 기대값(시세 있는 것만): 엽전 100~1,000×30.4% ≈ 0.6금전, 요혼석 가루 2개×30.4%, 파랑 재료 4종×0.3%, 정수 4종×0.15% ≈ 0.3금전. 가속권·조각·성물 상자·신기 가루는 값 0으로 침
+    if(it.how==='box'){const dg=1000/300,dv=dg+(550*.304)/300+.3;v=p*(1-fee)<dv?`<b class="good">열기</b> · 정기단 1개만 나와도 단각 1개(엽전 1,000 ≈ ${dg.toFixed(1)}금전)에 보상까지 약 ${dv.toFixed(1)}금전이라 파는 값보다 커요`:`팔기 · 정기단 1개 값(약 ${dv.toFixed(1)}금전)보다 비싸게 팔려요`}
     else if(it.how==='yeop'){const b=Math.ceil(p*(1-fee)/(cp/300000));v=`열어서 엽전 ${b.toLocaleString()} 넘게 나오면 열기, 아니면 <b>팔기</b>`}
     else if(it.how==='mat')v='<b>쓰기</b> · 수호자 방어구 제작에 들어가요(아래 제작 재료). 파는 값보다 다시 살 때 같은 값이 들어요';
     else if(it.how==='life')v='<b>쓰기</b> · 생명 기운에 들어가요. 모자라면 거래소가 싸서 계획에 사는 걸로 넣었어요';
