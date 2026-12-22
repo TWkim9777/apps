@@ -170,6 +170,11 @@ const ETC={'생명 레벨':{lv:9,step:s=>s===9?{c:{life:120},cp:cpOf({def:72,hp:
  // 돌파(0→1) 뒤 8단계 정수 레벨업으로 이어지는 한 줄. 효율은 돌파와 뒤 레벨을 묶어서 봄. 8단계 값(LV8)은 캡처 받으면 채움
  '여명 돌파':{lv:0,name:s=>s?`여명 기운 8단계 Lv${s-1}→${s}`:'여명 기운 7단계 돌파',step:s=>s===0?{c:{yohon:900},cp:1142}:LV8.yeo[s-1]||null},
  '몽환 돌파':{lv:0,name:s=>s?`몽환 기운 8단계 Lv${s-1}→${s}`:'몽환 기운 7단계 돌파',step:s=>s===0?{c:{yohon:900},cp:cpOf({atk:87,crit:15,cres:6}),atk:87}:LV8.mong[s-1]||null},
+ // 무기 각성(12-22 깨비지지 장비 강화 계산기, 칠흑의 마력봉 +50★4): 0→1 공격력 +782(엽전 25만+같은 무기 1), 1→2 +812(50만+2), 2→3 +842(75만+3).
+ // 같은 무기 = 강화하지 않은 칠흑의 마력봉(깨비지지 시스템 가이드). 거래소 최저가 45,000(12-22 본인 캡처). 전투력은 스펙업 비교 값.
+ // 제작(지팡이 도안·철 주괴 20·보석 20·요혼석 100·신기 가루 5,000·엽전 50만)은 귀속 무기가 각성 재료로 되는지 확인 전이라 뺌
+ '무기 각성':{lv:0,name:s=>`무기 각성 ${s}→${s+1}`,step:s=>{const A=[[782,3949],[812,4101],[842,4252]][s];if(!A)return null;const q=s+1;
+   return {c:{yeop:250000*q,geum:WPRICE()*q},atk:A[0],cp:A[1],note:`강화 안 한 칠흑의 마력봉 ${q}개 거래소에서 사서 재료로`}}},
  '태양 레벨':{lv:0,name:s=>`태양 기운 1단계 Lv${s}→${s+1}`,step:s=>s===0?{c:{sun:1},cp:Math.round(cpOf({atk:1,def:1})+.03*828+.03*839),atk:1,note:'공격력·방어력 +1, 관통률·관통 저항 +0.03%'}:null}};
 // ── 매일·매주 살 것 ── add: 아직 안 샀으면 계획에 더해 줄 재료
 // ── 12-22 계산기(전투력순)에서 잰 값 ──
@@ -200,6 +205,7 @@ const CFT={pi:['피혁',14],bo:['보석',12],ot:['옷감',10],cheol:['철',10]};
 const CRAFT={'장갑':{d:890,m:['pi','ot']},'각반':{d:0,m:['pi','ot']},'허리띠':{d:0,m:['ot','cheol']},'팔찌':{d:0,m:['bo','pi']},'귀걸이':{d:0,m:['bo','pi']},'반지':{d:1449,m:['bo','pi']}}; // 장신구(12-22 본인 캡처): 최고급 보석 20 + 연마된 강화 피혁 20, 나머지는 방어구와 같음. 반지 도안 1,449(거래소)
 let CTX=null;
 // 거래소 최저가(금전): [이름, 거래소, 상점]. 모자라면 계획이 금전으로 사서 채움
+const WPRICE=()=>+(S.price['무기']??45000)||0; // 칠흑의 마력봉 거래소 최저가
 const MKT={cheon:['천요석',790,1000],gok:['초승달 곡옥',1450,1600],life:['생명의 정수',17,0],yeo:['여명의 정수',10,0],mong:['몽환의 정수',5,0],sun:['태양의 정수',499,0]};
 // 팔기 vs 쓰기: 거래소 값·처음 가진 수(캡처). how: 판정 방식, chk: 아이콘으로만 읽어 확인 필요
 const SELL=[{id:'danbox',n:'단 상자',p:3,o:750,how:'box'},{id:'luck',n:'행운엽전꾸러미',p:7,o:82,how:'yeop'},
@@ -382,8 +388,8 @@ function drawTrade(){
 // 시세 갱신: 결과에 크게 영향을 주는 4개는 위, 나머지는 접음. 하나라도 고치면 날짜 갱신, 7일 지나면 흐리게
 const PTOP=[['cheon','천요석','거래소 vs 도사당 만들기'],['cf_pi','파랑 피혁','제작 재료'],['cf_bo','파랑 보석','장신구 제작 재료'],['life','생명의 정수','생명 기운']];
 const PREST=()=>[['cf_ot','파랑 옷감',''],['cf_cheol','파랑 철광석',''],['gok','초승달 곡옥',''],['yeo','여명의 정수',''],['mong','몽환의 정수',''],['sun','태양의 정수',''],['d_반지','수호자 반지 도안',''],['d_장갑','수호자 장갑 도안','']]
-  .concat(Object.keys(SWAP).map(n=>['p_'+n,'수호자 '+n,'0강']));
-const pval=k=>k.startsWith('p_')?(S.price[k.slice(2)]??SWAP[k.slice(2)][1]):k.startsWith('cf_')?cfp(k.slice(3)):k.startsWith('d_')?dop(k.slice(2)):mp(k);
+  .concat([['p_무기','칠흑의 마력봉','각성 재료']]).concat(Object.keys(SWAP).map(n=>['p_'+n,'수호자 '+n,'0강']));
+const pval=k=>k==='p_무기'?WPRICE():k.startsWith('p_')?(S.price[k.slice(2)]??SWAP[k.slice(2)][1]):k.startsWith('cf_')?cfp(k.slice(3)):k.startsWith('d_')?dop(k.slice(2)):mp(k);
 function drawPrice(){
   if(!S.mkAt)S.mkAt=new Date(2026,11,22).getTime(); // 기본값은 12-22 본인 캡처 시세
   const d=new Date(S.mkAt),days=Math.floor((Date.now()-S.mkAt)/864e5),stale=days>=7;
@@ -401,7 +407,7 @@ function drawState(){
   const row=(key,label,grade)=>`<div class="st"><span>${label}${grade?` <button class="gr" data-n="${grade}">${(S.g[grade]||SK[grade][0])==='전'?'전설':'영웅'}</button>`:''}</span><span class="pm"><button data-k="${key}" data-v="-1">−</button><b>${S.lv[key]}</b><button data-k="${key}" data-v="1">+</button></span></div>`;
   $('state').innerHTML='<h3>도술 돌파(★)</h3>'+DECK[S.deck].map(n=>row(n+'|돌파',n,n)).join('')
    +'<h3>전설 장비 돌파(★)</h3>'+Object.keys(GEAR).map(n=>row(n+'|돌파',n)).join('')
-   +'<h3>기운 발현</h3>'+row('생명 레벨','생명 레벨')+row('여명 돌파','여명(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('몽환 돌파','몽환(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('태양 레벨','태양 1단계 레벨')
+   +'<h3>기운 발현</h3>'+row('생명 레벨','생명 레벨')+row('여명 돌파','여명(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('몽환 돌파','몽환(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('태양 레벨','태양 1단계 레벨')+row('무기 각성','무기 각성 단계')
    +'<h3>강화(+)</h3>'+Object.keys(ENH).map(n=>row(n,n)).join('')
    +'<h3>영웅 → 전설 교체(0 안 함 · 1 함)</h3>'+Object.keys(SWAP).map(n=>row(n+' 교체',n)).join('');
   document.querySelectorAll('.pm button').forEach(b=>b.onclick=()=>{S.lv[b.dataset.k]=Math.max(0,S.lv[b.dataset.k]+ +b.dataset.v);save();draw();drawState()});
