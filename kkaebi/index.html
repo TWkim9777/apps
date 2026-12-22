@@ -94,6 +94,16 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div id="later"></div>
   </div>
 
+  <details class="card" id="pcard">
+    <summary>깨비지지 스펙업 목록 붙여 넣기(<span id="pdeck"></span> 덱) <span class="cnt" id="pstate"></span></summary>
+    <div class="msg">깨비지지 스펙업 비교 화면 목록을 길게 눌러 복사해 넣으면, 상승값을 내 계정 값으로 바꿔 계획을 짜요. 큰 패치나 장비가 바뀐 뒤에 한 번씩 넣으면 돼요.</div>
+    <textarea id="paste" placeholder="여기에 붙여 넣기"></textarea>
+    <button class="btn" id="apply">이 값 쓰기</button>
+    <button class="btn" id="clearp">붙여 넣은 값 지우기</button>
+    <div class="msg" id="pmsg"></div>
+    <div class="msg">값 필요(계산기·공식 값이 없어 계획에서 뺀 단계): <div id="nodata"></div></div>
+  </details>
+
   <div class="card">
     <h2>지금 가진 재료</h2>
     <div class="sync" id="sync"></div>
@@ -124,12 +134,12 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   </details>
 
   <details class="card">
-    <summary>계산기 순위 붙여 넣기(<span id="pdeck"></span> 덱)</summary>
-    <textarea id="paste" placeholder="깨비지지 스펙업 비교 목록을 길게 눌러 복사해 붙여 넣기"></textarea>
-    <button class="btn" id="apply">이 값 쓰기</button>
-    <button class="btn" id="clearp">붙여 넣은 값 지우기</button>
-    <div class="msg" id="pmsg"></div>
-    <div class="msg">값 필요(계산기·공식 값이 없어 계획에서 뺀 단계): <div id="nodata"></div></div>
+    <summary>백업(폰 바꿀 때)</summary>
+    <div class="msg">재료·단계·체크·시세가 이 폰에만 저장돼요. 폰 바꾸기 전에 내보내서 카톡 나에게 보내기 같은 곳에 붙여 두고, 새 폰에서 불러오면 그대로 돌아와요.</div>
+    <button class="btn" id="bkOut">내보내기(복사)</button>
+    <textarea id="bkText" placeholder="불러올 백업 글을 여기에 붙여 넣기"></textarea>
+    <button class="btn" id="bkIn">불러오기</button>
+    <div class="msg" id="bkMsg"></div>
   </details>
 </div>
 <script>
@@ -479,8 +489,8 @@ document.querySelectorAll('.cf').forEach(i=>i.oninput=()=>{const t=i.dataset.t,v
 $('mats').innerHTML=MATS.map(([k,l])=>`<label>${l}<input inputmode="decimal" data-k="${k}" value="${S.m[k]??''}" placeholder="0"></label>`).join('');
 document.querySelectorAll('#mats input').forEach(i=>i.oninput=()=>{S.m[i.dataset.k]=i.value.replace(/,/g,'');delete S.autoK[i.dataset.k];i.parentNode.classList.remove('auto');MSG='';save();draw();drawSync()});
 fillInputs();
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.deck=b.dataset.d;save();draw();drawState();$('pdeck').textContent=S.deck==='single'?'단일':'광역'});
-$('pdeck').textContent=S.deck==='single'?'단일':'광역';
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.deck=b.dataset.d;save();draw();drawState();$('pdeck').textContent=S.deck==='single'?'단일':'광역';pstate()});
+$('pdeck').textContent=S.deck==='single'?'단일':'광역';pstate();
 // 깨비지지 '스펙업 비교' 목록 글 읽기. 숫자 순서: 엽전 환산, 엽전, ×요혼석, ×천요석, ×비법서·요령서·정수
 $('apply').onclick=()=>{
   const t=$('paste').value.replace(/\s+/g,' ');
@@ -495,9 +505,14 @@ $('apply').onclick=()=>{
     out[`${n}|${m[5]}|${m[3]??m[4]}`]={c,cp:+m[7].replace(/,/g,'')};cnt++;
   }
   const msg=$('pmsg');if(!cnt){msg.textContent='목록을 못 읽었어요. 순위 목록 부분만 다시 복사해 주세요.';return}
-  S.paste[S.deck]=out;save();draw();msg.textContent=cnt+'개를 읽었어요. 계산기 값이 추정값보다 먼저 쓰여요.';
+  S.paste[S.deck]=out;save();draw();msg.textContent=cnt+'개를 읽었어요. 계산기 값이 추정값보다 먼저 쓰여요.';pstate();
 };
-$('clearp').onclick=()=>{S.paste[S.deck]={};save();draw();$('pmsg').textContent='붙여 넣은 값을 지웠어요.'};
+function pstate(){const n=Object.keys(S.paste[S.deck]||{}).length;$('pstate').textContent=n?`${n}개 넣음`:'아직 안 넣음'}
+$('bkOut').onclick=()=>{const t='KKAEBI1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('bkText').value=t;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('bkMsg').textContent='복사했어요. 카톡 나에게 보내기 같은 곳에 붙여 두세요.',()=>{$('bkText').select();$('bkMsg').textContent='위 글을 길게 눌러 전체 복사해 주세요.'})};
+$('bkIn').onclick=()=>{const t=$('bkText').value.trim();try{if(!t.startsWith('KKAEBI1:'))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(t.slice(8)))));if(!o||!o.m)throw 0;
+  if(!confirm('지금 이 폰의 기록을 백업 내용으로 바꿀까요?'))return;localStorage.setItem('kkaebi',JSON.stringify(o));location.reload()}catch(e){$('bkMsg').textContent='백업 글이 아니에요. 내보내기로 만든 글 전체를 붙여 넣어 주세요.'}};
+$('clearp').onclick=()=>{S.paste[S.deck]={};save();draw();$('pmsg').textContent='붙여 넣은 값을 지웠어요.';pstate()};
 const pinfo=$('pinfo');pinfo.onclick=e=>{e.stopPropagation();pinfo.classList.toggle('open')};document.addEventListener('click',()=>{pinfo.classList.remove('open');const bi=$('binfo');if(bi)bi.classList.remove('open')});
 const info=$('info');info.onclick=e=>{e.stopPropagation();info.classList.toggle('open')};document.onclick=()=>info.classList.remove('open');
 draw();drawState();
