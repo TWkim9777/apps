@@ -251,6 +251,7 @@ if(!S.fixCheon){if(+S.m.cheon===1040)S.m.cheon='0';S.fixCheon=1} // 12-22 본인
 S.price=S.price||{};S.mk=S.mk||{};S.sp=S.sp||{};S.so=S.so||{};
 delete S.list;delete S.done;
 const save=()=>localStorage.setItem('kkaebi',JSON.stringify(S));
+if(!S.fillKnown){const K={geum:'42434',dan:'26386',heuk:'90',box:'50',life:'6',gaho:'171'};for(const k in K)if(S.m[k]==null||S.m[k]==='')S.m[k]=K[k];S.fillKnown=1;save()} // 12-22 오전 본인 캡처(금전·단각·흑전·영웅 선택 상자·생명 정수·전설 가호 정수). 빈 칸만 채움
 const $=id=>document.getElementById(id);
 const fmt=v=>v>=10000?(Math.round(v/1000)/10).toLocaleString()+'만':(v<10&&v%1?v.toFixed(1):Math.round(v).toLocaleString());
 
