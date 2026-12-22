@@ -310,7 +310,7 @@
           <div class="label-sm">방금 풀업 횟수</div>
           <div class="stepper">
             <button type="button" onclick="stepRep('lastPullupRep', -1)">−</button>
-            <input type="number" inputmode="numeric" id="lastPullupRep" min="0" value="6" oninput="persist()" />
+            <input type="number" inputmode="numeric" id="lastPullupRep" min="0" value="6" oninput="repTouched = true; persist()" />
             <button type="button" onclick="stepRep('lastPullupRep', 1)">+</button>
           </div>
         </div>
@@ -318,7 +318,7 @@
           <div class="label-sm">방금 프레스 횟수</div>
           <div class="stepper">
             <button type="button" onclick="stepRep('lastPressRep', -1)">−</button>
-            <input type="number" inputmode="numeric" id="lastPressRep" min="0" value="11" oninput="persist()" />
+            <input type="number" inputmode="numeric" id="lastPressRep" min="0" value="11" oninput="repTouched = true; persist()" />
             <button type="button" onclick="stepRep('lastPressRep', 1)">+</button>
           </div>
         </div>
@@ -563,6 +563,8 @@
     let resetTimeoutId = null;
     let restoring = false;
     let kgTouched = false;   // 직접 무게를 바꿨으면 추천 무게로 덮어쓰지 않음
+    let repTouched = false;  // 직접 횟수를 바꿨으면 그날은 추천 횟수로 덮어쓰지 않음
+    let openedOn = '';       // 앱을 연 날짜 (켜 둔 채 날이 바뀐 걸 알아냄)
     let history = [];        // 시트 기록 (날짜당 마지막 저장 1건, 오래된 순)
     let historyLoaded = false;
     let setKgs = [];         // 세트마다 '프레스 끝'을 누른 순간의 덤벨 무게 (프레스 횟수와 같은 순서)
@@ -602,7 +604,7 @@
       if (restoring) return;
       try {
         localStorage.setItem(STORE_KEY, JSON.stringify({
-          savedOn: todayStr(),
+          savedOn: openedOn || todayStr(),
           viewMode,
           selectedDay,
           completedSets,
@@ -617,6 +619,7 @@
           lastPressRep: $('lastPressRep').value,
           lastSavedSignature,
           kgTouched,
+          repTouched,
           endAt: timerId ? endAt : 0,
           timerLabel
         }));
@@ -627,8 +630,10 @@
       const st = loadState();
       restoring = true;
 
+      openedOn = todayStr();
       todayDay = dayOf(new Date());
       selectedDay = todayDay;
+      try { useHistory(JSON.parse(localStorage.getItem(HIST_KEY) || '[]')); } catch (e) {}
       viewMode = (st && st.viewMode) || 'auto';
       applyViewMode();
 
@@ -639,11 +644,11 @@
       selectDay(selectedDay);
       renderWeekTable();
 
-      if (st) {
+      if (sameDay) {
+        // 다른 날 하던 횟수는 가져오지 않고 그날 추천 횟수로 시작
         if (st.lastPullupRep) $('lastPullupRep').value = st.lastPullupRep;
         if (st.lastPressRep) $('lastPressRep').value = st.lastPressRep;
-      }
-      if (sameDay) {
+        repTouched = !!st.repTouched;
         completedSets = Number(st.completedSets) || 0;
         if (st.workoutDate) $('workoutDate').value = st.workoutDate;
         if (st.kg) $('dumbbellKg').value = st.kg;
@@ -666,7 +671,13 @@
 
       setupFloatTimer();
       document.addEventListener('pointerdown', unlockAudio, { passive: true });
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && timerId) tick(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        // 켜 둔 채 날이 바뀌었으면 새 날 추천으로 다시 시작 (저장 안 한 기록이 있으면 그대로 둠)
+        const entered = completedSets > 0 || $('actualPressReps').value || $('actualPullupReps').value || $('note').value;
+        if (openedOn !== todayStr() && !(timerId && endAt > Date.now()) && !isSaving && (!entered || getCurrentSignature() === lastSavedSignature)) { location.reload(); return; }
+        if (timerId) tick();
+      });
       window.addEventListener('resize', applyViewMode);
 
       google.script.run
@@ -700,7 +711,7 @@
     }
 
     function selectDay(day) {
-      if (!restoring && day !== selectedDay) kgTouched = false;
+      if (!restoring && day !== selectedDay) { kgTouched = false; if (!completedSets) repTouched = false; }
       selectedDay = day;
       renderDayTabs();
       renderRoutine();
@@ -714,7 +725,7 @@
       const day = selectedDay;
       const r = ROUTINES[day];
       const plan = calcPlan(day);
-      const pullText = plan.pull > r.pullMax ? `${plan.pull}회 목표` : r.pullup;
+      const pullText = plan.count && r.progress ? `${plan.pull}회 목표` : r.pullup;
       $('routineDetail').innerHTML = `
         <div class="routine-top">
           <strong>${day}요일 루틴</strong>
@@ -728,19 +739,82 @@
         ${plan.last ? `<div class="last-line">${lastLine(day, plan.last)}</div>` : ''}
       `;
       if (!kgTouched && hasKgOption(plan.kg)) $('dumbbellKg').value = String(plan.kg);
+      if (!repTouched && !completedSets && !$('actualPressReps').value && !$('actualPullupReps').value) {
+        $('lastPressRep').value = plan.press;
+        $('lastPullupRep').value = plan.pull;
+      }
     }
 
     /* ---------- 기록 기반 자동 추천 ---------- */
+    const HIST_KEY = 'workout.history';   // 지난번에 받은 기록: 열자마자 추천을 보여 주려고 폰에 둠
+    const NOTES_KEY = 'workout.notes';    // 날짜별 메모: 서버가 비고를 안 돌려줄 때 씀
+
+    function savedNotes() {
+      try { return JSON.parse(localStorage.getItem(NOTES_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+
+    function useHistory(rows) {
+      const notes = savedNotes();
+      const byDate = {};
+      rows.forEach(x => {
+        const prev = byDate[x.date];
+        if (!prev || String(x.ts) >= String(prev.ts)) byDate[x.date] = x;
+      });
+      history = Object.values(byDate).sort((a, b) => (a.date < b.date ? -1 : 1));
+      history.forEach(x => { x.note = String(x.note || notes[x.date] || ''); });
+      if (rows.length) historyLoaded = true;
+    }
+
+    // 세트별 무게: 서버 값이 없으면 비고 맨 앞 '세트별 무게:'에서 읽음
+    function kgsOf(x) {
+      if (Array.isArray(x.setKgs) && x.setKgs.length) return x.setKgs.map(Number);
+      const m = /^세트별 무게: ([\d., ]+)/.exec(x.note || '');
+      return m ? m[1].split(',').map(Number).filter(Boolean) : [];
+    }
+
+    // 그날 기준 무게로 한 프레스 횟수만
+    function pressAt(x) {
+      const k = kgsOf(x);
+      return k.length === x.press.length ? x.press.filter((_, i) => k[i] === Number(x.kg)) : x.press;
+    }
+
+    const HARD = /무거|무겁|힘들|힘듦|힘듬|버거|버겁|빡|못\s*채|못\s*했|지쳤|지침|실패/;
+    const EASY = /할\s*만|쉬운|쉬웠|쉽|가벼|가볍|힘이?\s*남|여유|괜찮/;
+    const EASY_NOT = /(쉬운|쉽|가벼운|가볍|여유|괜찮)[^,.]*(않|아니|없)/;
+    const PAIN = /통증|아프|아팠|아파|다쳤|삐끗|찌릿/;
+
+    // 메모를 문장·구절로 잘라 프레스/풀업이 수월했는지(+) 힘들었는지(−) 읽음
+    // 다른 무게를 두고 한 말(예: 22.5kg은 무거워서 내림)은 그날 기준 무게 평가에서 뺌
+    function readNote(x) {
+      const text = (x.note || '').replace(/^세트별 무게: [\d., ]+(\/ )?/, '').replace(/아침\s*풀업\s*\d+\s*(회|개)/g, '');
+      const res = { press: 0, pull: 0, pain: PAIN.test(text) && !/안\s*아|통증\s*(은|이)?\s*없/.test(text), text };
+      text.split(/(?<!\d)\.|\.(?!\d)|[\n!?]/).forEach(sentence => {
+        let topic = '';
+        sentence.split(/,|\/|는데|지만|으나|하나 |고 /).forEach(c => {
+          const pull = /풀업|턱걸이/.test(c), press = /프레스|덤벨/.test(c) || /\d\s*(kg|키로)/i.test(c);
+          if (pull || press) topic = pull && press ? '' : pull ? 'pull' : 'press';
+          const v = EASY_NOT.test(c) ? -1 : (EASY.test(c) ? 1 : 0) - (HARD.test(c) ? 1 : 0);
+          if (!v) return;
+          const kg = /([\d.]+)\s*(kg|키로)/i.exec(c);
+          if (v < 0 && kg && Number(kg[1]) !== Number(x.kg)) return;
+          if (topic !== 'pull') res.press += v;
+          if (topic !== 'press') res.pull += v;
+        });
+      });
+      return res;
+    }
+
+    // 지난 횟수로 오늘 횟수를 정함: 고르게 채웠으면 +1, 힘들었거나 뒤 세트가 처졌으면 그대로
+    function nextReps(reps, feel, hold) {
+      const avg = sum(reps) / reps.length;
+      return hold || feel < 0 || Math.min(...reps) < Math.floor(avg) ? Math.round(avg) : Math.floor(avg) + 1;
+    }
+
     function loadHistory() {
       google.script.run
         .withSuccessHandler(rows => {
-          const byDate = {};
-          (rows || []).forEach(x => {
-            const prev = byDate[x.date];
-            if (!prev || String(x.ts) >= String(prev.ts)) byDate[x.date] = x;
-          });
-          history = Object.values(byDate).sort((a, b) => (a.date < b.date ? -1 : 1));
-          historyLoaded = true;
+          useHistory(rows || []);
+          try { localStorage.setItem(HIST_KEY, JSON.stringify(history.slice(-120))); } catch (e) {}
           restoring = true;
           renderRoutine();
           renderWeekTable();
@@ -767,51 +841,51 @@
 
     const sum = arr => arr.reduce((a, b) => a + b, 0);
 
-    // 같은 요일 기록만 오래된 순으로 훑어서 오늘 무게·풀업 목표를 정함
-    // 규칙: 같은 무게로 2번 연속 모든 세트가 목표 상단 → 무게 한 단계 올림, 풀업도 2번 연속 목표 달성 → +1회
+    // 같은 요일 기록만 오래된 순으로 훑어서 오늘 무게·횟수를 정함
+    // 무게: 모든 세트 목표 상단을 2번 연속(메모가 수월했으면 1번) 채우면 한 단계 올리고, 절반 이상이 목표 하단에 못 미치면 내림
+    // 횟수: 지난 같은 요일 횟수와 메모로 정함 (nextReps)
     function calcPlan(day) {
       const r = ROUTINES[day];
       const today = $('workoutDate').value || todayStr();
       const since = dayKg[day] && dayKg[day].since ? dayKg[day].since : '';
-      const all = history.filter(x => x.day === day && x.date < today && x.kg > 0);
+      const before = history.filter(x => x.date < today);
+      const all = before.filter(x => x.day === day && x.kg > 0);
       const after = x => !since || String(x.ts) > since;   // 시작 무게를 바꾼 뒤 기록만 무게 증량에 씀
       const ss = all.filter(after);
-      const plan = { kg: baseKg(day), kgStreak: 0, justUp: false, atMax: false, pull: r.pullMax, pullStreak: 0, pullUp: false, last: all[all.length - 1] || null, count: all.length, stall: '' };
+      const last = all[all.length - 1] || null;
+      const plan = { kg: baseKg(day), kgStreak: 0, justUp: false, justDown: false, atMax: false, press: r.pressMax, pull: r.pullMax, last, count: all.length, feel: last ? readNote(last) : null, pain: false, gap: false, stall: '' };
+
+      // 최근 3일 안 메모에 통증이 있거나 열흘 넘게 쉬었으면 올리지 않음
+      const recent = before[before.length - 1];
+      const daysAgo = recent ? (new Date(today) - new Date(recent.date)) / 86400000 : 0;
+      plan.pain = !!recent && daysAgo <= 3 && readNote(recent).pain;
+      plan.gap = daysAgo > 10;
       if (!r.progress) return plan;
+      const hold = plan.pain || plan.gap;
 
-      all.forEach(x => {
-        if (after(x)) {
-          const mixed = Array.isArray(x.setKgs) && new Set(x.setKgs.map(Number)).size > 1;
-          const hit = !mixed && x.target > 0 && x.press.length >= x.target && x.press.every(n => n >= r.pressMax);
-          plan.atMax = false;
-          if (x.kg !== plan.kg) {
-            plan.kg = x.kg;
-            plan.kgStreak = hit ? 1 : 0;
-            plan.justUp = false;
-          } else if (hit) {
-            plan.kgStreak += 1;
-            plan.justUp = false;
-            if (plan.kgStreak >= 2) {
-              const nk = nextKg(plan.kg);
-              if (nk) { plan.kg = nk; plan.justUp = true; } else { plan.atMax = true; }
-              plan.kgStreak = 0;
-            }
-          } else {
-            plan.kgStreak = 0;
-            plan.justUp = false;
-          }
-        }
-
-        const pHit = x.target > 0 && x.pullup.length >= x.target && x.pullup.every(n => n >= plan.pull);
-        if (pHit) {
-          plan.pullStreak += 1;
-          plan.pullUp = false;
-          if (plan.pullStreak >= 2) { plan.pull += 1; plan.pullStreak = 0; plan.pullUp = true; }
-        } else {
-          plan.pullStreak = 0;
-          plan.pullUp = false;
+      ss.forEach(x => {
+        const reps = pressAt(x);
+        const mixed = isMixed(kgsOf(x));
+        const hit = !mixed && x.target > 0 && x.press.length >= x.target && x.press.every(n => n >= r.pressMax);
+        const low = reps.length > 0 && reps.filter(n => n < r.pressMin).length * 2 >= reps.length;
+        plan.kgStreak = hit ? (x.kg === plan.kg ? plan.kgStreak : 0) + 1 : 0;
+        plan.kg = x.kg;
+        plan.justUp = plan.justDown = plan.atMax = false;
+        if (hit && (plan.kgStreak >= 2 || readNote(x).press > 0)) {
+          const nk = nextKg(plan.kg);
+          if (nk && !(hold && x === last)) { plan.kg = nk; plan.justUp = true; } else if (!nk) { plan.atMax = true; }
+          if (nk && plan.justUp) plan.kgStreak = 0;
+        } else if (low) {
+          const pk = prevKg(plan.kg);
+          if (pk) { plan.kg = pk; plan.justDown = true; }
         }
       });
+
+      const clamp = n => Math.max(r.pressMin, Math.min(r.pressMax, n));
+      const reps = last && Number(last.kg) === plan.kg ? pressAt(last) : [];
+      plan.press = reps.length ? clamp(nextReps(reps, plan.feel.press, hold))
+        : plan.justDown ? Math.round((r.pressMin + r.pressMax) / 2) : r.pressMin;
+      if (last && last.pullup.length) plan.pull = Math.max(1, nextReps(last.pullup, plan.feel.pull, hold));
 
       // 정체 알림: 같은 요일 최근 3번이 같은 무게이고 2주 넘게 프레스·풀업 합계가 안 늘었을 때
       const last3 = ss.slice(-3);
@@ -831,24 +905,27 @@
 
     function recHtml(r, plan) {
       if (!historyLoaded) return '';
-      if (!r.progress) return `<div class="rec"><div class="rec-why">리셋 날이라 무게는 고정이에요. 자동 증량은 다른 요일에만 해요.</div></div>`;
+      const main = `<div class="rec-main">오늘 추천: <b>${plan.kg}kg × ${plan.press}회</b> · 풀업 <b>${plan.pull}회</b></div>`;
+      if (!r.progress) return `<div class="rec">${main}<div class="rec-why">리셋 날이라 무게와 횟수를 고정해요.</div></div>`;
       if (!plan.count) return `<div class="rec"><div class="rec-why">이 요일 기록이 쌓이면 무게와 풀업 목표를 자동으로 추천해요.</div></div>`;
       const why = [];
-      if (plan.justUp) why.push(`지난 두 번 ${r.pressMax}회를 다 채워서 ${plan.kg}kg로 올렸어요. 처음엔 ${r.pressMin}회 근처면 정상이에요.`);
-      else if (plan.atMax) why.push(`24kg에서 두 번 다 채웠어요. 이제 무게 대신 횟수나 템포로 늘려 보세요.`);
-      else if (plan.kgStreak === 1 && nextKg(plan.kg)) why.push(`지난번 ${r.pressMax}회를 다 채웠어요. 오늘도 채우면 다음엔 ${nextKg(plan.kg)}kg예요.`);
-      else why.push(`모든 세트 ${r.pressMax}회를 2번 연속 채우면 무게를 올려요.`);
-      if (plan.pullUp) why.push(`풀업도 두 번 연속 채워서 세트당 ${plan.pull}회로 올렸어요.`);
-      else if (plan.pullStreak === 1) why.push(`풀업은 오늘도 ${plan.pull}회씩 채우면 다음엔 ${plan.pull + 1}회예요.`);
-      return `<div class="rec"><div class="rec-main">오늘 추천: <b>${plan.kg}kg</b> · 풀업 세트당 <b>${plan.pull}회</b></div><div class="rec-why">${why.join(' ')}</div></div>`;
+      if (plan.pain) why.push('최근 메모에 통증이 있어 올리지 않았어요. 계속 아프면 쉬세요.');
+      else if (plan.gap) why.push('열흘 넘게 쉬어서 지난번만큼만 잡았어요.');
+      if (plan.justUp) why.push(`지난번에 ${r.pressMax}회를 다 채워서 ${plan.kg}kg로 올렸어요.`);
+      else if (plan.justDown) why.push(`지난번에 ${r.pressMin}회를 못 채운 세트가 많아 ${plan.kg}kg로 내렸어요.`);
+      else if (plan.atMax) why.push('24kg에서 다 채웠어요. 이제 템포를 늦춰 보세요.');
+      else if (plan.kgStreak === 1 && nextKg(plan.kg)) why.push(`오늘도 ${r.pressMax}회를 다 채우면 다음엔 ${nextKg(plan.kg)}kg예요.`);
+      const word = v => (v > 0 ? '수월' : v < 0 ? '힘듦' : '보통');
+      if (plan.feel && plan.feel.text.trim()) why.push(`지난 메모 반영: 프레스 ${word(plan.feel.press)}, 풀업 ${word(plan.feel.pull)}.`);
+      return `<div class="rec">${main}${why.length ? `<div class="rec-why">${why.join(' ')}</div>` : ''}</div>`;
     }
 
     function lastLine(day, x) {
       const [, m, d] = x.date.split('-');
       const p = x.press.length ? x.press.join(', ') : '-';
       const u = x.pullup.length ? x.pullup.join(', ') : '-';
-      const mixed = Array.isArray(x.setKgs) && x.setKgs.length && new Set(x.setKgs.map(Number)).size > 1;
-      const kgText = mixed ? x.setKgs.join('·') + 'kg' : x.kg + 'kg';
+      const kgs = kgsOf(x);
+      const kgText = isMixed(kgs) ? kgs.join('·') + 'kg' : x.kg + 'kg';
       return `지난 ${day} (${Number(m)}/${Number(d)}): ${kgText} · 프레스 ${p} · 풀업 ${u} · ${x.completed}세트`;
     }
 
@@ -864,7 +941,9 @@
     function renderWeekTable() {
       $('weekList').innerHTML = DAYS.map(d => {
         const r = ROUTINES[d];
-        const kg = calcPlan(d).kg;
+        const plan = calcPlan(d);
+        const kg = plan.kg;
+        const auto = plan.count || !r.progress;
         const changed = !!(dayKg[d] && dayKg[d].kg);
         const edit = kgEditing ? `
             <div class="kg-edit">
@@ -878,7 +957,7 @@
             <b class="wd">${d}</b>
             <div>
               <div class="wt">${r.theme}${changed ? ' <span class="kg-mark">·바꿈</span>' : ''}</div>
-              <div class="ws">${kg}kg × ${r.press.split(' ')[0]} · 풀업 ${r.pullup.split(' ')[0]} · ${r.setsLabel}</div>
+              <div class="ws">${kg}kg × ${auto ? plan.press + '회' : r.press.split(' ')[0]} · 풀업 ${auto ? plan.pull + '회' : r.pullup.split(' ')[0]} · ${r.setsLabel}</div>
             </div>${edit}
           </div>`;
       }).join('');
@@ -1004,6 +1083,7 @@
     function stepRep(id, delta) {
       const el = $(id);
       el.value = Math.max(0, (Number(el.value) || 0) + delta);
+      repTouched = true;
       persist();
     }
 
@@ -1277,6 +1357,12 @@
           isSaving = false;
           if (res.sheetUrl) cachedSheetUrl = res.sheetUrl;
           lastSavedSignature = currentSig;
+          try {
+            const notes = savedNotes();
+            notes[payload.workoutDate] = payload.note;
+            Object.keys(notes).sort().slice(0, -60).forEach(k => delete notes[k]);
+            localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+          } catch (e) {}
           syncSaveButtonState();
           status.style.color = res.duplicate ? '#fde68a' : '#86efac';
           status.textContent = res.message;
