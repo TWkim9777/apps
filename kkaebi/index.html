@@ -165,12 +165,15 @@ const RATE=[.9,.8,.7,.55,.4,.25,.1,.05,.05,.05], PITY=[1,1,1,2,3,5,14,29,29,29];
 const TRY=RATE.map((r,s)=>{let e=0;for(let k=0;k<=PITY[s];k++)e+=Math.pow(1-r,k);return e});
 const LCHEON=[5,8,10,15,20,30,45,65,85,115];
 // 12-22 깨비지지 스펙업 비교(본인 상세 능력치 26개 넣은 상태). 전투력은 등급·단계로만 정해짐. 없는 칸은 '값 필요'
-const SKCP={'영':{1:894,5:930,6:930,7:965,8:965},'전':{1:894,2:894,3:894,4:929,5:5435,6:1073,7:1144,8:1144}}; // 12-22 깨비지지에서 꿰뚫는 저격(전설) 돌파를 ★1→5로 올려 잰 값(+894·894·894·929, 잰 뒤 ★1로 되돌림). 전설 ★5→6은 전투력 +5.65%→+8.18%로 크게 뛰어 +5,435(요기 폭발 ★6 +8.18%로 확인)
+const SKCP={'영':{0:858,1:894,2:894,3:894,4:930,5:930,6:930,7:965,8:965},'전':{0:858,1:894,2:894,3:894,4:929,5:5435,6:1073,7:1144,8:1144}}; // 12-23 지금 스탯(전투력 549,045)에서 다시 잼: ★0→1 858, 영웅 ★1→5 894·894·894·930(쐐기 화살 ★5→0으로 내려 잼, 되돌림). // 12-22 깨비지지에서 꿰뚫는 저격(전설) 돌파를 ★1→5로 올려 잰 값(+894·894·894·929, 잰 뒤 ★1로 되돌림). 전설 ★5→6은 전투력 +5.65%→+8.18%로 크게 뛰어 +5,435(요기 폭발 ★6 +8.18%로 확인)
 // 12-23 깨비지지 덱 빌더 실측(허수아비 1분, 사냥 천벌 덱, 강타·헌신·파멸 49·강인 29, 캡처 우선순위). 한 단계 올렸을 때 예상 DPS 증가 %(앞 단계를 올린 상태에서 이어서 잼)
-const DPSM={'대검 강타|돌파':{5:7.4},'요기 폭발|돌파':{1:.2},'돌풍 강격|돌파':{6:.4},'용맹의 기운|돌파':{0:0}};
+const DPSM={'대검 강타|돌파':{5:7.4},'요기 폭발|돌파':{1:.2},'돌풍 강격|돌파':{6:.4},'용맹의 기운|돌파':{0:0},
+ // 12-23 보스(정조준) 덱, 전부 ★0·추천 우선순위 864% 기준으로 한 칸씩 ★0→1. 꿰뚫+폭발 둘 다 ★1이면 910%(+5.3%). 그다음 꿰뚫 ★2(896)·폭발 ★2(904)·기습 ★1(901)은 오히려 내려가 0으로 둠.
+ '꿰뚫는 저격|돌파':{0:2.5,1:0},'폭발하는 화살|돌파':{0:2.2,1:0},'기습|돌파':{0:.8},'일점 저격|돌파':{0:.1},'환영 참격|돌파':{0:.1},'심장 절단|돌파':{0:.1},'내려찍기|돌파':{0:.1}};
 const ATK0=45866; // 12-22 본인 상세 능력치 공격력
 // 같은 날 같은 덱에서 '추천 우선순위로 맞추기'만 눌러도 473%→508%(+7.4%). 재료 0
-const PRIO={aoe:{gain:7.4,order:'용맹의 기운 › 돌풍 강격 › 방패 밀기 › 대검 강타 › 요기 폭발 › 하늘의 심판 › 크게 베기 › 천벌 › 생명의 흐름'}};
+const PRIO={aoe:{gain:7.4,order:'용맹의 기운 › 돌풍 강격 › 방패 밀기 › 대검 강타 › 요기 폭발 › 하늘의 심판 › 크게 베기 › 천벌 › 생명의 흐름'},
+ single:{gain:4.6,order:'폭발하는 화살 › 환영 참격 › 심장 절단 › 꿰뚫는 저격 › 일점 저격 › 용맹의 기운 › 내려찍기 › 기습 › 정조준'}}; // 보스: 826→864%(12-23, 전부 ★0)
 function dpsOf(key,s,st){const m=(DPSM[key]||{})[s];if(m!=null)return {v:m,m:1};if(st&&st.atk>0)return {v:st.atk/ATK0*100,m:0};return null}
 function skillStep(n,s){
   if(s>=10)return null;const g=S.g[n]||SK[n][0],t=TRY[s];
@@ -434,7 +437,7 @@ function draw(){
   const gain=x=>S.view==='dps'?`<span class="eff">${dtx(x)}<small>공격력 +${(x.atk||0).toLocaleString()} · 전투력 +${x.cp.toLocaleString()}</small></span>`:`<span class="eff">공격력 +${(x.atk||0).toLocaleString()}<small>전투력 +${x.cp.toLocaleString()}</small></span>`;
   const extra=x=>[x.worst?`최악 ${x.worst}번 시도`:'',x.note||''].filter(Boolean).join(' · ');
   const pr=S.view==='dps'&&PRIO[S.deck];
-  $('now').innerHTML=(pr?`<div class="it free top"><b>0. 게임 안 도술 우선순위 바꾸기</b><span class="eff"><span class="dps">딜 +${pr.gain}%</span><small>재료 0</small></span><span class="cost">${pr.order}. 깨비지지 덱 빌더 '추천 우선순위' 값이고, ★가 바뀌면 순서도 다시 봐야 해요. 내 지금 순서는 받은 캡처 순서로 넣었어요.</span></div>`:'')+(P.steps.length?P.steps.map((x,i)=>`<div class="it${!pr&&i===0?' top':''}"><b>${i+1}. ${x.n}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}${extra(x)?' · '+extra(x):''}</span>${x.first?`<button class="done" data-i="${i}">했어요</button>`:''}</div>`).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요. 아래 다음 목표를 보세요.</div>');
+  $('now').innerHTML=(pr?`<div class="it free top"><b>0. 게임 안 도술 우선순위 바꾸기</b><span class="eff"><span class="dps">딜 +${pr.gain}%</span><small>재료 0 · 허수아비 1마리 기준</small></span><span class="cost">${pr.order}. 깨비지지 덱 빌더 '추천 우선순위' 값이고, ★가 바뀌면 순서도 다시 봐야 해요. 내 지금 순서는 받은 캡처 순서로 넣었어요.</span></div>`:'')+(P.steps.length?P.steps.map((x,i)=>`<div class="it${!pr&&i===0?' top':''}"><b>${i+1}. ${x.n}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}${extra(x)?' · '+extra(x):''}</span>${x.first?`<button class="done" data-i="${i}">했어요</button>`:''}</div>`).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요. 아래 다음 목표를 보세요.</div>');
   if(P.hold)$('now').innerHTML+=`<div class="hold">그다음은 <b>${P.hold.n}</b> 하려고 재료를 남겨 둬요. 더 효율 좋아서 그 전에 다른 데 쓰지 않아요.${P.hold.miss.length?'<br>모자람: '+P.hold.miss.join(', '):''}</div>`;
   const tot=P.steps.reduce((a,x)=>a+x.cp,0),ta=P.steps.reduce((a,x)=>a+(x.atk||0),0);
   document.querySelectorAll('.seg.v button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
