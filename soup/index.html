@@ -313,7 +313,8 @@ function build(vs,vf,ms,fl,vegIn,proIn){
   // 우유·생크림이 들어가는 만큼 물을 줄임
   const W=Math.max(200,r50(W0-sum(seas.filter(s=>s.u==='ml').map(s=>s.g))));
   const salt=Math.max(0,tgt-fromS);
-  const butter=Math.max(10,Math.round(12*Fw/10000)*10),bay=Math.min(4,Math.max(2,Math.round(Fw/1000)));
+  // 볶는 버터: 완성 1kg당 6g, 최소 20g. 소고기·고형 카레에도 기름이 있어 사용자 요청으로 12g에서 줄임(2026-12-24)
+  const butter=Math.max(20,Math.round(6*Fw/10000)*10),bay=Math.min(4,Math.max(2,Math.round(Fw/1000)));
   return{fl,veg,pro,on,V,need,onion,garlic,cans,T2,T3,TR,TW,E,W,Fw,seas,salt,butter,bay};
 }
 function calc(){
