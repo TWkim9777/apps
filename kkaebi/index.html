@@ -494,6 +494,10 @@ if(!S.cap0612){snap('12-24 06:12 캡처 맞춤');S.cp=571461;
   Object.assign(S.m,{yohon:'1515',cheon:'40',yeop:'2076.7',geum:'54574',book:'359',legend:'569',gaho:'234',hgaho:'226',rgaho:'21',life:'17',yeo:'619',mong:'913',hong:'357',box:'141',dan:'16181',heuk:'790',gok:'1'});
   S.cf={cheol:['17','1','37'],ot:['28','3','34'],pi:['9','2','20'],bo:['0','0','40'],box:'275',bbox:'583'};S.so.danbox='82';S.so.luck='43';
   S.autoK={};S.syncAt=Date.UTC(2026,11,23,21,12);S.cap0612=1;save()} // 본인 캡처 8장(가방 전부·가호 목록). 태양의 정수는 안 보여서 그대로 둠
+if(!S.cap0828){snap('12-24 08:28 캡처 맞춤');S.lv['가호 희귀 도깨비1']=Math.max(2,S.lv['가호 희귀 도깨비1']||0);
+  if((S.syncAt||0)<Date.UTC(2026,11,23,23,20)){Object.assign(S.m,{yohon:'2051',cheon:'38',yeop:'2358.9',geum:'47499',book:'403',legend:'570',gaho:'237',hgaho:'254',rgaho:'23',life:'98',yeo:'752',mong:'1042',hong:'497',box:'155',dan:'13331',heuk:'790',gok:'1'});
+    S.cf={cheol:['17','1','43'],ot:['28','3','40'],pi:['9','2','29'],bo:['0','0','43'],box:'305',bbox:'1103'};S.so.danbox='0';S.so.luck='43';S.autoK={};S.syncAt=Date.UTC(2026,11,23,23,28);if(S.ck.day==='2026-12-24')S.ck.d.d_geumok=true}
+  S.bx={...(S.bx||{}),tbox:'0',rejo:'24',skr:'3'};S.cap0828=1;save()} // 본인 캡처 4장. 앱에서 이미 캡처로 채웠으면 재료는 안 건드림. 금옥이 상자는 재조율 상자 10→24·요혼석으로 보아 산 것으로 침
 // 트랙: 지금 단계에서 다음 단계 값을 돌려주는 것들
 function tracks(){
   const T=[],deck=S.deck,other=deck==='single'?'aoe':'single';
@@ -863,7 +867,15 @@ function capCellNum(D,c){return capNum3(D,c.x+4,c.y+72,CAP.cw-6,30)}
 const CAPC=["986a86985764554554985975874864874764975974874985a86a85875874985a96a86975654975a97a97985874543753975975874764", "da5c94b83a73973632ec6db6974963a83973ec7db6653642b83b84ca5c93b84973c84c94853b94b83b83b84ca5432863a84b84b95874", "eaac88711611323233a44a66601700711422711833701700911811611811811911a11b32522b21a21b11b21d65423b22d32e32e32c54", "e94e72e72e83e93a62e71e51e72e51e61f93e61e82fd5e82e51e93e72e72fa3e62e62fa4e93e51e51e61e93d94d94e93e93ea4ea4b63", "877987987866655444977ba8a97a97766655977987a97a97977766876766987a97765866543876766755766887333543765866876655", "ccbccb666223123123ababba444334123123bbaaa9898aba787344bbabbabbabbaccbccbbbabbabbaccbddccccaa9ab9abaccb888444", "753652542321542222753864753642642642974864432531642652863642652642541642642752421541642863322642752652863653"];
 function capIcon(D,y,row){const d=D.data,W=D.width,y0=Math.round(y-11);let b=[1e9,-1];for(let dx=-4;dx<=4;dx++){const s=[];for(let j=0;j<6;j++)for(let i=0;i<6;i++){const c=[0,0,0];let n=0;for(let Y=Math.round(y0+22*j/6);Y<y0+22*(j+1)/6;Y++)for(let X=Math.round(1364+dx+22*i/6);X<1364+dx+22*(i+1)/6;X++){const p=(Y*W+X)*4;c[0]+=d[p];c[1]+=d[p+1];c[2]+=d[p+2];n++}s.push(...c.map(v=>v/n/17))}
   CAPC.forEach((h,k)=>{let e=0;for(let q=0;q<108;q++)e+=(s[q]-parseInt(h[q],16))**2;if(e<b[0])b=[e,k]})}return b[1]===row}
-function capRead(img){const ph=img.width>=3000&&img.width/img.height>=2.1&&img.width/img.height<=2.24;let D,E;if(ph)D=E=capPix(img);else{const f=capFind(img);if(!f)return {r:{},cells:0};({D,E}=capFit(img,f))}const BT=D.btn||CAPBTN;let cells=capGrid(D);const r={};if(cells.length<6)cells=[];
+// 가방이 없거나 목록 자리가 다른 PC 캡처: 재화 일곱 줄 아이콘이 가장 닮은 자리를 찾아 폰 기준 자리로 옮김(k = PC 배율)
+function capList(img,k){const W=Math.round(img.width*k),H=Math.round(img.height*k);if(W<200||H<420||W*H>6e6)return null;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H).data,w=W+1,I=[0,1,2].map(()=>new Float64Array(w*(H+1)));
+  for(let y=0;y<H;y++)for(let q=0;q<3;q++){let a=0;for(let i=0;i<W;i++){a+=d[(y*W+i)*4+q];I[q][(y+1)*w+i+1]=I[q][y*w+i+1]+a}}
+  const T=CAPC.map(h=>[...h].map(v=>parseInt(v,16)*17)),R0=CAP.cur.map(y=>Math.round(y-CAP.cur[0])),e1=(X,Y,t)=>{let e=0;for(let j=0;j<6;j++)for(let i=0;i<6;i++){const a=X+Math.round(22*i/6),b=X+Math.round(22*(i+1)/6),u=Y+Math.round(22*j/6),v=Y+Math.round(22*(j+1)/6),n=(b-a)*(v-u);for(let q=0;q<3;q++){const m=(I[q][v*w+b]-I[q][u*w+b]-I[q][v*w+a]+I[q][u*w+a])/n-t[(j*6+i)*3+q];e+=m*m}}return e/108};
+  let b=[1e9];const go=(xa,xb,ya,yb,st)=>{for(let Y=ya;Y<=yb;Y+=st)for(let X=xa;X<=xb;X+=st){if(X<0||Y<0||X+22>W||Y+R0[6]+22>H)continue;let e=0;for(let i=0;i<7&&e<b[0];i++)e+=e1(X,Y+R0[i],T[i]);if(e<b[0])b=[e,X,Y]}};
+  go(0,W-23,0,H-R0[6]-23,3);if(b[0]===1e9)return null;go(b[1]-3,b[1]+3,b[2]-3,b[2]+3,1);
+  const o=document.createElement('canvas');o.width=2576;o.height=560;const z=o.getContext('2d',{willReadFrequently:true});z.imageSmoothingQuality='high';z.drawImage(img,1364-b[1],Math.round(CAP.cur[0]-11)-b[2],W,H);return z.getImageData(0,0,2576,560)}
+const capIcons=E=>CAP.cur.filter((y,i)=>capIcon(E,y,i)).length;
+function capRead(img){const ph=img.width>=3000&&img.width/img.height>=2.1&&img.width/img.height<=2.24;let D,E;if(ph)D=E=capPix(img);else{const f=capFind(img);if(f)({D,E}=capFit(img,f));if(!E||capIcons(E)<6){const k=f?114.5/f.p:1.38,L=capList(img,k);if(L&&capIcons(L)>=6)E=L}if(!D){if(!E||capIcons(E)<6)return {r:{},cells:0};D=null}}const BT=(D&&D.btn)||CAPBTN;let cells=D?capGrid(D):[];const r={};if(cells.length<6)cells=[];
   for(const c of cells){const m=capMatch(D,c);if(!m.k||m.k[0]==='-'||m.d>(ph?1.9:1.6))continue;const n=capCellNum(D,c),hid=c.x+CAP.cw>BT[0]&&c.bot>BT[1]&&c.y<BT[3],id=m.k+(capScale(D,c)?'|t':'');
     const ok=!!n&&n.q>.74&&!hid&&m.d<(ph?1:1.25)&&m.d2-m.d>.2;if(!n)continue;r[id]=r[id]?{v:r[id].v+n.v,ok:r[id].ok&&ok}:{v:n.v,ok}}
   if(!E)return {r,cells:cells.length};
