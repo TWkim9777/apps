@@ -96,7 +96,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div class="seg"><button data-d="aoe" id="huntB">사냥 먼저</button><button data-d="single">보스 추가(정조준 덱)</button></div>
     <label class="raid" id="raidL"><input type="checkbox" id="raid"> 레이드용(기습 빼고 집중 사격) <span class="i" id="rinfo">i<span class="tip">· 기습은 대상에게 순간이동해서 찌르는 근거리 도술이에요(깨비지지 도감).<br>· 기습 대신 집중 사격을 넣으면 허수아비 1분 딜이 ★0·★6 둘 다 5.6% 줄어요. 바꿔 잰 것 중 가장 덜 줄어요(요기 폭발 −5.9%, 쐐기 −6.4%, 사격 −7.2%, 최후의 저항 −10.6%).<br>· 근거리(내려찍기·환영·심장)까지 다 빼면 ★0 −19%, ★6 −8.7%.<br>· 켜면 기습 ★ 강화가 계획에서 빠지고 집중 사격이 들어가요. 이 덱은 도술별 ★ 딜 값을 아직 안 재서 '딜량 안 잼'으로 나와요.</span></span></label>
     <div class="msg" id="deckNote"></div>
-    <div class="seg v"><button data-v="dps">총 딜량 기준</button><button data-v="atk">공격력 기준</button> <span class="i" id="vinfo">i<span class="tip">· 총 딜량 기준: 깨비지지 덱 빌더(허수아비 1마리, 1분)에서 한 단계씩 올려 잰 딜 증가 ÷ 재료로 줄 세워요. 장비·기운은 공격력이 전체 공격력(45,866, 12-22 상세 능력치)에서 늘어나는 비율만큼 딜이 는다고 쳐요(≈ 표시). 치명·관통 같은 다른 능력치 몫은 안 셈.<br>· 덱 빌더는 허수아비 1마리라 여러 마리 잡는 사냥에선 광역 도술 몫이 더 클 수 있어요.<br>· 딜을 아직 안 잰 단계는 '딜량 안 잼'으로 맨 뒤에 공격력·전투력 순으로 와요.<br>· 무기 추가 피해는 0%로 잰 값이에요. 지금 무기는 [파멸] 칠흑의 마력봉(12-22 캡처).<br>· 한 단계만 올렸을 때 딜이 들쭉날쭉한 단계는 0으로 두지 않고 '판단 보류'로 둬요.<br>· 공격력 기준: 깡공 1순위, 전투력 2순위. 도술 ★는 공격력이 안 올라서 뒤로 밀려요.</span></span></div>
+    <div class="seg v"><button data-v="dps">총 딜량 기준</button><button data-v="atk">공격력 기준</button><button data-v="cp">전투력 기준</button> <span class="i" id="vinfo">i<span class="tip">· 전투력 기준: 재료에 비해 전투력이 많이 오르는 순이에요. 딜은 안 봐요(장착한 도술 ★은 1개만 올려도 올라요).<br>· 총 딜량 기준: 깨비지지 덱 빌더(허수아비 1마리, 1분)에서 한 단계씩 올려 잰 딜 증가 ÷ 재료로 줄 세워요. 장비·기운은 공격력이 전체 공격력(45,866, 12-22 상세 능력치)에서 늘어나는 비율만큼 딜이 는다고 쳐요(≈ 표시). 치명·관통 같은 다른 능력치 몫은 안 셈.<br>· 덱 빌더는 허수아비 1마리라 여러 마리 잡는 사냥에선 광역 도술 몫이 더 클 수 있어요.<br>· 딜을 아직 안 잰 단계는 '딜량 안 잼'으로 맨 뒤에 공격력·전투력 순으로 와요.<br>· 무기 추가 피해는 0%로 잰 값이에요. 지금 무기는 [파멸] 칠흑의 마력봉(12-22 캡처).<br>· 한 단계만 올렸을 때 딜이 들쭉날쭉한 단계는 0으로 두지 않고 '판단 보류'로 둬요.<br>· 공격력 기준: 깡공 1순위, 전투력 2순위. 도술 ★는 공격력이 안 올라서 뒤로 밀려요.</span></span></div>
     <h2>지금 할 것 <span class="cnt" id="nowCnt"></span></h2>
     <div class="bonus" id="bonus"></div>
     <div class="undo" id="undo"></div>
@@ -516,11 +516,12 @@ function plan(inner){
   CTX={w:c=>wcost(adj(c).c),fit:c=>fits(c)};
   // 한 트랙에서 다음 1~3단계를 묶어 보고 가장 좋은 묶음의 효율을 그 트랙 점수로 씀(앞이 싸고 뒤가 큰 경우를 놓치지 않게)
   // 정렬 기준(본인 12-22): 깡공 1순위, 전투력 2순위 → 재화당 공격력이 큰 것 먼저, 같거나 둘 다 0이면 재화당 전투력
-  const better=(x,y)=>{if(!y)return true;if(!x)return false;if(S.view==='dps'&&Math.abs(x.d-y.d)>1e-9*Math.max(x.d,y.d))return x.d>y.d;if(Math.abs(x.a-y.a)>1e-9*Math.max(x.a,y.a))return x.a>y.a;return x.c>y.c};
+  const better=(x,y)=>{if(!y)return true;if(!x)return false;if(S.view==='cp'){if(Math.abs(x.c-y.c)>1e-9*Math.max(x.c,y.c))return x.c>y.c;return x.a>y.a}if(S.view==='dps'&&Math.abs(x.d-y.d)>1e-9*Math.max(x.d,y.d))return x.d>y.d;if(Math.abs(x.a-y.a)>1e-9*Math.max(x.a,y.a))return x.a>y.a;return x.c>y.c};
   const score=t=>{let cp=0,at=0,dd=0,w=0,best=null;for(let k=0;k<3;k++){const st=t.next(lv[t.key]+k);if(!st)break;cp+=st.cp;at+=st.atk||0;const dv=dpsOf(t.key,lv[t.key]+k,st);dd+=dv?dv.v:0;w+=k?wcost(st.c):wcost(adj(st.c).c);const sc={d:dd/w,a:at/w,c:cp/w};if(better(sc,best))best=sc}
     if(t.key.endsWith('|돌파')){const B=bundleAt(dkB(),t.key.slice(0,-3),lv[t.key]);if(B){const sc={d:B.g/wcost(adj(B.c).c),a:0,c:B.cp/wcost(adj(B.c).c)};if(better(sc,best))best=sc}}return best};
   // ★2~5는 재사용 대기시간만 조금 줄고 ★6에서 피해가 뛰므로(깨비지지 도감), ★6까지 갈 재료가 없으면 시작하지 않음
-  const half=t=>{if(!t.key.endsWith('|돌파'))return false;if(lv[t.key]===5)return false;const B=bundleAt(dkB(),t.key.slice(0,-3),lv[t.key]);return !!B&&!fits(B.c)};
+  const half=t=>{if(S.view==='cp'||!t.key.endsWith('|돌파'))return false; // 전투력은 ★ 하나마다 바로 오르므로 전투력 기준에선 안 막음
+    if(lv[t.key]===5)return false;const B=bundleAt(dkB(),t.key.slice(0,-3),lv[t.key]);return !!B&&!fits(B.c)};
   // 재료가 절반도 안 모인 목표 때문에 다른 걸 막지 않음
   const near=c=>{const a=adj(c).c;return Object.keys(a).every(k=>(left[k]||0)>=a[k]*.5-1e-6)};
   const steps=[];let hold=null,lastBase=null;
@@ -543,7 +544,7 @@ function plan(inner){
     const a=adj(st.c).c,miss=Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>NAME[k]+' '+fmt(a[k]-(left[k]||0)));
     return {key:t.key,from:lv[t.key],n:stepName(t,lv[t.key]),...st,dps:dpsOf(t.key,lv[t.key],st),miss,lack:Object.fromEntries(Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>[k,a[k]-(left[k]||0)])),sc:score(t)}}).filter(Boolean).sort((a,b)=>better(a.sc,b.sc)?-1:better(b.sc,a.sc)?1:0).slice(0,5);
   const nodata=T.filter(t=>!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
-  const bundles=Object.keys(DPSB[dkB()]||{}).filter(n=>n!=='b'&&!(dk()==='aoe'&&fsPend()&&fsSkill(n))).map(n=>{const B=bundleAt(dkB(),n,S.lv[n+'|돌파']||0);if(!B)return null;const w=wcost(adj(B.c,pool0).c);return {n,...B,e:B.g/w,fit:fits(B.c,pool0),boss:S.deck==='single'&&DECK.aoe.includes(n)}}).filter(Boolean).sort((a,b)=>b.e-a.e);
+  const bundles=Object.keys(DPSB[dkB()]||{}).filter(n=>n!=='b'&&!(dk()==='aoe'&&fsPend()&&fsSkill(n))).map(n=>{const B=bundleAt(dkB(),n,S.lv[n+'|돌파']||0);if(!B)return null;const w=wcost(adj(B.c,pool0).c);return {n,...B,e:(S.view==='cp'?B.cp:B.g)/w,fit:fits(B.c,pool0),boss:S.deck==='single'&&DECK.aoe.includes(n)}}).filter(Boolean).sort((a,b)=>b.e-a.e);
   return {steps,goals,nodata,bonus,hold,left:lastBase||left,pool0,bundles};
 }
 
@@ -562,7 +563,7 @@ function draw(){
   const badge=x=>x.est?'<span class="est">추정</span>':x.chk?`<span class="est">${x.chk}</span>`:'';
   const inB=x=>{if(!x.key||!x.key.endsWith('|돌파')||(x.dps&&!x.dps.h&&x.dps.v>0))return null;const n=x.key.slice(0,-3),P=(DPSB[dkB()]||{})[n];if(!P||x.from>=6)return null;const B=bundleAt(dkB(),n,S.lv[x.key]||0);return B?`<span class="dps">★6까지 올릴 것</span><small>★6까지 가면 딜 +${B.g.toFixed(1)}%</small>`:null};
   const dtx=x=>inB(x)||(x.dps&&x.dps.h?'<span class="nod">딜 들쭉날쭉, 판단 보류</span>':x.dps?`<span class="dps">딜 ${x.dps.m?'':'≈ '}+${x.dps.v<.1?x.dps.v.toFixed(2):x.dps.v.toFixed(1)}%</span>`:'<span class="nod">딜량 안 잼</span>');
-  const gain=x=>S.view==='dps'?`<span class="eff">${dtx(x)}<small>공격력 +${(x.atk||0).toLocaleString()} · 전투력 +${x.cp.toLocaleString()}</small></span>`:`<span class="eff">공격력 +${(x.atk||0).toLocaleString()}<small>전투력 +${x.cp.toLocaleString()}</small></span>`;
+  const gain=x=>S.view==='dps'?`<span class="eff">${dtx(x)}<small>공격력 +${(x.atk||0).toLocaleString()} · 전투력 +${x.cp.toLocaleString()}</small></span>`:S.view==='cp'?`<span class="eff">전투력 +${x.cp.toLocaleString()}<small>공격력 +${(x.atk||0).toLocaleString()}</small></span>`:`<span class="eff">공격력 +${(x.atk||0).toLocaleString()}<small>전투력 +${x.cp.toLocaleString()}</small></span>`;
   const extra=x=>[x.worst?`최악 ${x.worst}번 시도`:'',x.note||''].filter(Boolean).join(' · ');
   const pr=null; // 12-23 본인: 추천 우선순위로 바꾸면 회복이 늦어져 캐릭터가 죽음 → 권하지 않음(PRIO 값은 허수아비 딜만 본 것)
   const fs=Date.now()<FREESWAP.aoe.until&&FREESWAP[dk()],fsOn=!!fs&&fsPend(fs),fsDone=false;
@@ -573,6 +574,7 @@ function draw(){
   const tot=P.steps.reduce((a,x)=>a+x.cp,0),ta=P.steps.reduce((a,x)=>a+(x.atk||0),0);
   document.querySelectorAll('.seg.v button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   $('nowCnt').textContent=P.steps.length?`${P.steps.length}개 · 공격력 +${ta.toLocaleString()} · 전투력 +${tot.toLocaleString()}`:'';
+  if(S.view==='cp'){const to=600000-S.cp;$('now').innerHTML+=`<div class="hold">지금 ${S.cp.toLocaleString()} → 이 계획까지 하면 <b>${(S.cp+tot).toLocaleString()}</b>${to>0?` · 60만(레이드 6단계)까지 ${Math.max(0,to-tot).toLocaleString()} 남음`:''}</div>`}
   const b=Object.keys(P.bonus);$('bonus').innerHTML=b.length?'아직 안 산 상점 몫까지 넣은 계획: '+b.map(k=>NAME[k]+' +'+fmt(P.bonus[k])).join(', ')+' <span class="i" id="binfo">i<span class="tip">· 위 매일·매주 살 것 중 체크 안 한 것을 이번 주 안에 산다고 치고 보유량에 더해 계획을 짰어요.<br>· 숫자는 그렇게 늘어나는 양이에요. 산 뒤 체크하면 이 줄에서 빠지고 재료 칸에 자동으로 더해져요.<br>· 엽전은 만 단위로 보여요(100만 = 칸에 100).</span></span>':'';
   const bi=$('binfo');if(bi)bi.onclick=e=>{e.stopPropagation();bi.classList.toggle('open')};
   $('later').innerHTML=P.goals.length?P.goals.map(x=>`<div class="it"><b>${x.n}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}</span>${x.miss.length?`<span class="miss">모자람: ${x.miss.join(', ')}${etaText(x.lack)?` · <span class="good">${etaText(x.lack)}</span>`:''}</span>`:''}</div>`).join(''):'<div class="empty">없어요.</div>';
