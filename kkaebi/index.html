@@ -20,7 +20,7 @@ button,input,textarea{font:inherit;color:inherit}
 .mats label.auto{box-shadow:inset 0 0 0 1px var(--warn,#d9a441)}.mats label.auto::before{content:'자동';float:right;font-size:11px;color:var(--warn,#d9a441)}.sync{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);margin:-4px 0 8px}.sync button{min-height:32px;padding:2px 10px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--text);font-size:13px;font-weight:700}.sync.old{color:var(--warn,#d9a441)}
 .mats input{display:block;width:100%;margin-top:2px;border:0;background:none;font-size:20px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
 .seg{display:flex;gap:6px;margin-bottom:10px}
-.raid{display:block;font-size:13px;margin:-4px 0 8px}
+.tg{display:inline-block;margin-left:5px;padding:0 6px;border-radius:6px;font-style:normal;font-size:11px;font-weight:800;vertical-align:2px;border:1px solid var(--line)}.tg.b{background:var(--accent);border-color:var(--accent);color:#1b0d08}.tg.a{background:var(--card2)}
 .seg button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:none;font-size:14px;font-weight:700}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:#1b0d08}
 .it{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -109,11 +109,8 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   </div>
 
   <div class="card">
-    <div class="seg"><button data-d="aoe" id="huntB">사냥 먼저</button><button data-d="single">보스 추가(정조준 덱)</button></div>
-    <label class="raid" id="raidL"><input type="checkbox" id="raid"> 레이드용(기습 빼고 집중 사격) <span class="i" id="rinfo">i<span class="tip">· 기습은 대상에게 순간이동해서 찌르는 근거리 도술이에요(깨비지지 도감).<br>· 기습 대신 집중 사격을 넣으면 허수아비 1분 딜이 ★0·★6 둘 다 5.6% 줄어요. 바꿔 잰 것 중 가장 덜 줄어요(요기 폭발 −5.9%, 쐐기 −6.4%, 사격 −7.2%, 최후의 저항 −10.6%).<br>· 근거리(내려찍기·환영·심장)까지 다 빼면 ★0 −19%, ★6 −8.7%.<br>· 켜면 기습 ★ 강화가 계획에서 빠지고 집중 사격이 들어가요. 이 덱은 도술별 ★ 딜 값을 아직 안 재서 '딜량 안 잼'으로 나와요.</span></span></label>
-    <div class="msg" id="deckNote"></div>
     <div class="seg v"><button data-v="dps">총 딜량 기준</button><button data-v="atk">공격력 기준</button><button data-v="cp">전투력 기준</button> <span class="i" id="vinfo">i<span class="tip">· 전투력 기준: 재료에 비해 전투력이 많이 오르는 순이에요. 딜은 안 봐요(장착한 도술 ★은 1개만 올려도 올라요).<br>· 총 딜량 기준: 깨비지지 덱 빌더(허수아비 1마리, 1분)에서 한 단계씩 올려 잰 딜 증가 ÷ 재료로 줄 세워요. 장비·기운은 '내 상태'의 공격력·치명타 적중에서 늘어나는 만큼 딜이 는다고 쳐요(≈ 표시, 이면 52단계 몹 기준). 정확도·관통 몫은 안 넣었어요.<br>· 덱 빌더는 허수아비 1마리라 여러 마리 잡는 사냥에선 광역 도술 몫이 더 클 수 있어요.<br>· 딜을 아직 안 잰 단계는 '딜량 안 잼'으로 맨 뒤에 공격력·전투력 순으로 와요.<br>· 무기 추가 피해는 0%로 잰 값이에요. 지금 무기는 [파멸] 칠흑의 마력봉(12-22 캡처).<br>· 한 단계만 올렸을 때 딜이 들쭉날쭉한 단계는 0으로 두지 않고 '판단 보류'로 둬요.<br>· 공격력 기준: 깡공 1순위, 전투력 2순위. 도술 ★는 공격력이 안 올라서 뒤로 밀려요.</span></span></div>
-    <h2>지금 할 것 <span class="cnt" id="nowCnt"></span></h2>
+    <h2>지금 할 것 <span class="i" id="mixI">i<span class="tip" id="mixT"></span></span> <span class="cnt" id="nowCnt"></span></h2>
     <div class="bonus" id="bonus"></div>
     <div class="undo" id="undo"></div>
     <div id="now"></div>
@@ -130,7 +127,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   </div>
 
   <details class="card" id="pcard">
-    <summary>깨비지지 스펙업 목록 붙여 넣기(<span id="pdeck"></span> 덱) <span class="cnt" id="pstate"></span></summary>
+    <summary>깨비지지 스펙업 목록 붙여 넣기 <span class="cnt" id="pstate"></span></summary>
     <div class="msg">깨비지지 스펙업 비교 화면 목록을 길게 눌러 복사해 넣으면, 상승값을 내 계정 값으로 바꿔 계획을 짜요. 큰 패치나 장비가 바뀐 뒤에 한 번씩 넣으면 돼요.</div>
     <textarea id="paste" placeholder="여기에 붙여 넣기"></textarea>
     <button class="btn" id="apply">이 값 쓰기</button>
@@ -212,8 +209,15 @@ const DECK={aoe:['용맹의 기운','생명의 흐름','대검 강타','하늘�
 const CBDECK=DECK.aoe;
 let BOSSONLY=DECK.single.filter(n=>!DECK.aoe.includes(n));
 // 12-23 사냥 덱은 천벌(cb)·파멸(pm) 중 S.hd로 고름
-function setRaid(){DECK.aoe=S.hd==='pm'?PMDECK:CBDECK;DECK.single=S.raid?BOSS0.map(n=>n==='기습'?'집중 사격':n):BOSS0.slice();BOSSONLY=DECK.single.filter(n=>!DECK.aoe.includes(n))}
-const dk=()=>S.deck==='single'?(S.raid?'raid':'single'):S.hd==='pm'?'pm':'aoe'; // 레이드용 덱은 따로 잰 값만 씀. BOSSONLY: 사냥 덱과 겹치는 도술(용맹의 기운)은 사냥 쪽에서 한 번만 셈
+function setRaid(){DECK.aoe=S.hd==='pm'?PMDECK:CBDECK;BOSSONLY=DECK.single.filter(n=>!DECK.aoe.includes(n))}
+// 12-24 본인: 사냥·보스 탭을 없애고 한 목록으로. 재료를 같이 쓰므로 순서는 하나 = 사냥 딜 % + 보스 딜 % × BW(사냥을 훨씬 오래 해서 절반만 침)
+const BW=.5;
+const dk=()=>S.hd==='pm'?'pm':'aoe'; // 사냥 덱. BOSSONLY: 보스 덱에만 있는 도술
+const mixD=(hu,bo,m,x)=>({v:hu+BW*bo,hu,bo,m,...x});
+const onlyBoss=key=>key.endsWith('|돌파')?BOSSONLY.includes(key.slice(0,-3)):!!(ENH[key]&&ENH[key].deck==='single');
+const tagOf=key=>{if(onlyBoss(key))return ['b','보스'];const n=key.endsWith('|돌파')?key.slice(0,-3):'';if(n?DECK.aoe.includes(n)&&!DECK.single.includes(n):ENH[key]&&ENH[key].deck==='aoe')return ['h','사냥'];return ['a','둘 다']};
+// 1/13 점검 전에는 ★을 0금전으로 옮길 수 있음 → 맞바꾸기만 해도 ★6이 되는 보스 도술에는 재료를 안 씀
+const bossFree=n=>Date.now()<FREESWAP.aoe.until&&['raid','field'].some(k=>swapTo(k).A[n]>=6);
 const RATE=[.9,.8,.7,.55,.4,.25,.1,.05,.05,.05], PITY=[1,1,1,2,3,5,14,29,29,29];
 const TRY=RATE.map((r,s)=>{let e=0;for(let k=0;k<=PITY[s];k++)e+=Math.pow(1-r,k);return e});
 const LCHEON=[5,8,10,15,20,30,45,65,85,115];
@@ -277,10 +281,13 @@ const dkB=()=>cbX()?'aoeX':dk();
 const PRIO={aoe:{gain:7.4,order:'용맹의 기운 › 돌풍 강격 › 요기 폭발 › 방패 밀기 › 대검 강타 › 하늘의 심판 › 크게 베기 › 천벌 › 생명의 흐름'},
  single:{gain:4.6,order:'폭발하는 화살 › 환영 참격 › 심장 절단 › 꿰뚫는 저격 › 일점 저격 › 용맹의 기운 › 내려찍기 › 기습 › 정조준',six:'심장 절단 › 용맹의 기운 › 꿰뚫는 저격 › 기습 › 폭발하는 화살 › 환영 참격 › 일점 저격 › 정조준 › 내려찍기'},
  raid:{gain:5.7,order:'환영 참격 › 용맹의 기운 › 꿰뚫는 저격 › 집중 사격 › 폭발하는 화살 › 심장 절단 › 내려찍기 › 일점 저격 › 정조준',six:'용맹의 기운 › 심장 절단 › 꿰뚫는 저격 › 폭발하는 화살 › 집중 사격 › 내려찍기 › 환영 참격 › 일점 저격 › 정조준'}}; // 레이드용: 캡처 순서 772→816%(12-23, 전부 ★0). six = 전부 ★6일 때 추천 순서 // 보스: 826→864%(12-23, 전부 ★0)
-function dpsOf(key,s,st){if(st&&st.dv>0)return {v:st.dv,m:1};if(dk()==='raid'&&BOSSONLY.some(n=>key===n+'|돌파'))return st&&(st.atk>0||st.crit>0)?{v:statV(st),m:0}:null; // 레이드용 덱은 도술별 ★ 값을 안 잼(기습 덱 값을 옮겨 쓰지 않음)
-  if(dk()==='pm'&&PMDECK.some(n=>key===n+'|돌파')){const v=(DPSPM[key]||{})[s];return v!=null?{v,m:1}:null}
-  if(cbX()&&CBDECK.some(n=>key===n+'|돌파')){const v=(DPSMX[key]||{})[s];return v!=null?{v,m:1}:null}
-  if((DPSH[key]||{})[s])return {v:0,m:1,h:1};const M=DPSM,m=(M[key]||{})[s];if(m!=null)return {v:m,m:1};if(st&&(st.atk>0||st.crit>0))return {v:statV(st),m:0};return null}
+function dpsOf(key,s,st){const B=onlyBoss(key);if(st&&st.dv>0)return B?mixD(0,st.dv,1):mixD(st.dv,0,1);
+  const both=v=>mixD(v,v,0),sv=()=>st&&(st.atk>0||st.crit>0)?both(statV(st)):null; // 공격력·치명타 적중은 두 덱 다 오름
+  if(!B&&dk()==='pm'&&PMDECK.some(n=>key===n+'|돌파')){const v=(DPSPM[key]||{})[s];return v!=null?mixD(v,0,1):null}
+  if(!B&&cbX()&&CBDECK.some(n=>key===n+'|돌파')){const v=(DPSMX[key]||{})[s];return v!=null?mixD(v,0,1):null}
+  if((DPSH[key]||{})[s])return mixD(0,0,1,{h:1});const m=(DPSM[key]||{})[s];if(m!=null)return B?mixD(0,m,1):mixD(m,0,1);return sv()}
+// 사냥 덱 묶음과 보스 덱 묶음을 합친 값. gh·gb = 각각의 딜 %
+function bundleW(n,s){const h=DECK.aoe.includes(n)?bundleAt(dkB(),n,s):null,b=DECK.single.includes(n)?bundleAt('single',n,s):null,B=h||b;return B?{...B,g:(h?h.g:0)+BW*(b?b.g:0),gh:h?h.g:0,gb:b?b.g:0}:null}
 function skillStep(n,s){
   if(s>=10)return null;const g=gradeOf(n),t=TRY[s];
   const per=g==='영'?{yohon:30,cheon:4,book:2,yeop:100000}:{yohon:100,cheon:LCHEON[s],book:10,yeop:500000};
@@ -352,10 +359,10 @@ function armStep(cost,st,top){return s=>{if(s===59&&top){const g=top.gg;return {
 const STY=s=>s===49?{c:{yeop:3000000,yohon:500},est:1}:{est:1};
 // 12-24 스타일 강화 딜(본인 지적: 깨비지지에 있음). 깨비지지 도술 강화 계산기 '기본 대비 %'(강타·파멸·강인 같음): +49 73.05·+50 75·+51 76.38·+53 79.20·+56 83.54·+59 88.03(52는 51·53 사이 값). 헌신은 2/3배
 // 그 스타일이 덱 딜에서 차지하는 몫 = 12-23 덱 빌더에서 무기 추가 피해 +10%를 넣었을 때 늘어난 딜(강타 +7.0%, 파멸 +2.2%, 허수아비 1마리) ÷ 10. +53부터는 곡옥·엽전 비용을 안 재서 멈춤. 전투력 값은 모름 → 딜 기준에서만 씀
-const STK={49:.7305,50:.75,51:.7638,52:.7779,53:.792},STSH={'강타 강화':.7,'파멸 강화':.22};
-const styD=n=>s=>S.view!=='dps'||S.hd==='pm'||!(s in STK)||!(s+1 in STK)?{est:1}:{c:s===49?{yeop:3000000,yohon:500}:{yeop:600000,gok:12,book:20},cp:0,nocp:1,dv:((1+STK[s+1])/(1+STK[s])-1)*STSH[n]*100};
-const ENH={'강타 강화':{lv:49,deck:'aoe',step:styD('강타 강화')},'헌신 강화':{lv:49,deck:'aoe',step:STY},'강인 강화':{lv:29,deck:'aoe',step:STY},'절명 강화':{lv:49,deck:'single',step:STY},
- '저격 강화':{lv:49,deck:'single',step:s=>s===49?{c:{yeop:3000000,yohon:500},cp:1362}:s>49&&s<52?{c:{yeop:600000,gok:12,book:20},cp:[1433,1439][s-50]}:null},
+const STK={49:.7305,50:.75,51:.7638,52:.7779,53:.792},STSH={'강타 강화':.7,'파멸 강화':.22,'저격 강화':.59,'절명 강화':.37}; // 저격·절명은 보스(기습 덱) 딜에서 차지하는 몫. 같은 방법으로 잼(+5.9%, +3.7%)
+const styD=n=>s=>S.view!=='dps'||(S.hd==='pm'&&ENH[n].deck!=='single')||!(s in STK)||!(s+1 in STK)?{est:1}:{c:s===49?{yeop:3000000,yohon:500}:{yeop:600000,gok:12,book:20},cp:0,nocp:1,dv:((1+STK[s+1])/(1+STK[s])-1)*STSH[n]*100};
+const ENH={'강타 강화':{lv:49,deck:'aoe',step:styD('강타 강화')},'헌신 강화':{lv:49,deck:'aoe',step:STY},'강인 강화':{lv:29,deck:'aoe',step:STY},'절명 강화':{lv:49,deck:'single',step:styD('절명 강화')},
+ '저격 강화':{lv:49,deck:'single',step:styD('저격 강화')},
  '파멸 강화':{lv:49,deck:'aoe',step:styD('파멸 강화')},
  // 무기 강화(12-22 깨비지지 장비 강화 계산기 단계표 + 본인 캡처 +50→51 공격력 +128). 공격력 합: +53 +389, +56 +402, +59 +413(+50 기준). +60은 금강 요혼석 200이라 값 필요
  '무기 강화':{lv:50,step:s=>{if(s<50||s>58)return null;const b=s<53?0:s<56?1:2,c=[{legend:50,gok:20,yeop:2000000},{legend:100,gok:20,yeop:4500000},{legend:150,gok:20,yeop:8250000}][b];
@@ -435,7 +442,7 @@ function laterNeed(){const A=swapTo('aoe').A,o={book:0,yohon:0,cheon:0,yeop:0},L
 // 금전으로 자동 구매하지 않는 것(본인 12-23: 금전은 유료 재화). 모자라면 모으는 목표로만 보임
 const NOGOLD={cheon:1,gok:1,sun:1};
 const S=JSON.parse(localStorage.getItem('kkaebi')||'{}');
-S.m=S.m||{};S.lv=S.lv||{};S.g=S.g||{};S.paste=S.paste||{single:{},aoe:{}};S.deck=S.deck||'single';S.ck=S.ck||{d:{},w:{}};S.ckd=S.ckd||{};S.undo=S.undo||[];S.autoK=S.autoK||{};S.cf=S.cf||{cheol:[2,17,234],ot:[15,6,268],pi:[14,15,259],bo:[5,15,269],box:157}; // 기본값: 12-22 본인 캡처
+S.m=S.m||{};S.lv=S.lv||{};S.g=S.g||{};S.paste=S.paste||{single:{},aoe:{}};S.deck='aoe';S.ck=S.ck||{d:{},w:{}};S.ckd=S.ckd||{};S.undo=S.undo||[];S.autoK=S.autoK||{};S.cf=S.cf||{cheol:[2,17,234],ot:[15,6,268],pi:[14,15,259],bo:[5,15,269],box:157}; // 기본값: 12-22 본인 캡처
 if(!S.deckV3){for(const n of ['환영 참격','폭발하는 화살','심장 절단','꿰뚫는 저격','내려찍기','기습','일점 저격','집중 사격','쐐기 화살','사격'])S.lv[n+'|돌파']=0;S.deckV3=1} // 12-23 본인 도술 목록 캡처('이게 전부'): 저격·절명 ★ 없음
 S.view=S.view||'dps';
 if(!S.deckV5){for(const n in SK)S.lv[n+'|돌파']=SK[n][1];for(const n in ENH)S.lv[n]=ENH[n].lv;S.deckV2=1;S.deckV3=1;S.styV2=1;S.deckV5=1} // 12-23 본인 최신 게임 화면(13:53, 04:45·10:04와 같음)으로 다시 맞춤. 재료·장비 기록은 그대로
@@ -502,16 +509,17 @@ function fixCap(o){if(o.cap0828)return false;o.lv=o.lv||{};o.ck=o.ck||{d:{},w:{}
 if(!S.cap0828){snap('12-24 08:28 캡처 맞춤');fixCap(S);save()}
 // 트랙: 지금 단계에서 다음 단계 값을 돌려주는 것들
 function tracks(){
-  const T=[],deck=S.deck,other=deck==='single'?'aoe':'single';
-  const pasted=(key,s,skill)=>S.paste[deck][key+'|'+s]||(!skill&&S.paste[other][key+'|'+s]);
+  const T=[],mix=S.view==='dps';
+  const pasted=(key,s)=>S.paste.aoe[key+'|'+s]||S.paste.single[key+'|'+s];
   // 추정값은 계산에 안 씀(본인 지시 12-22): 계산기·공식 값이 없는 단계는 '값 필요'로
-  const add=(key,label,gen,skill)=>T.push({key,label,next:s=>{const p=pasted(key,s,skill);if(p)return {...p,est:0};const g=gen(s);return g&&!g.est?g:null}});
-  const boss=deck==='single';
-  (boss?BOSSONLY:DECK.aoe).forEach(n=>{if(!boss&&fsPend()&&fsSkill(n))return;add(n+'|돌파',n,s=>skillStep(n,s),1)}); // 맞바꾸기 전에는 맞바꿀 도술(대검·돌풍·용맹)을 권하지 않음(어차피 ★이 옮겨감)
-  if(!boss){for(const n in GEAR)add(n+'|돌파',n,s=>gearStep(n,s));
-  for(const n in ETC)if(!ETC[n].need||S.lv[ETC[n].need])add(n,n,ETC[n].step);}
-  for(const n in ENH)if(boss?ENH[n].deck==='single':ENH[n].deck!=='single'&&!(S.hd==='pm'&&/^(강타|강인)/.test(n)))add(n,n,ENH[n].step);
-  if(!boss)for(const n in SWAP){const [ty,pr,real]=SWAP[n];
+  const add=(key,label,gen)=>T.push({key,label,next:s=>{const p=pasted(key,s);if(p)return {...p,est:0};const g=gen(s);return g&&!g.est?g:null}});
+  // 보스 덱에만 있는 도술·스타일은 딜 기준에서만 같이 봄: 전투력은 껴야 오르는데 두 덱을 한꺼번에 못 끼고, 공격력은 안 오름
+  DECK.aoe.forEach(n=>{if(fsPend()&&fsSkill(n))return;add(n+'|돌파',n,s=>skillStep(n,s))}); // 맞바꾸기 전에는 맞바꿀 도술(대검·돌풍·용맹)을 권하지 않음(어차피 ★이 옮겨감)
+  if(mix)BOSSONLY.forEach(n=>{if(!bossFree(n))add(n+'|돌파',n,s=>skillStep(n,s))});
+  for(const n in GEAR)add(n+'|돌파',n,s=>gearStep(n,s));
+  for(const n in ETC)if(!ETC[n].need||S.lv[ETC[n].need])add(n,n,ETC[n].step);
+  for(const n in ENH)if(ENH[n].deck==='single'?mix:!(S.hd==='pm'&&/^(강타|강인)/.test(n)))add(n,n,ENH[n].step);
+  for(const n in SWAP){const [ty,pr,real]=SWAP[n];
     if(!S.lv[n+' 교체'])add(n+' 교체',n,s=>{if(s!==0||!SWC[n])return null;const w=SWC[n],buy={c:{...w.c,geum:+(S.price[n]??pr)*(w.qty||1)},cp:w.cp,atk:w.atk||0,crit:w.crit||0,note:w.note+`. 나중에 환원해서 같은 값에 되팔면 ${resale(+(S.price[n]??pr)).toLocaleString()}금전이 돌아와요(수수료 10%, 엽전은 안 돌아옴)`},r=CRAFT[n];
       if(!r||!CTX)return buy;
       // 귀속 장비도 각성 재료로 됨(12-22 묘선생). 착용 1개 + 각성 재료 q-1개를 k개 만들고 나머지는 거래소에서 사는 경우 중 가장 싼 것
@@ -520,9 +528,8 @@ function tracks(){
       const z=CTX.g(mk.c)<=CTX.g(buy.c)?mk:buy,g=CTX.g(z.c);return g>5000?{...z,noauto:g}:z});} // 12-24: 요혼석 100개가 모자란다고 금전 2.9만짜리를 사라고 하던 것 고침 → 금전이 덜 드는 쪽으로만
   // 붙여 넣은 것 중 위에 없는 것(가호·강화·개방 등)
   const seen=new Set(T.map(t=>t.key));
-  (boss?[deck]:[deck,other]).forEach(d=>Object.keys(S.paste[d]).forEach(k=>{const key=k.slice(0,k.lastIndexOf('|'));
-    if(seen.has(key)||(d===other&&DECK[other].some(n=>key===n+'|돌파')))return;
-    if(boss&&!(BOSSONLY.some(n=>key.startsWith(n+'|'))||/^(저격|절명)/.test(key)))return;seen.add(key);
+  ['aoe','single'].forEach(d=>Object.keys(S.paste[d]).forEach(k=>{const key=k.slice(0,k.lastIndexOf('|'));
+    if(seen.has(key)||(key.endsWith('|돌파')&&DECK.single.concat(DECK.aoe).includes(key.slice(0,-3))))return;seen.add(key);
     if(S.lv[key]==null)S.lv[key]=Math.min(...Object.keys(S.paste[d]).filter(x=>x.startsWith(key+'|')).map(x=>+x.split('|').pop()));
     add(key,key.split('|')[0],()=>null)}));
   return T;
@@ -569,17 +576,14 @@ function doneStep(x,n){const T=x.rate&&x.worst>1?expTries(x):0,f=T&&n?n/T:1,c={}
 let WADJ=null;
 function plan(){WADJ=null;const a=plan1(),A={};for(const k of ['yeop','legend','book']){const p=a.pool0[k]||0;A[k]=p>0?Math.min(1,Math.max(.2,1-Math.max(0,a.left[k]||0)/p)):1}
   WADJ=A;try{return plan1()}finally{WADJ=null}}
-function plan1(inner){
+function plan1(){
   resetCheck();
-  // 보스 추가: 사냥 덱 계획을 먼저 돌리고 남은 재료로만 보스 덱 추가분을 고름(본인 12-23: 사냥이 바탕)
-  let H=null;if(S.deck==='single'&&!inner){S.deck='aoe';try{H=plan1(true)}finally{S.deck='single'}}
   const own={};MATS.forEach(([k])=>own[k]=(parseFloat(S.m[k])||0)*(UNIT[k]||1));
-  const pool=H?{...H.left}:{...own}; // 기운 선택 상자(본인 말: 1개 = 기운 정수 1개)는 생명·여명·몽환 중 모자란 것에 adj가 씀
+  const pool={...own}; // 기운 선택 상자(본인 말: 1개 = 기운 정수 1개)는 생명·여명·몽환 중 모자란 것에 adj가 씀
   for(const t in CFT){const v=S.cf[t]||[];pool['cf_'+t]=(+v[0]||0)+(+v[1]||0)/10+(+v[2]||0)/100}pool.cf_box=(+S.cf.box||0)/10;pool.cf_bbox=(+S.cf.bbox||0)/100;
-  if(H){for(const k in pool)delete pool[k];Object.assign(pool,H.pool0)}
   pool.dosa=Math.max(0,100-(S.ck.dosa||0)); // 12-24 바로잡음: 요혼석 10 + 엽전 5만 → 천요석 1(성공 100%)은 상시 제작식(공식 공지 7762)이고 본인 게임 화면은 주 100개. 끝난 건 정기단으로 사는 '잠재된 천요석' 이벤트뿐. 이번 주 만든 수는 '했어요'로만 셈
   const bonus={};
-  if(!H)SHOP.d.concat(SHOP.w).filter(it=>!it.until||Date.now()<it.until).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add||enough(it.id,own))return;const a=it.add(pool);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
+  SHOP.d.concat(SHOP.w).filter(it=>!it.until||Date.now()<it.until).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add||enough(it.id,own))return;const a=it.add(pool);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
   const W={};for(const k in NAME)W[k]=1/Math.max(pool[k]||0,1);W.cheon=1/Math.max((pool.cheon||0)+pool.dosa,1);W.dosa=0;if(WADJ)for(const k in WADJ)W[k]*=WADJ[k];
   // 금전은 천요석(상점 1,000·거래소 중 싼 값)으로 바뀌는 만큼만 값을 침. 거래소에서 살 수 있는 건 그 값보다 비싸게 치지 않음
   // 금전은 가진 양으로 값을 매기고(4만 남짓이면 교체 1번에 거의 다 씀), 천요석으로 바꿀 수 있으니 그보다 싸게는 안 침
@@ -594,7 +598,7 @@ function plan1(inner){
   W.box=Math.max(W.life,W.yeo,W.mong);
   const wcost=c=>Object.keys(c).reduce((a,k)=>a+c[k]*(W[k]||0),0)||1e-9;
   const T=tracks(),lv={};T.forEach(t=>lv[t.key]=S.lv[t.key]);
-  const pool0={...pool};const left=H?{...H.left}:{...pool};if(H)Object.assign(bonus,H.bonus);
+  const pool0={...pool};const left={...pool};
   // 모자란 거래소 재료는 금전으로 사서 채운 비용으로 바꿈
   // 모자란 천요석: 제작(요혼석 10·엽전 5만, 주 100)가 거래소 사기보다 싸면 먼저 만들고, 나머지만 거래소에서 삼
   const adj=(c,base=left)=>{const o={...c},buy={},eb={};
@@ -616,10 +620,10 @@ function plan1(inner){
   // 정렬 기준(본인 12-22): 깡공 1순위, 전투력 2순위 → 재화당 공격력이 큰 것 먼저, 같거나 둘 다 0이면 재화당 전투력
   const better=(x,y)=>{if(!y)return true;if(!x)return false;if(S.view==='cp'){if(Math.abs(x.c-y.c)>1e-9*Math.max(x.c,y.c))return x.c>y.c;return x.a>y.a}if(S.view==='dps'&&Math.abs(x.d-y.d)>1e-9*Math.max(x.d,y.d))return x.d>y.d;if(Math.abs(x.a-y.a)>1e-9*Math.max(x.a,y.a))return x.a>y.a;return x.c>y.c};
   const score=t=>{let cp=0,at=0,dd=0,w=0,best=null;for(let k=0;k<3;k++){const st=t.next(lv[t.key]+k);if(!st)break;cp+=st.cp;at+=st.atk||0;const dv=dpsOf(t.key,lv[t.key]+k,st);dd+=dv?dv.v:0;w+=k?wcost(st.c):wcost(adj(st.c).c);const sc={d:dd/w,a:at/w,c:cp/w};if(better(sc,best))best=sc}
-    if(t.key.endsWith('|돌파')){const B=bundleAt(dkB(),t.key.slice(0,-3),lv[t.key]);if(B){const sc={d:B.g/wcost(adj(B.c).c),a:0,c:B.cp/wcost(adj(B.c).c)};if(better(sc,best))best=sc}}return best};
+    if(t.key.endsWith('|돌파')){const B=bundleW(t.key.slice(0,-3),lv[t.key]);if(B){const sc={d:B.g/wcost(adj(B.c).c),a:0,c:B.cp/wcost(adj(B.c).c)};if(better(sc,best))best=sc}}return best};
   // ★2~5는 재사용 대기시간만 조금 줄고 ★6에서 피해가 뛰므로(깨비지지 도감), ★6까지 갈 재료가 없으면 시작하지 않음
   const half=t=>{if(S.view==='cp'||!t.key.endsWith('|돌파'))return false; // 전투력은 ★ 하나마다 바로 오르므로 전투력 기준에선 안 막음
-    if(lv[t.key]===5)return false;const B=bundleAt(dkB(),t.key.slice(0,-3),lv[t.key]);return !!B&&!fits(B.c)};
+    if(lv[t.key]===5)return false;const B=bundleW(t.key.slice(0,-3),lv[t.key]);return !!B&&!fits(B.c)};
   // 재료가 절반도 안 모인 목표 때문에 다른 걸 막지 않음
   const near=c=>{const a=adj(c).c;return Object.keys(a).every(k=>(left[k]||0)>=a[k]*.5-1e-6)};
   const steps=[];let hold=null,lastBase=null;
@@ -642,8 +646,8 @@ function plan1(inner){
     const a=adj(st.c).c,miss=Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>NAME[k]+' '+fmt(a[k]-(left[k]||0)));if(st.noauto)miss.push(`제작 재료(금전으로 채우면 ${fmt(st.noauto)}, 모일 때까지 기다리기)`);
     return {key:t.key,from:lv[t.key],n:stepName(t,lv[t.key]),...st,dps:dpsOf(t.key,lv[t.key],st),miss,lack:Object.fromEntries(Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>[k,a[k]-(left[k]||0)])),sc:score(t)}}).filter(Boolean).sort((a,b)=>better(a.sc,b.sc)?-1:better(b.sc,a.sc)?1:0).slice(0,5);
   const nodata=T.filter(t=>!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
-  const bundles=Object.keys(DPSB[dkB()]||{}).filter(n=>n!=='b'&&!(dk()==='aoe'&&fsPend()&&fsSkill(n))).map(n=>{const B=bundleAt(dkB(),n,S.lv[n+'|돌파']||0);if(!B)return null;const w=wcost(adj(B.c,pool0).c);return {n,...B,e:(S.view==='cp'?B.cp:B.g)/w,fit:fits(B.c,pool0),boss:S.deck==='single'&&DECK.aoe.includes(n)}}).filter(Boolean).sort((a,b)=>b.e-a.e);
-  return {steps,hs:H?H.steps:steps,goals,nodata,bonus,hold,left:lastBase||left,pool0,bundles};
+  const bundles=[...DECK.aoe,...(S.view==='dps'?BOSSONLY.filter(n=>!bossFree(n)):[])].filter(n=>!(fsPend()&&fsSkill(n))).map(n=>{const B=bundleW(n,S.lv[n+'|돌파']||0);if(!B)return null;const w=wcost(adj(B.c,pool0).c);return {n,...B,e:(S.view==='cp'?B.cp:B.g)/w,fit:fits(B.c,pool0)}}).filter(Boolean).sort((a,b)=>b.e-a.e);
+  return {steps,hs:steps,goals,nodata,bonus,hold,left:lastBase||left,pool0,bundles};
 }
 
 // 모자란 재료가 매일·매주 상점만으로 언제 모이는지(사냥·이벤트로 얻는 건 안 셈, 다른 데 안 쓴다고 봄)
@@ -682,21 +686,19 @@ function drawSw(){const ks=Object.keys(SETS).filter(k=>!SETS[k].until||Date.now(
   $('swI').onclick=e=>{e.stopPropagation();$('swI').classList.toggle('open')};
   const g=$('swGo');if(g)g.onclick=()=>{S.cur=st;S.now=swK;save();drawSw()};const q=$('swSk');if(q)q.onclick=()=>{S.now=swK;save();drawSw()}}
 function draw(){drawSw();
-  {const rl=$('raidL');if(rl){rl.style.display=S.deck==='single'?'':'none';$('raid').checked=!!S.raid}}
-  {const dn=$('deckNote');if(dn)dn.textContent=S.deck==='single'?'사냥 먼저 쪽 계획을 다 한 뒤 남는 재료로 짠 보스 덱 추가분이에요. 보스 덱에만 있는 도술·스타일만 나오고, 겹치는 용맹의 기운은 사냥 쪽에서 셈.':S.hd==='pm'?'순서: '+PMDECK.join(' › ')+' · 궁극기 대폭발':'사냥 덱 도술과 장비·기운을 같이 봐요. 보스 덱은 옆 버튼에서 추가분만 봐요.'}
-  document.querySelectorAll('.seg button[data-d]').forEach(b=>b.classList.toggle('on',b.dataset.d===S.deck));
-  $('huntB').textContent=`사냥 먼저(${S.hd==='pm'?'파멸':'천벌'} 덱)`;
+  {const fr=BOSSONLY.filter(bossFree);$('mixT').innerHTML=`· 사냥 덱(${S.hd==='pm'?'파멸':'천벌'})과 보스 덱(정조준)을 한 목록으로 봐요. 재료를 같이 쓰니까 순서도 하나예요. 사냥을 훨씬 오래 해서 보스 딜은 ${BW*100}%만 쳐서 줄 세워요. 화면에 나오는 %는 깎기 전 값이에요.<br>· 둘 다 = 공격력·치명타처럼 두 덱 모두 세지는 것.<br>· 보스 도술은 총 딜량 기준에서만 나와요. 전투력은 낀 도술만 오르는데 두 덱을 한꺼번에 못 껴요.${fr.length?`<br>· ${fr.join('·')}: 1/13 점검 전까지는 '덱 바꾸기'에서 ★만 옮기면 ★6이라 재료를 안 쓰게 뺐어요.`:''}`}
   const P=plan();LASTP=P;
   const badge=x=>x.est?'<span class="est">추정</span>':x.chk?`<span class="est">${x.chk}</span>`:'';
-  const inB=x=>{if(!x.key||!x.key.endsWith('|돌파')||(x.dps&&!x.dps.h&&x.dps.v>0))return null;const n=x.key.slice(0,-3),P=(DPSB[dkB()]||{})[n];if(!P||x.from>=6)return null;const B=bundleAt(dkB(),n,S.lv[x.key]||0);return B?`<span class="dps">★6까지 올릴 것</span><small>★6까지 가면 딜 +${B.g.toFixed(1)}%</small>`:null};
-  const dtx=x=>inB(x)||(x.dps&&x.dps.h?'<span class="nod">딜 들쭉날쭉, 판단 보류</span>':x.dps?`<span class="dps">딜 ${x.dps.m?'':'≈ '}+${x.dps.v<.1?x.dps.v.toFixed(2):x.dps.v.toFixed(1)}%</span>`:'<span class="nod">딜량 안 잼</span>');
+  const tg=k=>{if(S.view!=='dps')return '';const [c,t]=tagOf(k);return `<em class="tg ${c}">${t}</em>`},d1=v=>v<.1?v.toFixed(2):v.toFixed(1),dd=(h,b,m)=>h>0&&b>0&&Math.abs(h-b)>.05?`사냥 +${d1(h)}% · 보스 +${d1(b)}%`:`딜 ${m?'':'≈ '}+${d1(h||b)}%`;
+  const inB=x=>{if(!x.key||!x.key.endsWith('|돌파')||(x.dps&&!x.dps.h&&x.dps.v>0)||x.from>=6)return null;const B=bundleW(x.key.slice(0,-3),x.from);return B?(x.from===5?`<span class="dps">${dd(B.gh,B.gb,1)}</span>`:`<span class="dps">★6까지 올릴 것</span><small>★6까지 가면 ${dd(B.gh,B.gb,1)}</small>`):null};
+  const dtx=x=>inB(x)||(x.dps&&x.dps.h?'<span class="nod">딜 들쭉날쭉, 판단 보류</span>':x.dps?`<span class="dps">${dd(x.dps.hu,x.dps.bo,x.dps.m)}</span>`:'<span class="nod">딜량 안 잼</span>');
   const gain=x=>S.view==='dps'?`<span class="eff">${dtx(x)}<small>${x.crit&&!x.atk?`치명타 적중 +${Math.round(x.crit)}`:x.dv?'':`공격력 +${(x.atk||0).toLocaleString()}`}${x.dv?'':' · '}전투력 ${x.nocp?'안 잼':'+'+x.cp.toLocaleString()}</small></span>`:S.view==='cp'?`<span class="eff">전투력 +${x.cp.toLocaleString()}<small>공격력 +${(x.atk||0).toLocaleString()}</small></span>`:`<span class="eff">공격력 +${(x.atk||0).toLocaleString()}<small>전투력 +${x.cp.toLocaleString()}</small></span>`;
   const extra=x=>[x.worst?`최악 ${x.worst}번 시도`:'',x.note||''].filter(Boolean).join(' · ');
   const pr=null; // 12-23 본인: 추천 우선순위로 바꾸면 회복이 늦어져 캐릭터가 죽음 → 권하지 않음(PRIO 값은 허수아비 딜만 본 것)
   const fs=Date.now()<FREESWAP.aoe.until&&FREESWAP[dk()],fsOn=!!fs&&fsPend(fs),fsDone=false;
   const fsHtml=fsOn?`<div class="it free top fsc"><b>${fs.t}</b><span class="eff"><span class="dps">51단계 36.2만/h</span><small>천벌 35.9만/h · 재료 0 · 1/13 점검 전까지</small></span><button class="done" id="fsdone">바꿨어요</button><span class="cost" style="display:block">★ 맞바꾸기 ${fs.pair.length}번: ${fs.pair.map(p=>p.join(' ↔ ')).join(' · ')}<br>순서: ${PMDECK.join(' › ')} · 궁극기 대폭발 <span class="i" id="fsinfo">i<span class="tip">· 깨비지지 유저 덱에서 연쇄 번개를 빼고 방패 밀기를 넣었어요. 원래 순서는 51단계에서 죽을 뻔했어요.<br>· 지금은 천벌과 거의 같고, 용맹의 기운 ★6이 되면 계산상 딜 +12%예요.<br>· 버티는 힘(회복+보호막)은 천벌의 84%예요. 더 높은 단계로 갈 땐 붕괴하는 대지 ★6과 방패 밀기 ★0을 맞바꾸면 딜 -1%로 천벌과 같아져요.<br>· 생명의 흐름은 체력 100%에 쓰게 두세요.</span></span></span></div>`:'';
   const askHtml='';
-  $('now').innerHTML=askHtml+fsHtml+(pr&&!fsDone?`<div class="it free top"><b>0. 게임 안 도술 우선순위 바꾸기</b><span class="eff"><span class="dps">딜 +${pr.gain}%</span><small>재료 0 · 허수아비 1마리 · 무기 추가 피해 0% 기준</small></span><span class="cost">${pr.order}${pr.six?`<br>전부 ★6이 되면: ${pr.six}`:''}<br>깨비지지 덱 빌더 '추천 우선순위' 값. 내 지금 순서는 받은 캡처 순서로 넣었어요.</span></div>`:'')+(P.steps.length?P.steps.map((x,i)=>`<div class="it${!pr&&i===0?' top':''}"><b>${i+1}. ${x.n}</b>${gain(x)}${badge(x)}<span class="cost">${costText(x.c)?'평균 '+costText(x.c)+(extra(x)?' · ':''):''}${extra(x)}</span>${x.first?`<button class="done" data-i="${i}">했어요</button>`:''}</div>`).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요. 아래 다음 목표를 보세요.</div>');
+  $('now').innerHTML=askHtml+fsHtml+(pr&&!fsDone?`<div class="it free top"><b>0. 게임 안 도술 우선순위 바꾸기</b><span class="eff"><span class="dps">딜 +${pr.gain}%</span><small>재료 0 · 허수아비 1마리 · 무기 추가 피해 0% 기준</small></span><span class="cost">${pr.order}${pr.six?`<br>전부 ★6이 되면: ${pr.six}`:''}<br>깨비지지 덱 빌더 '추천 우선순위' 값. 내 지금 순서는 받은 캡처 순서로 넣었어요.</span></div>`:'')+(P.steps.length?P.steps.map((x,i)=>`<div class="it${!pr&&i===0?' top':''}"><b>${i+1}. ${x.n}${tg(x.key)}</b>${gain(x)}${badge(x)}<span class="cost">${costText(x.c)?'평균 '+costText(x.c)+(extra(x)?' · ':''):''}${extra(x)}</span>${x.first?`<button class="done" data-i="${i}">했어요</button>`:''}</div>`).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요. 아래 다음 목표를 보세요.</div>');
   if(P.hold)$('now').innerHTML+=`<div class="hold">그다음은 <b>${P.hold.n}</b> 하려고 재료를 남겨 둬요. 더 효율 좋아서 그 전에 다른 데 쓰지 않아요.${P.hold.miss.length?'<br>모자람: '+P.hold.miss.join(', ')+(etaText(P.hold.lack)?` · <b class="good">${etaText(P.hold.lack)}</b>`:''):''}</div>`;
   const tot=P.steps.reduce((a,x)=>a+x.cp,0),ta=P.steps.reduce((a,x)=>a+(x.atk||0),0);
   document.querySelectorAll('.seg.v button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
@@ -704,8 +706,8 @@ function draw(){drawSw();
   if(S.view==='cp'){const to=600000-S.cp;$('now').innerHTML+=`<div class="hold">지금 ${S.cp.toLocaleString()} → 이 계획까지 하면 <b>${(S.cp+tot).toLocaleString()}</b>${to>0?` · 60만(레이드 6단계)까지 ${Math.max(0,to-tot).toLocaleString()} 남음`:''}</div>`}
   const b=Object.keys(P.bonus);$('bonus').innerHTML=b.length?'아직 안 산 상점 몫까지 넣은 계획: '+b.map(k=>NAME[k]+' +'+fmt(P.bonus[k])).join(', ')+' <span class="i" id="binfo">i<span class="tip">· 위 매일·매주 살 것 중 체크 안 한 것을 이번 주 안에 산다고 치고 보유량에 더해 계획을 짰어요.<br>· 숫자는 그렇게 늘어나는 양이에요. 산 뒤 체크하면 이 줄에서 빠지고 재료 칸에 자동으로 더해져요.<br>· 엽전은 만 단위로 보여요(100만 = 칸에 100).</span></span>':'';
   const bi=$('binfo');if(bi)bi.onclick=e=>{e.stopPropagation();bi.classList.toggle('open')};
-  $('later').innerHTML=P.goals.length?P.goals.map(x=>`<div class="it"><b>${x.n}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}</span>${x.miss.length?`<span class="miss">모자람: ${x.miss.join(', ')}${etaText(x.lack)?` · <span class="good">${etaText(x.lack)}</span>`:''}</span>`:''}</div>`).join(''):'<div class="empty">없어요.</div>';
-  {const bl=P.bundles||[];$('bund').innerHTML=bl.length?bl.map((x,i)=>`<div class="it open${x.fit?'':' far'}"><b>${i+1}. ${x.n} ★${x.from}→6</b><span class="eff"><span class="dps">딜 +${x.g.toFixed(1)}%</span><small>전투력 +${x.cp.toLocaleString()}${x.boss?' · 사냥 덱에서 같이 씀':''}${dk()==='aoe'&&TGT[x.n]?' · 맞히는 수 '+TGT[x.n]:''}${dk()==='aoe'&&x.n==='요기 폭발'?' · 1마리 값, 몹 여럿이면 덜 올라요':''}${dk()==='aoe'&&x.n==='대검 강타'?' · 몹 10마리까지 1마리 값과 같음':''}${dk()==='aoe'&&x.n==='돌풍 강격'?' · 몹 10마리까지 1마리 값과 같음':''}</small></span><span class="cost">재료 총 ${costText(x.c)}${x.fit?'':' · 지금 재료로는 모자람'}</span></div>`).join(''):'<div class="empty">이 덱은 잰 묶음이 없어요.</div>'}
+  $('later').innerHTML=P.goals.length?P.goals.map(x=>`<div class="it"><b>${x.n}${tg(x.key)}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}</span>${x.miss.length?`<span class="miss">모자람: ${x.miss.join(', ')}${etaText(x.lack)?` · <span class="good">${etaText(x.lack)}</span>`:''}</span>`:''}</div>`).join(''):'<div class="empty">없어요.</div>';
+  {const bl=P.bundles||[];$('bund').innerHTML=bl.length?bl.map((x,i)=>`<div class="it open${x.fit?'':' far'}"><b>${i+1}. ${x.n} ★${x.from}→6${tg(x.n+'|돌파')}</b><span class="eff"><span class="dps">${dd(x.gh,x.gb,1)}</span><small>전투력 +${x.cp.toLocaleString()}${dk()==='aoe'&&x.gh&&TGT[x.n]?' · 맞히는 수 '+TGT[x.n]:''}${dk()==='aoe'&&x.n==='요기 폭발'?' · 1마리 값, 몹 여럿이면 덜 올라요':''}${dk()==='aoe'&&x.n==='대검 강타'?' · 몹 10마리까지 1마리 값과 같음':''}${dk()==='aoe'&&x.n==='돌풍 강격'?' · 몹 10마리까지 1마리 값과 같음':''}</small></span><span class="cost">재료 총 ${costText(x.c)}${x.fit?'':' · 지금 재료로는 모자람'}</span></div>`).join(''):'<div class="empty">이 덱은 잰 묶음이 없어요.</div>'}
   $('nodata').innerHTML=P.nodata.length?P.nodata.join(' · ')+'<div class="msg">계산기 순위를 붙여 넣으면 들어가요.</div>':'없어요.';
   {const fi=$('fsinfo');if(fi)fi.onclick=e=>{e.stopPropagation();fi.classList.toggle('open')};const fb=$('fsdone');if(fb)fb.onclick=e=>{e.stopPropagation();snap('파멸 덱으로 바꾸기');fs.mv.forEach(m=>S.lv[m[0]+'|돌파']=m[2]);S.hd='pm';setRaid();save();draw();drawState()}}
   document.querySelectorAll('.done[data-i]').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const x=LASTP.steps[+btn.dataset.i];
@@ -918,10 +920,8 @@ fillInputs();
 document.querySelectorAll('.seg.v button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;save();draw()});
 {const vi=$('vinfo');vi.onclick=e=>{e.stopPropagation();vi.classList.toggle('open')}}
 {const bd=$('bdinfo');bd.onclick=e=>{e.stopPropagation();bd.classList.toggle('open')};document.addEventListener('click',()=>bd.classList.remove('open'))}
-$('raid').onchange=e=>{S.raid=e.target.checked;setRaid();save();draw();drawState()};
-{const ri=$('rinfo');ri.onclick=e=>{e.preventDefault();e.stopPropagation();ri.classList.toggle('open')}}
-document.querySelectorAll('.seg button[data-d]').forEach(b=>b.onclick=()=>{S.deck=b.dataset.d;save();draw();drawState();$('pdeck').textContent=S.deck==='single'?'보스':'사냥';pstate()});
-$('pdeck').textContent=S.deck==='single'?'보스':'사냥';pstate();
+{const mi=$('mixI');mi.onclick=e=>{e.stopPropagation();mi.classList.toggle('open')};document.addEventListener('click',()=>mi.classList.remove('open'))}
+pstate();
 // 깨비지지 '스펙업 비교' 목록 글 읽기. 숫자 순서: 엽전 환산, 엽전, ×요혼석, ×천요석, ×비법서·요령서·정수
 $('apply').onclick=()=>{
   const t=$('paste').value.replace(/\s+/g,' ');
@@ -936,14 +936,14 @@ $('apply').onclick=()=>{
     out[`${n}|${m[5]}|${m[3]??m[4]}`]={c,cp:+m[7].replace(/,/g,'')};cnt++;
   }
   const msg=$('pmsg');if(!cnt){msg.textContent='목록을 못 읽었어요. 순위 목록 부분만 다시 복사해 주세요.';return}
-  S.paste[S.deck]=out;save();draw();msg.textContent=cnt+'개를 읽었어요. 계산기 값이 추정값보다 먼저 쓰여요.';pstate();
+  S.paste.aoe={...S.paste.aoe,...out};save();draw();msg.textContent=cnt+'개를 읽었어요. 계산기 값이 추정값보다 먼저 쓰여요.';pstate();
 };
-function pstate(){const n=Object.keys(S.paste[S.deck]||{}).length;$('pstate').textContent=n?`${n}개 넣음`:'아직 안 넣음'}
+function pstate(){const n=Object.keys({...S.paste.aoe,...S.paste.single}).length;$('pstate').textContent=n?`${n}개 넣음`:'아직 안 넣음'}
 $('bkOut').onclick=()=>{const t='KKAEBI1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('bkText').value=t;
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('bkMsg').textContent='복사했어요. 카톡 나에게 보내기 같은 곳에 붙여 두세요.',()=>{$('bkText').select();$('bkMsg').textContent='위 글을 길게 눌러 전체 복사해 주세요.'})};
 $('bkIn').onclick=()=>{const t=$('bkText').value.trim();try{if(!t.startsWith('KKAEBI1:'))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(t.slice(8)))));if(!o||!o.m)throw 0;
   if(!confirm('지금 이 폰의 기록을 백업 내용으로 바꿀까요?'))return;localStorage.setItem('kkaebi',JSON.stringify(o));location.reload()}catch(e){$('bkMsg').textContent='백업 글이 아니에요. 내보내기로 만든 글 전체를 붙여 넣어 주세요.'}};
-$('clearp').onclick=()=>{S.paste[S.deck]={};save();draw();$('pmsg').textContent='붙여 넣은 값을 지웠어요.';pstate()};
+$('clearp').onclick=()=>{S.paste={single:{},aoe:{}};save();draw();$('pmsg').textContent='붙여 넣은 값을 지웠어요.';pstate()};
 const pinfo=$('pinfo');pinfo.onclick=e=>{e.stopPropagation();pinfo.classList.toggle('open')};document.addEventListener('click',()=>{const v=$('vinfo');if(v)v.classList.remove('open')});document.addEventListener('click',()=>{pinfo.classList.remove('open');const bi=$('binfo');if(bi)bi.classList.remove('open')});
 const info=$('info');info.onclick=e=>{e.stopPropagation();info.classList.toggle('open')};document.onclick=()=>info.classList.remove('open');
 // ── 구글 시트 연동(12-23 본인 요청): 폰·컴퓨터가 같은 기록을 씀. 주소·키는 이 기기에만 저장하고 저장소에는 안 올림 ──
