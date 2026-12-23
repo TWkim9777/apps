@@ -94,7 +94,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     · 넉넉히 있는 건 살 것에서 숨겨요. 전설 비법서 300·전설 가호 정수 200개 밑으로 내려가면 다시 나와요. 요령서는 1/13 뒤 두 덱을 따로 키울 양을 다 모으면 숨겨요.<br>
     · 체크는 매일 오전 6시, 매주 수요일 오전 6시(한국 시간, 게임 초기화와 같음)에 풀려요.<br>
     · 도술 등급·스타일은 깨비지지 도술 도감(12-23)에서 확인했어요. 궁극기(천벌·정조준)는 돌파가 없어 순서에 없어요.<br>
-    · 영웅 → 전설 교체는 깨비지지 '장비 교체' 값이에요. 지금 산척보다 세지는 데까지(반지 +39, 팔찌·귀걸이 +19, 방어구 +29) 키우는 비용이고, 바꾼 뒤 +50·★5까지는 바꾼 부위만 따로 나와요. 갑옷은 지금 상태를 몰라서 빠져 있어요. 세트 효과는 계산기가 안 넣어서 빠져 있어요. 거래소 가격은 '내 상태'에서 고쳐요.<br>
+    · 영웅 → 전설 교체는 깨비지지 '장비 교체' 값이에요. 지금 산척보다 세지는 데까지(반지 +39, 팔찌·귀걸이 +19, 방어구 +29) 키우는 비용이고, 바꾼 뒤 +50·★5까지는 바꾼 부위만 따로 나와요. 세트 효과는 계산기가 안 넣어서 빠져 있어요. 거래소 가격은 '내 상태'에서 고쳐요.<br>
     · 내면의 길(영기 수련 55-1 필요)·영기 수련(시간 대기)·홍염(PvP)은 뺐어요. 영웅(산척) 장비도 뺐어요.<br>
     · 입력한 값은 이 기기에만 저장돼요.</span></span></div>
 
@@ -272,7 +272,7 @@ const dkB=()=>cbX()?'aoeX':dk();
 const PRIO={aoe:{gain:7.4,order:'용맹의 기운 › 돌풍 강격 › 요기 폭발 › 방패 밀기 › 대검 강타 › 하늘의 심판 › 크게 베기 › 천벌 › 생명의 흐름'},
  single:{gain:4.6,order:'폭발하는 화살 › 환영 참격 › 심장 절단 › 꿰뚫는 저격 › 일점 저격 › 용맹의 기운 › 내려찍기 › 기습 › 정조준',six:'심장 절단 › 용맹의 기운 › 꿰뚫는 저격 › 기습 › 폭발하는 화살 › 환영 참격 › 일점 저격 › 정조준 › 내려찍기'},
  raid:{gain:5.7,order:'환영 참격 › 용맹의 기운 › 꿰뚫는 저격 › 집중 사격 › 폭발하는 화살 › 심장 절단 › 내려찍기 › 일점 저격 › 정조준',six:'용맹의 기운 › 심장 절단 › 꿰뚫는 저격 › 폭발하는 화살 › 집중 사격 › 내려찍기 › 환영 참격 › 일점 저격 › 정조준'}}; // 레이드용: 캡처 순서 772→816%(12-23, 전부 ★0). six = 전부 ★6일 때 추천 순서 // 보스: 826→864%(12-23, 전부 ★0)
-function dpsOf(key,s,st){if(dk()==='raid'&&BOSSONLY.some(n=>key===n+'|돌파'))return st&&st.atk>0?{v:st.atk/ATK0*100,m:0}:null; // 레이드용 덱은 도술별 ★ 값을 안 잼(기습 덱 값을 옮겨 쓰지 않음)
+function dpsOf(key,s,st){if(st&&st.dv>0)return {v:st.dv,m:1};if(dk()==='raid'&&BOSSONLY.some(n=>key===n+'|돌파'))return st&&st.atk>0?{v:st.atk/ATK0*100,m:0}:null; // 레이드용 덱은 도술별 ★ 값을 안 잼(기습 덱 값을 옮겨 쓰지 않음)
   if(dk()==='pm'&&PMDECK.some(n=>key===n+'|돌파')){const v=(DPSPM[key]||{})[s];return v!=null?{v,m:1}:null}
   if(cbX()&&CBDECK.some(n=>key===n+'|돌파')){const v=(DPSMX[key]||{})[s];return v!=null?{v,m:1}:null}
   if((DPSH[key]||{})[s])return {v:0,m:1,h:1};const M=DPSM,m=(M[key]||{})[s];if(m!=null)return {v:m,m:1};if(st&&st.atk>0)return {v:st.atk/ATK0*100,m:0};return null}
@@ -321,7 +321,7 @@ const ETC={'생명 레벨':{lv:9,name:s=>s<10?`생명 기운 7단계 Lv${s}→${
  // 12-23 재확인: 지금 무기는 [파멸] 칠흑의 마력봉(12-22 거래소·장비 변경 캡처). 화령궁으로 바꿨는지 확인 안 됨.
  // 사냥 천벌 덱엔 저격 도술이 없어 화령궁 효과 0 → 활 제작·각성 줄은 '무기 다시 확인 필요'로 내림(값 필요 목록).
  // 깨비지지 덱 빌더 무기 +10%: 사냥(천벌, 대검6 543%) 파멸 +2.2%·강타 +7.0%·저격 0 / 보스(기습 덱 ★0 864%) 저격 +5.9%·절명 +3.7%·파멸 0
- '무기 각성':{lv:0,name:s=>`무기 각성 ${s}→${s+1}(무기 다시 확인 필요)`,step:s=>({est:1})},
+ '무기 각성':{lv:0,name:s=>`무기 각성 ${s}→${s+1}(공격력 +${({1:812,2:842})[s]||782}, 같은 무기 ${s+1}개 필요)`,step:s=>({est:1})},
  '태양 레벨':{lv:0,name:s=>s<10?`태양 기운 1단계 Lv${s}→${s+1}`:s===10?'태양 기운 2단계 돌파':`태양 기운 2단계 Lv${s-11}→${s-10}`,step:s=>sunStep(s)}};
 // 12-24 가호(본인 캡처: 희귀 도깨비1·나비2·나비3 +50★1, 영웅 도깨비5 +50★0, 전설 도깨비4 +29·개방2). 비용·능력치는 깨비지지 가호 성장 계산기에서 단계마다 잰 값(돌파는 평균, 확률은 도술과 같음). 전투력 = 능력치 × W1
 const gh=(yohon,cheon,k,n,yeop,st,rate,worst)=>({c:{yohon,cheon,[k]:n,yeop},cp:cpOf(st),atk:st.atk,rate,worst});
@@ -343,10 +343,14 @@ const WEAPON={4:{c:{yohon:435,cheon:196,legend:39,yeop:2176000},cp:3409,atk:675,
 function armStep(cost,st,top){return s=>{if(s===59&&top){const g=top.gg;return {c:{yeop:top.yeop,heuk:30*g,yohon:10*g},cp:cpOf(top.st),note:`개방 6단계. 금강 요혼석 ${g}개 = 금옥석 ${g}개(흑전 상점) + 요혼석 ${10*g}개로 만들기. 금옥석은 흑전 상점에서 주 100개까지`}}
   if(s<50||s>58)return null;const b=s<53?0:s<56?1:2,o={};for(const k in st[b])o[k]=st[b][k]/3;return {c:{...cost[b]},cp:cpOf(o)}}}
 // 스타일·무기 강화: +49→50 개방, 그 뒤 한 단계씩
-const STY=s=>s===49?{c:{yeop:3000000,yohon:500},est:1}:{est:1}; // 저격 말고는 깨비지지 전투력 값이 없어 '값 필요'(붙여 넣으면 들어감)
-const ENH={'강타 강화':{lv:49,deck:'aoe',step:STY},'헌신 강화':{lv:49,deck:'aoe',step:STY},'강인 강화':{lv:29,deck:'aoe',step:STY},'절명 강화':{lv:49,deck:'single',step:STY},
+const STY=s=>s===49?{c:{yeop:3000000,yohon:500},est:1}:{est:1};
+// 12-24 스타일 강화 딜(본인 지적: 깨비지지에 있음). 깨비지지 도술 강화 계산기 '기본 대비 %'(강타·파멸·강인 같음): +49 73.05·+50 75·+51 76.38·+53 79.20·+56 83.54·+59 88.03(52는 51·53 사이 값). 헌신은 2/3배
+// 그 스타일이 덱 딜에서 차지하는 몫 = 12-23 덱 빌더에서 무기 추가 피해 +10%를 넣었을 때 늘어난 딜(강타 +7.0%, 파멸 +2.2%, 허수아비 1마리) ÷ 10. +53부터는 곡옥·엽전 비용을 안 재서 멈춤. 전투력 값은 모름 → 딜 기준에서만 씀
+const STK={49:.7305,50:.75,51:.7638,52:.7779,53:.792},STSH={'강타 강화':.7,'파멸 강화':.22};
+const styD=n=>s=>S.view!=='dps'||S.hd==='pm'||!(s in STK)||!(s+1 in STK)?{est:1}:{c:s===49?{yeop:3000000,yohon:500}:{yeop:600000,gok:12,book:20},cp:0,nocp:1,dv:((1+STK[s+1])/(1+STK[s])-1)*STSH[n]*100};
+const ENH={'강타 강화':{lv:49,deck:'aoe',step:styD('강타 강화')},'헌신 강화':{lv:49,deck:'aoe',step:STY},'강인 강화':{lv:29,deck:'aoe',step:STY},'절명 강화':{lv:49,deck:'single',step:STY},
  '저격 강화':{lv:49,deck:'single',step:s=>s===49?{c:{yeop:3000000,yohon:500},cp:1362}:s>49&&s<52?{c:{yeop:600000,gok:12,book:20},cp:[1433,1439][s-50]}:null},
- '파멸 강화':{lv:49,deck:'aoe',step:s=>s===49?{c:{yeop:3000000,yohon:500},cp:638,est:1}:s>49&&s<100?{c:{yeop:600000,gok:12,book:20},cp:671+3*(s-50),est:1}:null},
+ '파멸 강화':{lv:49,deck:'aoe',step:styD('파멸 강화')},
  // 무기 강화(12-22 깨비지지 장비 강화 계산기 단계표 + 본인 캡처 +50→51 공격력 +128). 공격력 합: +53 +389, +56 +402, +59 +413(+50 기준). +60은 금강 요혼석 200이라 값 필요
  '무기 강화':{lv:50,step:s=>{if(s<50||s>58)return null;const b=s<53?0:s<56?1:2,c=[{legend:50,gok:20,yeop:2000000},{legend:100,gok:20,yeop:4500000},{legend:150,gok:20,yeop:8250000}][b];
    const a=[128,130,131,134,134,134,138,138,137][s-50];return {c:{...c},atk:a,cp:cpOf({atk:a})}}},
@@ -355,11 +359,12 @@ const ENH={'강타 강화':{lv:49,deck:'aoe',step:STY},'헌신 강화':{lv:49,de
  '장화 강화':{lv:50,step:armStep([{legend:10,gok:4,yeop:400000},{legend:20,gok:4,yeop:900000},{legend:30,gok:4,yeop:1650000}],[{hp:316,def:80},{hp:325,def:83},{hp:336,def:86}],{yeop:5000000,gg:40,st:{hp:360,def:92}})},
  '목걸이 강화':{lv:50,step:armStep([{legend:15,gok:6,yeop:600000},{legend:30,gok:6,yeop:1350000},{legend:45,gok:6,yeop:2475000}],[{hp:329,cres:23},{hp:340,cres:24},{hp:350,cres:24}],{yeop:7400000,gg:60,st:{hp:321,cres:31}})}};
 // 영웅(산척) → 전설(수호자의 축복) 교체: 거래소에서 사서 +50·★1까지 키우는 비용(계산기 '장비 교체'). 금전은 거래소 최저가(12-22 캡처)
-const SWAP={'허리띠':['허',33490,1],'장갑':['방',35000,0],'각반':['방',34200,0],'귀걸이':['귀',29000,1],'반지':['장',34500,0],'팔찌':['장',28900,0]};
+const SWAP={'갑옷':['방',35000,0],'허리띠':['허',33490,1],'장갑':['방',35000,0],'각반':['방',34200,0],'귀걸이':['귀',29000,1],'반지':['장',34500,0],'팔찌':['장',28900,0]};
 // 12-22 깨비지지 '장비 교체'(본인 상태): 거래소에서 0강을 사서 지금 장비보다 세지는 +29(장신구 +19)까지 강화하는 비용.
 // 장갑 +29, 팔찌 +19도 같은 방식. 반지는 깨비지지가 수호자 반지 2개(+39 각성1)로 계산. 갑옷은 깨비지지가 '지금 장비 강화가 더 나아요'라고 해서 뺌
-const SWC={'허리띠':{c:{yeop:3990000,yohon:150,legend:81},cp:3305,note:'거래소 수호자 0강 사서 +29까지 강화'},'각반':{c:{yeop:3990000,yohon:150,legend:81},cp:3294,note:'거래소 수호자 0강 사서 +29까지 강화'},'귀걸이':{c:{yeop:2832500,yohon:70,legend:63},cp:2694,note:'거래소 수호자 0강 사서 +19까지 강화'},'장갑':{c:{yeop:3990000,yohon:150,legend:81},cp:3307,note:'거래소 수호자 0강 사서 +29까지 강화'},'팔찌':{c:{yeop:2832500,yohon:70,legend:63},cp:2699,note:'거래소 수호자 0강 사서 +19까지 강화'},'반지':{c:{yeop:9435000,yohon:400,legend:189},cp:5515,atk:638,note:'거래소 수호자 0강 사서 +39까지 강화. 각성은 안 함(공격력 +137에 반지 1개 값이 더 들어서)'}};
+const SWC={'갑옷':{c:{yeop:3990000,yohon:150,legend:81},cp:3307,note:'거래소 수호자 0강 사서 +29까지 강화'},'허리띠':{c:{yeop:3990000,yohon:150,legend:81},cp:3305,note:'거래소 수호자 0강 사서 +29까지 강화'},'각반':{c:{yeop:3990000,yohon:150,legend:81},cp:3294,note:'거래소 수호자 0강 사서 +29까지 강화'},'귀걸이':{c:{yeop:2832500,yohon:70,legend:63},cp:2694,note:'거래소 수호자 0강 사서 +19까지 강화'},'장갑':{c:{yeop:3990000,yohon:150,legend:81},cp:3307,note:'거래소 수호자 0강 사서 +29까지 강화'},'팔찌':{c:{yeop:2832500,yohon:70,legend:63},cp:2699,note:'거래소 수호자 0강 사서 +19까지 강화'},'반지':{c:{yeop:9435000,yohon:400,legend:189},cp:5515,atk:638,note:'거래소 수호자 0강 사서 +39까지 강화. 각성은 안 함(공격력 +137에 반지 1개 값이 더 들어서)'}};
 // 12-23 다시 계산(깨비지지 장비 강화 표): 반지 1개 +39·개방3 = 2,637+751+124, 지금 산척 +50·각성1 = 1,885+731+165+93 → 공격력 +638. 전에는 각성용 1개를 더 사는 값(3.4만 금전)까지 묶어 놔서 비싸게 나왔음
+// 12-24 갑옷: 본인 장비 캡처(산척 +50, 돌파·각성 없음). 전에 깨비지지가 '지금 장비 강화가 낫다'고 해서 뺀 건 잘못 → 다른 방어구와 같은 식(+29 1.2304배 vs 산척 +50 1.4751배)으로 +3,307. 재료는 도깨비지지 도감: 옷감 20·철 주괴 20·요혼석 100·신기 가루 5,000·엽전 50만
 // 산척 세트가 하나 줄어드는 몫(방어구 4→3세트 받는 피해 약 0.5%p)은 안 셈
 // 12-23 확인(공식 공지·깨비지지 상점 도감): 수호자→산군 변경은 12/2부터 됨. 변경권 엽전 200만(잡화·원격 상점) + 같은 부위 산군 도안 1개(+각성에 쓴 수만큼), 강화·돌파·각성·재조율 그대로.
 // 기본 능력치·제작 재료는 수호자=산군이라 산군 도안이 있으면 처음부터 산군으로 만드는 게 쌈. 산군 도안 상자 = 문파 개인상점 무용의 증표 11,500(주 1개)
@@ -369,8 +374,8 @@ const ACC=['귀걸이','팔찌','반지'],resale=g=>Math.floor(g*.9);
 for(const n of ACC)SWC[n].note+='. 산군 도안이 있으면 수호자 말고 산군으로(재료·능력치 같고 피해 증가 세트가 붙음)';
 // 12-24 바꾼 전설의 윗단계(본인 지적: 반지가 +39에서 끝나 있었음). 비용은 깨비지지 장비 강화 계산기 '단계별 재료'(장신구: 반지로, 방어구: 장갑으로 잼), 능력치 = 기본값(도깨비지지 장비 도감) × 강화 비율(반지 +19 13.9%·+29 23.0%·+39 33.2%·+49 44.4%·+50 47.5%, 장갑도 1% 안쪽으로 같음). ★은 위 BRK 표
 const UPR={19:.1386,29:.2304,39:.3316,49:.4443,50:.4751},UPC={장:{29:[130,54,2785000],39:[200,72,3817500],49:[260,81,4490000],50:[330,0,1562500]},방:{39:[150,45,2550000],49:[200,54,3160000],50:[250,0,1250000]}},
- SWLV={'반지':39,'팔찌':19,'귀걸이':19,'장갑':29,'각반':29,'허리띠':29},
- SWB={'반지':{hp:5381,atk:2637},'팔찌':{hp:7831,block:1757,eva:1479},'귀걸이':{hp:10944,crit:949},'장갑':{hp:7218,def:1836,acc:698},'각반':{hp:12254,def:2083},'허리띠':{hp:8156,def:2079,regen:1311}};
+ SWLV={'반지':39,'팔찌':19,'귀걸이':19,'갑옷':29,'장갑':29,'각반':29,'허리띠':29},
+ SWB={'갑옷':{hp:12321,def:2093},'반지':{hp:5381,atk:2637},'팔찌':{hp:7831,block:1757,eva:1479},'귀걸이':{hp:10944,crit:949},'장갑':{hp:7218,def:1836,acc:698},'각반':{hp:12254,def:2083},'허리띠':{hp:8156,def:2079,regen:1311}};
 for(const n in SWLV){const C=UPC[ACC.includes(n)?'장':'방'],L=[19,29,39,49,50].filter(l=>l>=SWLV[n]),T=[];
   for(let i=1;i<L.length;i++){const st={};for(const k in SWB[n])st[k]=Math.round(SWB[n][k]*(UPR[L[i]]-UPR[L[i-1]]));const [y,b,z]=C[L[i]],c={yohon:y,yeop:z};if(b)c.legend=b;T.push({n:`전설 ${n} +${L[i-1]}→${L[i]}`,c,atk:st.atk||0,cp:cpOf(st)})}
   for(let i=0;i<5;i++)T.push({n:`전설 ${n} ★${i}→${i+1}`,...brkOut(brkStep(ACC.includes(n)?'장':'방',SWB[n],i))});const plus=T.length-5;
@@ -379,7 +384,7 @@ for(const n in SWLV){const C=UPC[ACC.includes(n)?'장':'방'],L=[19,29,39,49,50]
 // 재료: 파랑 10 = 보라 1, 보라 10 = 노랑 1(본인 말). 파랑만 거래소에서 삼. 보라 선택 상자(레이드, 하루 1개)는 보라 4종 중 1개
 // 도안: 각반·허리띠는 가지고 있음, 장갑은 거래소 890. 장신구(귀걸이·팔찌·반지) 제작 재료는 캡처 없음 → 사기만
 const CFT={pi:['피혁',14],bo:['보석',12],ot:['옷감',10],cheol:['철',10]}; // 파랑 1개 거래소 값(12-22)
-const CRAFT={'장갑':{d:890,m:['pi','ot']},'각반':{d:0,m:['pi','ot']},'허리띠':{d:0,m:['ot','cheol']},'팔찌':{d:0,m:['bo','pi']},'귀걸이':{d:0,m:['bo','pi']},'반지':{d:0,m:['bo','pi']}}; // 12-23 본인 확인: 가방에 전설 장신구 도안 선택 상자 2개 → 반지 도안 0금전. 장신구(12-22 본인 캡처): 최고급 보석 20 + 연마된 강화 피혁 20, 나머지는 방어구와 같음. 반지 도안 1,449(거래소)
+const CRAFT={'갑옷':{d:890,m:['ot','cheol']},'장갑':{d:890,m:['pi','ot']},'각반':{d:0,m:['pi','ot']},'허리띠':{d:0,m:['ot','cheol']},'팔찌':{d:0,m:['bo','pi']},'귀걸이':{d:0,m:['bo','pi']},'반지':{d:0,m:['bo','pi']}}; // 12-23 본인 확인: 가방에 전설 장신구 도안 선택 상자 2개 → 반지 도안 0금전. 장신구(12-22 본인 캡처): 최고급 보석 20 + 연마된 강화 피혁 20, 나머지는 방어구와 같음. 반지 도안 1,449(거래소)
 let CTX=null;
 // 거래소 최저가(금전): [이름, 거래소, 상점]. 모자라면 계획이 금전으로 사서 채움
 const WPRICE=()=>+(S.price['무기']??45000)||0; // 칠흑의 마력봉 거래소 최저가
@@ -403,8 +408,8 @@ const SHOP={d:[dan('d_yohon','단각 상점 요혼석 100개','단각 1,000(10�
   {id:'w_book',t:'잡화 상점 도술 요령서 30개',s:'엽전 150만(5만씩 30번)',add:m=>m.yeop>=1500000?{book:30,yeop:-1500000}:null,buy:()=>({book:30,yeop:-1500000})},
   {id:'w_xmas',t:'성탄 주화 상점(1/6까지)',s:'순서: 요령서 40개(주화 120) → 기운 선택 상자 150개(30) → 전설 가호 정수 40개(120) · 한 번만 살 수 있어요',until:Date.UTC(2027,0,5,20)},
   {id:'w_heuk',t:'흑전 상점 요혼석 ×10 묶음',s:'10흑전씩 주 30번 · 모자란 흑전은 단각 상점에서 단각 12개에 1개(하루 500개)',add:m=>{const h=Math.min(300,Math.max(m.heuk||0,0)),need=300-h;if((m.dan||0)<need*12){const k=Math.floor((h+Math.floor(Math.max(m.dan||0,0)/12))/10);if(!k)return null;const uh=Math.min(h,k*10),ud=(k*10-uh)*12;return {yohon:k*10,heuk:-uh,dan:-ud}}return {yohon:300,heuk:-h,dan:-need*12}},buy:m=>{const h=Math.min(300,Math.max(m.heuk||0,0));return {yohon:300,heuk:-h,dan:-(300-h)*12}}}, // 12-23: 흑전 = 단각 12개(정기단 경로 삭제)
-  {id:'w_gok',t:'흑전 상점 초승달 곡옥 50개',s:'흑전 1,500(단각 18,000) · 무기 +51·52에 씀 · 흑전은 하루 500개라 3일 모아야 해요',add:m=>m.heuk>=1500?{gok:50,heuk:-1500}:null,buy:()=>({gok:50,heuk:-1500})},
-  {id:'w_sangun',t:'문파 개인상점 산군 장신구 도안(증표 11,500 모이면)',s:'12/23 6,770개 · 다른 데 안 쓰고 모으기 · 모이면 반지 → 귀걸이 → 팔찌 순으로 고르고 변경권(엽전 200만)으로 수호자를 산군으로'},
+  {id:'w_gok',t:'흑전 상점 초승달 곡옥 50개',s:'흑전 1,500(단각 18,000) · 강타 +51~53에 먼저(12개씩, 딜 약 +0.5%씩) · 흑전은 하루 500개라 3일 모아야 해요',add:m=>m.heuk>=1500?{gok:50,heuk:-1500}:null,buy:()=>({gok:50,heuk:-1500})},
+  {id:'w_sangun',t:'문파 개인상점 전설 무기 도안 상자(증표 11,500 모이면)',s:'지팡이 도안 2개 먼저 → 만들어서 무기 각성 1→2(공격력 +812, 딜 약 +1.7%) · 그다음 산군 장신구 도안 3개(4세트 피해 +2.22%)'},
   // 12-23 깨비지지 도술 각성 표 1단계: 일반 조각 100개+엽전 5만 = 공격력 17·방어력 17·체력 89 / 특별 100개+25만 = 공격력 32·방어력 35·체력 176. 낙화 상점 물건은 전부 귀속이라 되팔기 안 됨
   {id:'w_nakil',t:'낙화의 증표 상점 일반 도술 조각 100개',s:'낙화의 증표 15,000 · 각성 안 한 도술 하나를 1각성(엽전 5만) = 공격력 +17 · 조각이 많이 모인 도술부터'},
   {id:'w_naksp',t:'낙화의 증표 상점 특별 도술 조각 100개',s:'낙화의 증표 45,000 · 1각성(엽전 25만) = 공격력 +32 · 일반 조각을 먼저 사고 남으면'},
@@ -430,6 +435,7 @@ S.view=S.view||'dps';
 if(!S.deckV5){for(const n in SK)S.lv[n+'|돌파']=SK[n][1];for(const n in ENH)S.lv[n]=ENH[n].lv;S.deckV2=1;S.deckV3=1;S.styV2=1;S.deckV5=1} // 12-23 본인 최신 게임 화면(13:53, 04:45·10:04와 같음)으로 다시 맞춤. 재료·장비 기록은 그대로
 if(!S.deckV2){for(const n in SK)S.lv[n+'|돌파']=SK[n][1];S.deck='aoe';S.deckV2=1} // 12-23 새 덱 세팅으로 한 번 바꿈
 S.cp=S.cp||552159;S.hunt=S.hunt||[{t:Date.UTC(2026,11,23,5,27),st:51,sec:665,kill:744,yeop:65600,hd:'cb'}]; // 12-23 14:27 절전 화면(방패 밀기가 보여서 천벌 덱)
+if(!S.cap0657){S.lv['무기 각성']=Math.max(1,S.lv['무기 각성']||0);S.cap0657=1} // 12-24 06:57 본인 장비 캡처: 무기 아래 파란 별 1개 = 각성 1(가호 별과 같은 표시)
 setRaid();
 for(const n in SK)if(S.lv[n+'|돌파']==null)S.lv[n+'|돌파']=SK[n][1];
 for(const n in GEAR)if(S.lv[n+'|돌파']==null)S.lv[n+'|돌파']=GEAR[n];
@@ -570,7 +576,8 @@ function plan1(inner){
   // 모자란 만큼만 adj가 상자(비싼 파랑 종류부터) → 파랑 구매(금전)로 바꿔 값을 매김
   for(const t in CFT)W['cf_'+t]=1e-9;W.cf_box=W.cf_bbox=1e-9;
   // 12-24 가호 정수는 가호 말고 쓸 데가 없어 가진 건 값 0. 천요석은 이번 주 제작 몫이 남아 있으면 만드는 값(요혼석 10·엽전 5만)보다 비싸게 안 침
-  W.gaho=W.hgaho=W.rgaho=1e-9;if(pool.dosa>0)W.cheon=Math.min(W.cheon,10*W.yohon+50000*W.yeop);
+  W.gaho=W.hgaho=W.rgaho=1e-9;W.heuk=Math.min(W.heuk,12*W.dan);W.gok=Math.min(W.gok,30*W.heuk); // 곡옥 = 흑전 30 = 단각 360
+  if(pool.dosa>0)W.cheon=Math.min(W.cheon,10*W.yohon+50000*W.yeop);
   // 기운 선택 상자: 정수로만 바뀌니 바꿀 수 있는 정수 중 가장 비싼 값으로 침
   W.box=Math.max(W.life,W.yeo,W.mong);
   const wcost=c=>Object.keys(c).reduce((a,k)=>a+c[k]*(W[k]||0),0)||1e-9;
@@ -671,7 +678,7 @@ function draw(){drawSw();
   const badge=x=>x.est?'<span class="est">추정</span>':x.chk?`<span class="est">${x.chk}</span>`:'';
   const inB=x=>{if(!x.key||!x.key.endsWith('|돌파')||(x.dps&&!x.dps.h&&x.dps.v>0))return null;const n=x.key.slice(0,-3),P=(DPSB[dkB()]||{})[n];if(!P||x.from>=6)return null;const B=bundleAt(dkB(),n,S.lv[x.key]||0);return B?`<span class="dps">★6까지 올릴 것</span><small>★6까지 가면 딜 +${B.g.toFixed(1)}%</small>`:null};
   const dtx=x=>inB(x)||(x.dps&&x.dps.h?'<span class="nod">딜 들쭉날쭉, 판단 보류</span>':x.dps?`<span class="dps">딜 ${x.dps.m?'':'≈ '}+${x.dps.v<.1?x.dps.v.toFixed(2):x.dps.v.toFixed(1)}%</span>`:'<span class="nod">딜량 안 잼</span>');
-  const gain=x=>S.view==='dps'?`<span class="eff">${dtx(x)}<small>공격력 +${(x.atk||0).toLocaleString()} · 전투력 +${x.cp.toLocaleString()}</small></span>`:S.view==='cp'?`<span class="eff">전투력 +${x.cp.toLocaleString()}<small>공격력 +${(x.atk||0).toLocaleString()}</small></span>`:`<span class="eff">공격력 +${(x.atk||0).toLocaleString()}<small>전투력 +${x.cp.toLocaleString()}</small></span>`;
+  const gain=x=>S.view==='dps'?`<span class="eff">${dtx(x)}<small>공격력 +${(x.atk||0).toLocaleString()} · 전투력 ${x.nocp?'안 잼':'+'+x.cp.toLocaleString()}</small></span>`:S.view==='cp'?`<span class="eff">전투력 +${x.cp.toLocaleString()}<small>공격력 +${(x.atk||0).toLocaleString()}</small></span>`:`<span class="eff">공격력 +${(x.atk||0).toLocaleString()}<small>전투력 +${x.cp.toLocaleString()}</small></span>`;
   const extra=x=>[x.worst?`최악 ${x.worst}번 시도`:'',x.note||''].filter(Boolean).join(' · ');
   const pr=null; // 12-23 본인: 추천 우선순위로 바꾸면 회복이 늦어져 캐릭터가 죽음 → 권하지 않음(PRIO 값은 허수아비 딜만 본 것)
   const fs=Date.now()<FREESWAP.aoe.until&&FREESWAP[dk()],fsOn=!!fs&&fsPend(fs),fsDone=false;
@@ -706,7 +713,7 @@ function draw(){drawSw();
 const BXS=[['tbox','특별 등급 강화 재료 선택 상자',11,'<b>요령서로</b> · 요령서·전설 비법서·전설 가호 정수 중 하나를 골라요. 지금은 요령서가 제일 모자라요'],
  ['sksp','특별 도술 조각 선택 상자',11,'<b>두기</b> · 조각 100개가 거의 찬 특별 도술에 몰아서(1각성 공격력 +32)',1],['sknm','일반 도술 조각 선택 상자',5,'<b>두기</b> · 조각 100개가 거의 찬 일반 도술에(1각성 공격력 +17)',1],
  ['skr','도술 조각 랜덤 상자',47,'<b class="good">열기</b> · 조각이 100개 찬 도술은 각성(안 껴도 공격력이 올라요)',1],
- ['ring','전설 장신구 도안 선택 상자',1,'<b>팔찌로</b> · 다음에 만들 장신구 도안',1],['rejo','전설 재조율권 선택 상자',10,'<b>두기</b> · 전설 장비 옵션을 다시 뽑을 때',1]];
+ ['ring','전설 장신구 도안 선택 상자',1,'<b>팔찌로</b> · 다음에 만들 장신구 도안',1],['rejo','전설 재조율권 선택 상자',10,'<b class="good">무기에 쓰기</b> · 공격력 줄이 많은 쪽으로(한 줄 800~1,600). 결과 보고 안 바꿔도 돼요',1]];
 function drawBx(){S.bx=S.bx||{};$('bxs').innerHTML=BXS.map(([k,n,o,t,c])=>`<div class="st sl"${+(S.bx[k]??o)?'':' style="opacity:.45"'}><span>${n}${c?' <span class="est">이름 확인</span>':''}</span><span><input class="bx" data-id="${k}" inputmode="numeric" value="${S.bx[k]??o}">개</span><span class="v">${t}</span></div>`).join('');
   document.querySelectorAll('.bx').forEach(i=>i.onchange=()=>{S.bx[i.dataset.id]=i.value.replace(/,/g,'');save();draw()})}
 function drawTrade(){drawBx();
@@ -738,7 +745,7 @@ function drawTrade(){drawBx();
 }
 // 시세 갱신: 결과에 크게 영향을 주는 4개는 위, 나머지는 접음. 하나라도 고치면 날짜 갱신, 7일 지나면 흐리게
 const PTOP=[['cheon','천요석','거래소 vs 제작'],['cf_pi','파랑 피혁','제작 재료'],['cf_bo','파랑 보석','장신구 제작 재료'],['life','생명의 정수','생명 기운']];
-const PREST=()=>[['cf_ot','파랑 옷감',''],['cf_cheol','파랑 철광석',''],['gok','초승달 곡옥',''],['yeo','여명의 정수',''],['mong','몽환의 정수',''],['sun','태양의 정수',''],['d_반지','수호자 반지 도안',''],['d_장갑','수호자 장갑 도안','']]
+const PREST=()=>[['cf_ot','파랑 옷감',''],['cf_cheol','파랑 철광석',''],['gok','초승달 곡옥',''],['yeo','여명의 정수',''],['mong','몽환의 정수',''],['sun','태양의 정수',''],['d_반지','수호자 반지 도안',''],['d_장갑','수호자 장갑 도안',''],['d_갑옷','수호자 갑옷 도안','장갑 도안 값으로 침, 확인 필요']]
   .concat(Object.keys(SWAP).map(n=>['p_'+n,'수호자 '+n,'0강']));
 const pval=k=>k==='p_무기'?WPRICE():k.startsWith('p_')?(S.price[k.slice(2)]??SWAP[k.slice(2)][1]):k.startsWith('cf_')?cfp(k.slice(3)):k.startsWith('d_')?dop(k.slice(2)):mp(k);
 function drawPrice(){
