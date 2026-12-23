@@ -69,6 +69,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 .pr{width:72px;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:13px}
 .gr{min-width:auto;min-height:26px;padding:0 8px;font-size:12px;color:var(--muted)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:480px){.two{grid-template-columns:1fr}}
+.hf select,.hf input{color:var(--text)}
 </style>
 </head>
 <body>
@@ -421,6 +422,8 @@ if(!S.cap2003){snap('12-23 20:02 천벌 덱 맞춤');S.hd='cb';S.cp=553434;
   Object.assign(S.lv,{'생명의 흐름|돌파':6,'방패 밀기|돌파':6,'크게 베기|돌파':6,'용맹의 기운|돌파':6,'돌풍 강격|돌파':5,'대검 강타|돌파':0,'요기 폭발|돌파':1,'하늘의 심판|돌파':6,'붕괴하는 대지|돌파':0,'낙뢰|돌파':0});
   S.hunt.push({t:Date.UTC(2026,11,23,11,2),st:52,sec:676,kill:794,yeop:72970,hd:'cb'});
   setRaid();S.cap2003=1;save()} // 본인: 천벌 52단계 11분 16초 794마리. 천벌 53단계는 죽음, 파멸은 52단계부터 죽음 → 천벌 52단계로 정함
+if(!S.cap2029){S.hunt.forEach(h=>{if(h.st===52)h.bad=1});
+  if(!S.hunt.some(h=>h.kill===2476))S.hunt.push({t:Date.UTC(2026,11,23,11,25),st:52,sec:2118,kill:2476,yeop:227533,hd:'cb',bad:1});S.cap2029=1;save()} // 본인 20:25 절전 화면(35분 18초), 20:29 자동 물약이 떨어진 뒤 죽음. bad = 물약 없이는 못 버틴 기록(1등·권장에서 뺌)
 // 트랙: 지금 단계에서 다음 단계 값을 돌려주는 것들
 function tracks(){
   const T=[],deck=S.deck,other=deck==='single'?'aoe':'single';
@@ -644,17 +647,17 @@ const HV={44:[64,171],45:[65.5,173],46:[67.5,177],47:[72,185],48:[76,193],49:[79
 const hCp=s=>s<=46?450+(s-41)*10:s<=71?500+(s-46)*20:1000+(s-71)*50,hMin=s=>Math.ceil(hCp(s)*1000/1.3),HN={cb:'천벌',pm:'파멸'};
 function drawHunt(){const cp=+S.cp||0,el=$('hCp');if(document.activeElement!==el)el.value=cp.toLocaleString();let mx=41;while(hMin(mx+1)<=cp)mx++;
   $('hMax').innerHTML=`<b class="good">${mx}단계</b>까지 보상이 안 깎여요 · ${mx+1}단계까지 ${(hMin(mx+1)-cp).toLocaleString()} 모자람`;
-  const L=S.hunt.map((h,i)=>{const kpm=h.kill/h.sec*60,pen=cp<hMin(h.st)?.2:1;return {...h,i,kpm,val:kpm*60*(HV[h.st]||[0,0])[1]*pen,ye:h.yeop?h.yeop/h.sec*3600:kpm*60*(HV[h.st]||[0])[0]}}).sort((a,b)=>b.val-a.val),B=L[0];
-  const nx=B?[B.st+1,B.st+2,mx].filter((s,i,a)=>s<=mx&&s>B.st&&HV[s]&&a.indexOf(s)===i):[];
-  $('hList').innerHTML=L.map((h,i)=>{const d=new Date(h.t+9*36e5);return `<div class="hr${i?'':' best'}"><span><b>${h.st}단계</b> ${HN[h.hd]} 덱<small>${d.getUTCMonth()+1}/${d.getUTCDate()} · ${Math.round(h.sec/60)}분</small></span><span>분당 <b>${h.kpm.toFixed(1)}</b><small>시간당 엽전 ${Math.round(h.ye/10000)}만</small></span><span>종합 ${Math.round(h.val/B.val*100)}</span><button class="gr" data-h="${h.i}">삭제</button></div>`}).join('')
-   +(nx.length?`<div class="hold">이만큼 잡으면 이득: ${nx.map(s=>`${s}단계 분당 ${(B.kpm*HV[B.st][1]/HV[s][1]).toFixed(1)}`).join(' · ')}</div>`:'');
+  const L=S.hunt.map((h,i)=>{const kpm=h.kill/h.sec*60,pen=cp<hMin(h.st)?.2:1;return {...h,i,kpm,val:kpm*60*(HV[h.st]||[0,0])[1]*pen,ye:h.yeop?h.yeop/h.sec*3600:kpm*60*(HV[h.st]||[0])[0]}}).sort((a,b)=>(a.bad||0)-(b.bad||0)||b.val-a.val),B=L[0],bd=Math.min(99,...L.filter(h=>h.bad).map(h=>h.st));
+  const nx=B?[B.st+1,B.st+2,mx].filter((s,i,a)=>s<=mx&&s>B.st&&s<bd&&HV[s]&&a.indexOf(s)===i):[];
+  $('hList').innerHTML=L.map((h,i)=>{const d=new Date(h.t+9*36e5);return `<div class="hr${i?'':' best'}"><span><b>${h.st}단계</b> ${HN[h.hd]} 덱<small>${d.getUTCMonth()+1}/${d.getUTCDate()} · ${Math.round(h.sec/60)}분${h.bad?' · <span style="color:var(--warn)">물약 없이 못 버팀</span>':''}</small></span><span>분당 <b>${h.kpm.toFixed(1)}</b><small>시간당 엽전 ${Math.round(h.ye/10000)}만</small></span><span>종합 ${Math.round(h.val/B.val*100)}</span><button class="gr" data-h="${h.i}">삭제</button></div>`}).join('')
+   +(nx.length?`<div class="hold">이만큼 잡으면 이득: ${nx.map(s=>`${s}단계 분당 ${(B.kpm*HV[B.st][1]/HV[s][1]).toFixed(1)}`).join(' · ')}</div>`:'')+(bd<99?`<div class="hold">자리 비울 땐 <b>${B.bad?bd-1:B.st}단계</b>. ${bd}단계부터는 물약이 떨어지면 죽어요.</div>`:'');
   document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{if(!confirm('이 기록을 지울까요?'))return;S.hunt.splice(+b.dataset.h,1);save();drawHunt()})}
 function huntForm(q){const f=q[0],el=$('hForm');if(!f){el.innerHTML='';drawHunt();return}
-  el.innerHTML=`<div class="hf"><label>이면 단계<select id="hSt">${f.st?'':'<option value="">고르기</option>'}${Object.keys(HV).map(s=>`<option ${+s===f.st?'selected':''}>${s}</option>`).join('')}</select></label><label>덱<select id="hHd">${Object.keys(HN).map(k=>`<option value="${k}" ${k===(S.hd||'cb')?'selected':''}>${HN[k]}</option>`).join('')}</select></label><label>사냥 시간(분)<input id="hM" inputmode="decimal" value="${(f.sec/60).toFixed(1)}"></label><label>잡은 수<input id="hK" inputmode="numeric" value="${f.kill}"></label></div>${f.ok?'':'<div class="msg"><span class="est">확인</span> 숫자가 캡처와 맞는지 봐 주세요.</div>'}${f.sec<300?'<div class="msg">5분이 안 되면 들쭉날쭉해요. 10분쯤이 좋아요.</div>':''}<div class="crb"><button class="btn" id="hX">취소</button><button class="btn go" id="hGo">기록하기</button></div>`;
+  el.innerHTML=`<div class="hf"><label>이면 단계<select id="hSt">${f.st?'':'<option value="">고르기</option>'}${Object.keys(HV).map(s=>`<option ${+s===f.st?'selected':''}>${s}</option>`).join('')}</select></label><label>덱<select id="hHd">${Object.keys(HN).map(k=>`<option value="${k}" ${k===(S.hd||'cb')?'selected':''}>${HN[k]}</option>`).join('')}</select></label><label>사냥 시간(분)<input id="hM" inputmode="decimal" value="${(f.sec/60).toFixed(1)}"></label><label>잡은 수<input id="hK" inputmode="numeric" value="${f.kill}"></label></div><label style="display:flex;gap:8px;align-items:center;margin:8px 0;min-height:40px"><input type="checkbox" id="hBad" style="width:20px;height:20px">물약을 계속 썼거나 죽었어요</label>${f.ok?'':'<div class="msg"><span class="est">확인</span> 숫자가 캡처와 맞는지 봐 주세요.</div>'}${f.sec<300?'<div class="msg">5분이 안 되면 들쭉날쭉해요. 10분쯤이 좋아요.</div>':''}<div class="crb"><button class="btn" id="hX">취소</button><button class="btn go" id="hGo">기록하기</button></div>`;
   $('hX').onclick=()=>huntForm(q.slice(1));
   $('hGo').onclick=()=>{const st=+$('hSt').value,m=parseFloat($('hM').value),k=parseInt($('hK').value.replace(/,/g,''));if(!st||!(m>0)||!(k>0)){alert('단계·시간·잡은 수를 채워 주세요.');return}
     if(S.hunt.some(h=>h.kill===k&&h.st===st&&Math.abs(h.sec-m*60)<4)&&!confirm('같은 기록이 이미 있어요. 또 넣을까요?'))return;
-    const same=Math.abs(m*60-f.sec)<4;S.hunt.push({t:f.t||Date.now(),st,sec:same?f.sec:Math.round(m*60),kill:k,yeop:same&&k===f.kill?f.yeop:0,hd:$('hHd').value});if(S.hunt.length>30)S.hunt.shift();save();huntForm(q.slice(1))}}
+    const same=Math.abs(m*60-f.sec)<4;S.hunt.push({t:f.t||Date.now(),st,sec:same?f.sec:Math.round(m*60),kill:k,yeop:same&&k===f.kill?f.yeop:0,hd:$('hHd').value,...($('hBad').checked?{bad:1}:{})});if(S.hunt.length>30)S.hunt.shift();save();huntForm(q.slice(1))}}
 $('hCp').onchange=e=>{const v=parseInt(e.target.value.replace(/,/g,''));if(v>0)S.cp=v;save();e.target.blur();drawHunt()};
 $('hF').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;$('hForm').innerHTML='<div class="msg">읽는 중…</div>';await new Promise(r=>setTimeout(r,30));const q=[];let bad=0;
   for(const f of fs){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const h=capHunt(i);if(h)q.push({...h,t:f.lastModified||Date.now()});else bad++}catch(_){bad++}URL.revokeObjectURL(u)}
