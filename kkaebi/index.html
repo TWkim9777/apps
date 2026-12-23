@@ -29,6 +29,9 @@ button,input,textarea{font:inherit;color:inherit}
 .it.top b{font-size:18px}.it.top .eff{font-size:17px}.it.free{background:var(--card2);border-radius:10px;padding:10px 8px;border:none;margin-bottom:6px}
 .dps{color:var(--accent)}.nod{opacity:.6;font-size:12px}
 .it .eff{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}.it .eff small{display:block;font-weight:600;font-size:12px;opacity:.7}
+#swS{flex-wrap:wrap}#swS button{flex:1 1 22%;padding:0 4px}
+.sw{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}.sw span:last-child{text-align:right}.sw i{font-style:normal;color:var(--accent);font-weight:700}.sw small{display:block;color:var(--muted);font-size:12.5px}
+.swo{margin:6px 0 0;padding:0;list-style:none;font-size:14.5px}.swo li{display:flex;justify-content:space-between;gap:8px;padding:5px 0}.swo em{font-style:normal;color:var(--muted);display:inline-block;width:20px}.swo b{font-variant-numeric:tabular-nums}
 .fsc>b{grid-column:1/-1}.fsc>.eff{text-align:left}
 .it .cost{display:none;grid-column:1/-1;font-size:13px;color:var(--muted)}.it.open .cost{display:block}.it b{cursor:pointer}.it b::after{content:' ▾';font-size:11px;color:var(--muted)}.it.open b::after{content:' ▴'}
 .undo{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:var(--card2);font-size:13px}.undo:empty{display:none}.undo button,.tries button{min-height:32px;padding:2px 10px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--text);font-size:13px;font-weight:700}.tries{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;margin-top:6px}.tries input{width:56px}
@@ -91,6 +94,11 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   <div class="two">
     <div class="card"><h2>매일 살 것</h2><div id="shop_d"></div></div>
     <div class="card"><h2>매주 살 것</h2><div id="shop_w"></div></div>
+  </div>
+
+  <div class="card" id="swC">
+    <h2>덱 바꾸기 <span class="i" id="swI">i<span class="tip">· 가려는 곳을 누르면 지금 덱에서 뭘 맞바꿔야 하는지 나와요. 게임에서 바꾼 뒤 '다 바꿨어요'를 누르면 다음엔 거기서부터 계산해요.<br>· ★은 특별은 특별끼리, 일반은 일반끼리만 바뀌어요. 1/13 점검 전까지 0금전.<br>· ★은 '내 상태'의 사냥 덱 기준이에요. 강화 계획은 늘 사냥 덱 ★로 짜니까 보스 덱으로 바꿔 놔도 안 바뀌어요.<br>· 보스 순서는 도술이 전부 ★6일 때 깨비지지 덱 빌더가 뽑은 순서예요. 이벤트 비경은 쿨타임·타수·맞는 마릿수로 계산했고 돌려 본 기록은 아직 없어요.</span></span></h2>
+    <div class="seg" id="swS"></div><div id="swB"></div>
   </div>
 
   <div class="card">
@@ -424,6 +432,7 @@ if(!S.cap2003){snap('12-23 20:02 천벌 덱 맞춤');S.hd='cb';S.cp=553434;
   setRaid();S.cap2003=1;save()} // 본인: 천벌 52단계 11분 16초 794마리. 천벌 53단계는 죽음, 파멸은 52단계부터 죽음 → 천벌 52단계로 정함
 if(!S.cap2029){S.hunt.forEach(h=>{if(h.st===52)h.bad=1});
   if(!S.hunt.some(h=>h.kill===2476))S.hunt.push({t:Date.UTC(2026,11,23,11,25),st:52,sec:2118,kill:2476,yeop:227533,hd:'cb',bad:1});S.cap2029=1;save()} // 본인 20:25 절전 화면(35분 18초), 20:29 자동 물약이 떨어진 뒤 죽음. bad = 물약 없이는 못 버틴 기록(1등·권장에서 뺌)
+if(!S.cap2047){snap('12-23 20:47 보스 도술 ★');Object.assign(S.lv,{'심장 절단|돌파':5,'일점 저격|돌파':5,'환영 참격|돌파':3});S.now='raid';S.cap2047=1;save()} // 본인 레이드 덱 캡처: 용맹6 심장5 꿰뚫6 폭발6 집중0 내려찍기6 환영3 일점5. 꿰뚫·폭발·내려찍기 6은 사냥 덱에서 옮긴 것이라 사냥 기준 ★(S.lv)은 0으로 둠
 // 트랙: 지금 단계에서 다음 단계 값을 돌려주는 것들
 function tracks(){
   const T=[],deck=S.deck,other=deck==='single'?'aoe':'single';
@@ -563,7 +572,32 @@ function etaText(lack){const D=864e5,k6=Date.now()+3*36e5,base=Math.floor(k6/D);
   for(let i=1;i<=120;i++){const t=(base+i)*D,w=new Date(t).getUTCDay(),wed=w===3;let y=100+(wed?300:0);if(t-3*36e5<Date.UTC(2026,11,29,20)&&g>=10000){y+=400;g-=10000}
     if(need.yohon)need.yohon-=y;if(need.cheon&&wed)need.cheon-=30;if(need.gok&&i%3===0)need.gok-=50;
     if(Object.values(need).every(v=>!(v>1e-6))){const d=new Date(t);return i===1?'내일 가능':`${d.getUTCMonth()+1}/${d.getUTCDate()}쯤 가능`}}return ''}
-function draw(){
+// 덱 바꾸기(12-23 본인 요청): 사냥 ★(S.lv)을 바탕으로 덱마다 ★을 어디 둘지 정하고, 지금 덱(S.now)과의 차이를 맞바꿀 짝으로 보여 줌
+const SETS={aoe:{n:'사냥',get o(){return S.hd==='pm'?PMDECK:CBDECK},get u(){return S.hd==='pm'?'대폭발':'천벌'},want:[]},
+ event:{n:'이벤트 비경',o:['영혼 소용돌이','저주 내리기','난타','회전 난격','연쇄 타격','요기 폭발','돌풍 강격','하늘의 심판'],u:'폭주',want:[],until:Date.UTC(2027,0,5,20),five:'난타 · 회전 난격 · 연쇄 타격',note:'끝나면 도술만 사냥 덱으로 되돌리면 돼요.'},
+ field:{n:'필드 보스',o:['심장 절단','용맹의 기운','꿰뚫는 저격','기습','폭발하는 화살','환영 참격','일점 저격','정조준','내려찍기'],want:['용맹의 기운','꿰뚫는 저격','폭발하는 화살','일점 저격','기습','내려찍기','심장 절단','환영 참격'],five:'폭발하는 화살 · 꿰뚫는 저격 · 일점 저격'},
+ raid:{n:'레이드',o:['용맹의 기운','심장 절단','꿰뚫는 저격','폭발하는 화살','집중 사격','내려찍기','환영 참격','일점 저격','정조준'],want:['용맹의 기운','꿰뚫는 저격','폭발하는 화살','일점 저격','내려찍기','심장 절단','환영 참격','집중 사격'],five:'폭발하는 화살 · 꿰뚫는 저격 · 일점 저격'}};
+const swT=n=>(SKT[n]||[])[1],hOrd=n=>{const i=['하늘의 심판','생명의 흐름','방패 밀기','크게 베기','꿰뚫는 저격','폭발하는 화살','일점 저격'].indexOf(n);return i<0?99:i};
+function setStars(k){const A={};for(const n in SKT)A[n]=S.lv[n+'|돌파']||0;const done=[];
+  for(const n of SETS[k].want){const c=Object.keys(A).filter(x=>x!==n&&swT(x)===swT(n)&&!done.includes(x)&&A[x]>A[n]&&(A[x]>=6||!SETS[k].want.includes(x))).sort((a,b)=>A[b]-A[a]||hOrd(a)-hOrd(b));
+    if(c.length&&A[c[0]]>=6){const t=A[n];A[n]=A[c[0]];A[c[0]]=t}done.push(n)}
+  return A}
+function swaps(a,b){const A=setStars(a),T=setStars(b),out=[];for(const n of [...SETS[b].want,...Object.keys(A)])if(A[n]!==T[n]){const c=Object.keys(A).filter(y=>y!==n&&swT(y)===swT(n)&&A[y]===T[n]&&A[y]!==T[y]).sort((x,y)=>(T[y]===A[n])-(T[x]===A[n])||hOrd(x)-hOrd(y));if(!c.length)continue;
+    const up=T[n]>A[n];out.push(up?[c[0],A[c[0]],n,A[n]]:[n,A[n],c[0],A[c[0]]]);const t=A[n];A[n]=A[c[0]];A[c[0]]=t}return out}
+let swK=null;
+function drawSw(){const ks=Object.keys(SETS).filter(k=>!SETS[k].until||Date.now()<SETS[k].until);if(!ks.includes(S.now))S.now='aoe';if(!ks.includes(swK))swK=S.now;
+  $('swS').innerHTML=ks.map(k=>`<button data-sw="${k}" class="${k===swK?'on':''}">${SETS[k].n}</button>`).join('');
+  const d=SETS[swK],w=swaps(S.now,swK),st=setStars(swK),o=d.o.includes(d.u||'정조준')?d.o:[...d.o,d.u],same=swK===S.now;
+  $('swB').innerHTML=`<div class="msg">지금 게임에 맞춰 둔 덱: <b>${SETS[S.now].n}</b></div>`
+   +(same?'':w.length?`<h3>1. ★ 맞바꾸기 ${w.length}번</h3>${w.map(x=>`<div class="sw"><span>${x[0]}<small>★${x[1]} → ${x[3]}</small></span><i>↔</i><span>${x[2]}<small>★${x[3]} → <b>${x[1]}</b></small></span></div>`).join('')}${Date.now()>Date.UTC(2027,0,12,20)?'<div class="msg">무료 교체 기간이 끝났어요. 금전이 드는지 보고 바꾸세요.</div>':''}`:'<div class="msg">★은 안 바꿔도 돼요.</div>')
+   +`<h3>${same?'':w.length?'2. ':''}도술과 쓰는 순서${swK==='aoe'?'(게임 안 순서 그대로)':''}</h3><ol class="swo">${o.map((n,i)=>`<li><span><em>${i+1}</em> ${n}</span><b>${swT(n)==='궁'||!swT(n)?'궁극기':'★'+st[n]}</b></li>`).join('')}</ol>`
+   +(d.five?`<div class="hold">기본 1~5번 칸에 꼭: <b>${d.five}</b><br>안 그러면 궁극기가 꺼져요.</div>`:'')+(d.note?`<div class="msg">${d.note}</div>`:'')
+   +(swK!=='aoe'&&swK!=='event'?'<div class="msg">사냥 가기 전에 꼭 되돌리세요. 회복·보호막 ★이 빠져 있어서 죽어요.</div>':'')
+   +(same?'':`<button class="btn" id="swGo">다 바꿨어요</button>`);
+  document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{swK=b.dataset.sw;drawSw()});
+  $('swI').onclick=e=>{e.stopPropagation();$('swI').classList.toggle('open')};
+  const g=$('swGo');if(g)g.onclick=()=>{S.now=swK;save();drawSw()}}
+function draw(){drawSw();
   {const rl=$('raidL');if(rl){rl.style.display=S.deck==='single'?'':'none';$('raid').checked=!!S.raid}}
   {const dn=$('deckNote');if(dn)dn.textContent=S.deck==='single'?'사냥 먼저 쪽 계획을 다 한 뒤 남는 재료로 짠 보스 덱 추가분이에요. 보스 덱에만 있는 도술·스타일만 나오고, 겹치는 용맹의 기운은 사냥 쪽에서 셈.':S.hd==='pm'?'순서: '+PMDECK.join(' › ')+' · 궁극기 대폭발':'사냥 덱 도술과 장비·기운을 같이 봐요. 보스 덱은 옆 버튼에서 추가분만 봐요.'}
   document.querySelectorAll('.seg button[data-d]').forEach(b=>b.classList.toggle('on',b.dataset.d===S.deck));
