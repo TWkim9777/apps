@@ -245,13 +245,14 @@ const SELL=[{id:'danbox',n:'단 상자',p:3,o:750,how:'box'},{id:'luck',n:'행�
 // 매일: 단각 상점(위에서부터 먼저 사요. 단각이 모자라면 아래 것은 계획에 안 넣음)
 const dan=(id,t,s,need,get)=>({id,t,s,add:m=>m.dan>=need?{...get,dan:-need}:null,buy:()=>({...get,dan:-need})});
 const SHOP={d:[dan('d_yohon','단각 상점 요혼석 100개','단각 1,000(10씩 100번)',1000,{yohon:100}),
+  {id:'d_geumok',t:'잡화 금전 상점 금옥이의 겨울 지원 상자 ×2',s:'금전 5,000씩 하루 2번 · 1개에 요혼석 200·가호 주머니 20·재조율권 선택 상자 5·영기 수련 가속권 6 · 12/30 04:59까지',until:Date.UTC(2026,11,29,20),add:m=>m.geum>=10000?{yohon:400,geum:-10000}:null,buy:()=>({yohon:400,geum:-10000})}, // 12-23 공식 업데이트 안내: 요혼석 1개 = 25금전(단 상자 경로보다 쌈)
   dan('d_legend','단각 상점 전설 비법서 10개','단각 1,000(100씩 10번)',1000,{legend:10}),
   dan('d_book','단각 상점 도술 요령서 30개','단각 3,000(100씩 30번)',3000,{book:30}),
   dan('d_gaho','단각 상점 전설 가호 정수 10개','단각 1,000(100씩 10번)',1000,{gaho:10}),
   dan('d_yeop','단각 상점 엽전 100만','단각 1,000(10씩 100번)',1000,{yeop:1000000})],
  w:[{id:'w_cheon1',t:'잡화 상점 2곳 천요석 40개',s:'엽전 800만(10만×20·30만×20)',add:m=>m.yeop>=8000000?{cheon:40,yeop:-8000000}:null,buy:()=>({cheon:40,yeop:-8000000})},
   {id:'w_cheon2',t:'성장 금전 상점 천요석 25개',s:'금전 25,000 · 거래소가 더 싸면 거기서(아래 사고팔기)',buy:()=>({cheon:25,geum:-25000})},
-  {id:'w_heuk',t:'흑전 상점 요혼석 ×10 묶음',s:'10흑전씩 주 30번',add:m=>{const k=Math.min(30,Math.floor(m.heuk/10));return k?{yohon:k*10,heuk:-k*10}:null},buy:m=>{const k=Math.min(30,Math.floor(m.heuk/10));return {yohon:k*10,heuk:-k*10}}},
+  {id:'w_heuk',t:'흑전 상점 요혼석 ×10 묶음',s:'10흑전씩 주 30번 · 모자란 흑전은 단각 상점에서 단각 12개에 1개(하루 500개)',add:m=>{const h=Math.min(300,Math.max(m.heuk||0,0)),need=300-h;if((m.dan||0)<need*12){const k=Math.floor((h+Math.floor(Math.max(m.dan||0,0)/12))/10);if(!k)return null;const uh=Math.min(h,k*10),ud=(k*10-uh)*12;return {yohon:k*10,heuk:-uh,dan:-ud}}return {yohon:300,heuk:-h,dan:-need*12}},buy:m=>{const h=Math.min(300,Math.max(m.heuk||0,0));return {yohon:300,heuk:-h,dan:-(300-h)*12}}}, // 12-23: 흑전 = 단각 12개(정기단 경로 삭제)
   {id:'w_jeong',t:'단각 상점 기운 정수 ×4',s:'단각 10씩 주 10번(종류 확인 필요)'}]};
 
 const S=JSON.parse(localStorage.getItem('kkaebi')||'{}');
@@ -342,7 +343,7 @@ function plan(){
   for(const t in CFT){const v=S.cf[t]||[];pool['cf_'+t]=(+v[0]||0)+(+v[1]||0)/10+(+v[2]||0)/100}pool.cf_box=(+S.cf.box||0)/10;
   pool.dosa=0; // 천요석 제작(잠재된 천요석+요혼석 10)은 12-2~12-16 이벤트였고 끝남(게임지식 글). 지금은 잡화 상점·거래소만
   const bonus={};
-  SHOP.d.concat(SHOP.w).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add)return;const a=it.add(pool);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
+  SHOP.d.concat(SHOP.w).filter(it=>!it.until||Date.now()<it.until).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add)return;const a=it.add(pool);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
   const W={};for(const k in NAME)W[k]=1/Math.max(pool[k]||0,1);W.cheon=1/Math.max((pool.cheon||0)+pool.dosa,1);W.dosa=0;
   // 금전은 천요석(상점 1,000·거래소 중 싼 값)으로 바뀌는 만큼만 값을 침. 거래소에서 살 수 있는 건 그 값보다 비싸게 치지 않음
   // 금전은 가진 양으로 값을 매기고(4만 남짓이면 교체 1번에 거의 다 씀), 천요석으로 바꿀 수 있으니 그보다 싸게는 안 침
@@ -361,6 +362,7 @@ function plan(){
     {const sh=Math.ceil((o.cheon||0)-Math.max(base.cheon||0,0)-1e-6);
       if(sh>0&&10*W.yohon+50000*W.yeop<mp('cheon')*W.geum){const k=Math.max(0,Math.min(sh,Math.floor(base.dosa||0),Math.floor((Math.max(base.yohon||0,0)-(o.yohon||0))/10),Math.floor((Math.max(base.yeop||0,0)-(o.yeop||0))/50000)));
         if(k>0){o.cheon-=k;o.yohon=(o.yohon||0)+10*k;o.yeop=(o.yeop||0)+50000*k;o.dosa=k;buy.dosa=k}}}
+    {const sh=(o.heuk||0)-Math.max(base.heuk||0,0);if(sh>1e-6){const n=Math.ceil(sh-1e-6);o.heuk-=n;o.dan=(o.dan||0)+12*n;buy.heukd=n}} // 12-23: 흑전 = 단각 12개
     {let bx=Math.max(base.box||0,0)-(o.box||0);for(const k of ['life','yeo','mong']){const sh=(o[k]||0)-Math.max(base[k]||0,0);if(sh>1e-6&&bx>0){const m=Math.min(Math.ceil(sh),Math.floor(bx));if(m>0){o[k]-=m;o.box=(o.box||0)+m;bx-=m;buy.ebox=(buy.ebox||0)+m}}}}
     for(const k in MKT){const have=Math.max(base[k]||0,0);if(o[k]>have+1e-6&&mp(k)>0){const n=Math.ceil(o[k]-have);o[k]-=n;o.geum=(o.geum||0)+n*mp(k);buy[k]=n}}
     // 노랑 제작 재료: 가진 것 → 보라 선택 상자는 피혁에만(파랑이 가장 비싸고(14금전) 6개 제작 중 5개에 들어감) → 모자란 만큼 파랑을 사서 합성
@@ -386,7 +388,7 @@ function plan(){
     T.forEach(t=>{if(goal&&t===goal.t)return;const st=t.next(lv[t.key]);if(!st||!fits(st.c,base))return;const sc=score(t);if(better(sc,ps)){ps=sc;pick={t,st}}});
     if(!pick)break;
     const {t,st}=pick,a=adj(st.c);for(const k in a.c)left[k]-=a.c[k];
-    const bn=Object.keys(a.buy).map(k=>k==='dosa'?`도사당에서 천요석 ${a.buy[k]}개 만들기(요혼석 ${a.buy[k]*10}·엽전 ${a.buy[k]*5}만)`:k==='ebox'?`영웅 선택 상자 ${a.buy[k]}개를 정수로`:k==='box'?`보라 선택 상자 ${a.buy[k]}개 열기`:k.startsWith('cf_')?`거래소에서 파랑 ${CFT[k.slice(3)][0]} ${a.buy[k]}개 사서 합성`:`거래소에서 ${MKT[k][0]} ${a.buy[k]}개 사기`).join(' · ');
+    const bn=Object.keys(a.buy).map(k=>k==='dosa'?`도사당에서 천요석 ${a.buy[k]}개 만들기(요혼석 ${a.buy[k]*10}·엽전 ${a.buy[k]*5}만)`:k==='heukd'?`단각 ${(a.buy[k]*12).toLocaleString()}개로 흑전 ${a.buy[k]}개 사기`:k==='ebox'?`영웅 선택 상자 ${a.buy[k]}개를 정수로`:k==='box'?`보라 선택 상자 ${a.buy[k]}개 열기`:k.startsWith('cf_')?`거래소에서 파랑 ${CFT[k.slice(3)][0]} ${a.buy[k]}개 사서 합성`:`거래소에서 ${MKT[k][0]} ${a.buy[k]}개 사기`).join(' · ');
     steps.push({key:t.key,n:stepName(t,lv[t.key]),from:lv[t.key],...st,c:a.c,note:[st.note,bn].filter(Boolean).join(' · '),first:!steps.some(x=>x.key===t.key)});lv[t.key]++;
   }
   // 다음 목표: 지금은 못 하지만 효율 좋은 것
@@ -464,7 +466,7 @@ function drawPrice(){
   document.querySelectorAll('.pv').forEach(i=>i.onchange=()=>{const k=i.dataset.k,v=i.value.replace(/,/g,'');if(k.startsWith('p_'))S.price[k.slice(2)]=+v||0;else S.mk[k]=v;S.mkAt=Date.now();save();draw()});
 }
 function drawShop(){
-  ['d','w'].forEach(p=>{$('shop_'+p).innerHTML=SHOP[p].map(it=>`<label class="ck"><input type="checkbox" data-p="${p}" data-id="${it.id}" ${S.ck[p][it.id]?'checked':''}><span><b>${it.t}</b><small>${it.s}</small></span></label>`).join('')});
+  ['d','w'].forEach(p=>{$('shop_'+p).innerHTML=SHOP[p].filter(it=>!it.until||Date.now()<it.until).map(it=>`<label class="ck"><input type="checkbox" data-p="${p}" data-id="${it.id}" ${S.ck[p][it.id]?'checked':''}><span><b>${it.t}</b><small>${it.s}</small></span></label>`).join('')});
   document.querySelectorAll('.ck input').forEach(c=>c.onchange=()=>{const p=c.dataset.p,id=c.dataset.id,it=SHOP[p].find(z=>z.id===id);
     snap((c.checked?'체크 ':'체크 풀기 ')+it.t);S.ck[p][id]=c.checked;
     if(c.checked){if(it.buy){const d=applyDelta(it.buy(ownRaw()),1);S.ckd[id]=d;MSG=`${it.t}: ${deltaText(d)}`}else MSG=`${it.t}: 정수 종류를 몰라 재료 칸은 그대로예요`}
