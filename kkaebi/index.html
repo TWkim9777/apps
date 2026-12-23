@@ -240,7 +240,7 @@ const DPSB={raid:{b:816},pm:{b:2380,'용맹의 기운':{5:2380,6:2663},'화염 �
 function bundleAt(deck,n,s){const D=DPSB[deck],P=D&&D[n];if(!P||s>=6)return null;const ks=Object.keys(P).map(Number).filter(k=>k<=s);if(!ks.length)return null;
   const k=Math.max(...ks),g=(P[6]-P[k])/D.b*100;if(!(g>0))return null;const c={};let cp=0;for(let t=s;t<6;t++){const st=skillStep(n,t);if(!st)return null;for(const m in st.c)c[m]=(c[m]||0)+st.c[m];cp+=st.cp}
   return {g,c,cp,from:s}}
-const ATK0=45866; // 12-22 본인 상세 능력치 공격력
+const ATK0=46504; // 12-22 본인 상세 능력치 45,866 + 12-23 수호자 반지 638
 // 같은 날 같은 덱에서 '추천 우선순위로 맞추기'만 눌러도 473%→508%(+7.4%). 재료 0
 // 12-23 무료 ★ 맞바꾸기(같은 전설끼리, 재료 0). 깨비지지 덱 빌더 추천 우선순위 값, 강타·헌신·파멸 49·강인 29, 무기 0%
 // 지금 508 · 돌풍6↔용맹0 527 · 돌풍6↔요기1 532 · 둘 다(대검5↔용맹) 526 · 하늘6↔용맹0 575
@@ -285,11 +285,12 @@ function skillStep(n,s){
 const GEAR={'투구':1,'신발':2,'무기':4,'목걸이':0};
 // 12-22 본인 게임 돌파 화면 캡처(1회 비용·성공률) + 깨비지지 강화 계산기(돌파 보장: 1번 실패하면 다음은 성공 → 평균 시도 = 2 − 성공률, 최대 2번).
 // 빨간 재료 = 천요석(깨비지지 신발 ★2→3 평균 천요석 27 = 21×1.3으로 확인). 전투력 = 단계 능력치 차이 × 깨비지지 '능력치 1당 전투력'(W1, 본인 상태)
-const GSTEP={'투구':{1:{try:{yohon:80,cheon:14,legend:7,yeop:400000},p:.8,st:{hp:379,def:96,crit:16}}},
- '신발':{2:{try:{yohon:80,cheon:21,legend:7,yeop:400000},p:.7,st:{hp:505,def:128,mv:2.29}}},
- '목걸이':{0:{try:{yohon:108,cheon:10,legend:9,yeop:540000},p:.9,st:{hp:460,cres:36}}}};
-function gearStep(n,s){if(n==='무기')return WEAPON[s]?{...WEAPON[s],c:{...WEAPON[s].c}}:null;const g=(GSTEP[n]||{})[s];if(!g)return null;
-  const t=2-g.p,c={};for(const k in g.try)c[k]=Math.round(g.try[k]*t*10)/10;return {c,cp:cpOf(g.st),worst:2,rate:g.p,note:g.note}}
+// 12-24 깨비지지 장비 강화 계산기에서 ★5까지 잼(반지·투구): 능력치 증가 = 기본값 × 같은 비율, 1회 비용은 장신구·방어구 두 가지. 투구 ★1→2·신발 ★2→3·목걸이 ★0→1을 따로 잰 값과 맞음. 돌파는 +50 뒤
+const BRK=[.0445,.0463,.0483,.0502,.0523],BRP=[.9,.8,.7,.55,.4],BRC={장:{yohon:108,legend:9,yeop:540000,ch:[10,18,27,36,46]},방:{yohon:80,legend:7,yeop:400000,ch:[7,14,21,28,35]}};
+const brkStep=(kind,base,s)=>{if(!(s>=0&&s<5))return null;const B=BRC[kind],st={};for(const k in base)st[k]=Math.round(base[k]*BRK[s]*100)/100;return {try:{yohon:B.yohon,cheon:B.ch[s],legend:B.legend,yeop:B.yeop},p:BRP[s],st}};
+const GBASE={'투구':['방',{hp:8084,def:2059,crit:352}],'신발':['방',{hp:10464,def:2666,mv:3.98}],'목걸이':['장',{hp:10353,cres:810}]};
+function gearStep(n,s){if(n==='무기')return WEAPON[s]?{...WEAPON[s],c:{...WEAPON[s].c}}:null;const G=GBASE[n],g=G&&brkStep(G[0],G[1],s);return g?brkOut(g):null}
+function brkOut(g){const w=PITY[RATE.indexOf(g.p)]+1,t=TRY[RATE.indexOf(g.p)],c={};for(const k in g.try)c[k]=Math.round(g.try[k]*t*10)/10;return {c,cp:cpOf(g.st),atk:Math.round(g.st.atk||0),worst:w,rate:g.p}}
 // ── 기운 발현(능력치당 전투력으로 추정) ──
 // 기운 발현: 깨비지지 기운 발현 계산기 능력치 표 × 스펙업 계산기 '능력치 +1 당 전투력'(12-22, 본인 상세 능력치 기준)
 const W1={atk:5.1,acc:6.3,crit:9.5,cres:11.7,def:1.9,hp:.77,eva:2.2,block:4.7,regen:2.5,mv:16.4}; // mv: 이동 속도 +1%당(12-22 깨비지지)
@@ -343,8 +344,8 @@ function armStep(cost,st,top){return s=>{if(s===59&&top){const g=top.gg;return {
 // 스타일·무기 강화: +49→50 개방, 그 뒤 한 단계씩
 const STY=s=>s===49?{c:{yeop:3000000,yohon:500},est:1}:{est:1}; // 저격 말고는 깨비지지 전투력 값이 없어 '값 필요'(붙여 넣으면 들어감)
 const ENH={'강타 강화':{lv:49,deck:'aoe',step:STY},'헌신 강화':{lv:49,deck:'aoe',step:STY},'강인 강화':{lv:29,deck:'aoe',step:STY},'절명 강화':{lv:49,deck:'single',step:STY},
- '저격 강화':{lv:49,deck:'single',step:s=>s===49?{c:{yeop:3000000,yohon:500},cp:1362}:s<52?{c:{yeop:600000,gok:12,book:20},cp:[1433,1439][s-50]}:null},
- '파멸 강화':{lv:49,deck:'aoe',step:s=>s===49?{c:{yeop:3000000,yohon:500},cp:638,est:1}:s<100?{c:{yeop:600000,gok:12,book:20},cp:671+3*(s-50),est:1}:null},
+ '저격 강화':{lv:49,deck:'single',step:s=>s===49?{c:{yeop:3000000,yohon:500},cp:1362}:s>49&&s<52?{c:{yeop:600000,gok:12,book:20},cp:[1433,1439][s-50]}:null},
+ '파멸 강화':{lv:49,deck:'aoe',step:s=>s===49?{c:{yeop:3000000,yohon:500},cp:638,est:1}:s>49&&s<100?{c:{yeop:600000,gok:12,book:20},cp:671+3*(s-50),est:1}:null},
  // 무기 강화(12-22 깨비지지 장비 강화 계산기 단계표 + 본인 캡처 +50→51 공격력 +128). 공격력 합: +53 +389, +56 +402, +59 +413(+50 기준). +60은 금강 요혼석 200이라 값 필요
  '무기 강화':{lv:50,step:s=>{if(s<50||s>58)return null;const b=s<53?0:s<56?1:2,c=[{legend:50,gok:20,yeop:2000000},{legend:100,gok:20,yeop:4500000},{legend:150,gok:20,yeop:8250000}][b];
    const a=[128,130,131,134,134,134,138,138,137][s-50];return {c:{...c},atk:a,cp:cpOf({atk:a})}}},
@@ -365,7 +366,14 @@ const SWC={'허리띠':{c:{yeop:3990000,yohon:150,legend:81},cp:3305,note:'거�
 // 되팔기: 성장한 전설은 거래소 등록 불가, 환원하면 다시 됨(12/16~). 재료는 귀속으로 돌아오고 엽전·재조율은 안 돌아옴. 거래소 수수료 10%(깨비지지)
 const ACC=['귀걸이','팔찌','반지'],resale=g=>Math.floor(g*.9);
 for(const n of ACC)SWC[n].note+='. 산군 도안이 있으면 수호자 말고 산군으로(재료·능력치 같고 피해 증가 세트가 붙음)';
-const SWNEXT={};
+// 12-24 바꾼 전설의 윗단계(본인 지적: 반지가 +39에서 끝나 있었음). 비용은 깨비지지 장비 강화 계산기 '단계별 재료'(장신구: 반지로, 방어구: 장갑으로 잼), 능력치 = 기본값(도깨비지지 장비 도감) × 강화 비율(반지 +19 13.9%·+29 23.0%·+39 33.2%·+49 44.4%·+50 47.5%, 장갑도 1% 안쪽으로 같음). ★은 위 BRK 표
+const UPR={19:.1386,29:.2304,39:.3316,49:.4443,50:.4751},UPC={장:{29:[130,54,2785000],39:[200,72,3817500],49:[260,81,4490000],50:[330,0,1562500]},방:{39:[150,45,2550000],49:[200,54,3160000],50:[250,0,1250000]}},
+ SWLV={'반지':39,'팔찌':19,'귀걸이':19,'장갑':29,'각반':29,'허리띠':29},
+ SWB={'반지':{hp:5381,atk:2637},'팔찌':{hp:7831,block:1757,eva:1479},'귀걸이':{hp:10944,crit:949},'장갑':{hp:7218,def:1836,acc:698},'각반':{hp:12254,def:2083},'허리띠':{hp:8156,def:2079,regen:1311}};
+for(const n in SWLV){const C=UPC[ACC.includes(n)?'장':'방'],L=[19,29,39,49,50].filter(l=>l>=SWLV[n]),T=[];
+  for(let i=1;i<L.length;i++){const st={};for(const k in SWB[n])st[k]=Math.round(SWB[n][k]*(UPR[L[i]]-UPR[L[i-1]]));const [y,b,z]=C[L[i]],c={yohon:y,yeop:z};if(b)c.legend=b;T.push({n:`전설 ${n} +${L[i-1]}→${L[i]}`,c,atk:st.atk||0,cp:cpOf(st)})}
+  for(let i=0;i<5;i++)T.push({n:`전설 ${n} ★${i}→${i+1}`,...brkOut(brkStep(ACC.includes(n)?'장':'방',SWB[n],i))});const plus=T.length-5;
+  ETC['전설 '+n]={lv:0,max:T.length,need:n+' 교체',name:s=>T[s]?T[s].n:`전설 ${n} ★${s-plus}→${s-plus+1}`,step:s=>T[s]||null,T}}
 // 수호자 방어구 제작(12-22 본인 캡처): 도안 1 + 노랑 재료 2종 20개씩 + 요혼석 100 + 신기 가루 5,000 + 엽전 50만. 만든 건 0강·귀속이라 거래소 0강과 강화 비용이 같음
 // 재료: 파랑 10 = 보라 1, 보라 10 = 노랑 1(본인 말). 파랑만 거래소에서 삼. 보라 선택 상자(레이드, 하루 1개)는 보라 4종 중 1개
 // 도안: 각반·허리띠는 가지고 있음, 장갑은 거래소 890. 장신구(귀걸이·팔찌·반지) 제작 재료는 캡처 없음 → 사기만
@@ -482,7 +490,7 @@ function tracks(){
   const boss=deck==='single';
   (boss?BOSSONLY:DECK.aoe).forEach(n=>{if(!boss&&fsPend()&&fsSkill(n))return;add(n+'|돌파',n,s=>skillStep(n,s),1)}); // 맞바꾸기 전에는 맞바꿀 도술(대검·돌풍·용맹)을 권하지 않음(어차피 ★이 옮겨감)
   if(!boss){for(const n in GEAR)add(n+'|돌파',n,s=>gearStep(n,s));
-  for(const n in ETC)add(n,n,ETC[n].step);}
+  for(const n in ETC)if(!ETC[n].need||S.lv[ETC[n].need])add(n,n,ETC[n].step);}
   for(const n in ENH)if(boss?ENH[n].deck==='single':ENH[n].deck!=='single'&&!(S.hd==='pm'&&/^(강타|강인)/.test(n)))add(n,n,ENH[n].step);
   if(!boss)for(const n in SWAP){const [ty,pr,real]=SWAP[n];
     if(!S.lv[n+' 교체'])add(n+' 교체',n,s=>{if(s!==0||!SWC[n])return null;const w=SWC[n],buy={c:{...w.c,geum:+(S.price[n]??pr)*(w.qty||1)},cp:w.cp,atk:w.atk||0,note:w.note+`. 나중에 환원해서 같은 값에 되팔면 ${resale(+(S.price[n]??pr)).toLocaleString()}금전이 돌아와요(수수료 10%, 엽전은 안 돌아옴)`},r=CRAFT[n];
@@ -490,8 +498,7 @@ function tracks(){
       // 귀속 장비도 각성 재료로 됨(12-22 묘선생). 착용 1개 + 각성 재료 q-1개를 k개 만들고 나머지는 거래소에서 사는 경우 중 가장 싼 것
       const q=w.qty||1,P=+(S.price[n]??pr),mkk=k=>{const m={c:{...w.c,yohon:(w.c.yohon||0)+100*k,yeop:(w.c.yeop||0)+500000*k,['cf_'+r.m[0]]:20*k,['cf_'+r.m[1]]:20*k},cp:w.cp,atk:w.atk||0,note:`${k>1?k+'개 ':''}만들기(${dop(n)?'도안 '+(dop(n)*k)+'금전 · ':''}신기 가루 ${(5000*k).toLocaleString()} · 귀속)${q>k?` + ${q-k}개 거래소에서 사기`:''} 뒤 ${w.note.replace(/^.*사서(\(1개는 각성용\))? /,'')}`};const g=dop(n)*k+P*(q-k);if(g)m.c.geum=g;return m};
       let mk=null;for(let k=q;k>=1;k--){const m=mkk(k),f=CTX.fit(m.c);if(!mk||(f&&!CTX.fit(mk.c))||(f===CTX.fit(mk.c)&&CTX.w(m.c)<CTX.w(mk.c)))mk=m}
-      const fb=CTX.fit(buy.c),fm=CTX.fit(mk.c);if(fb!==fm)return fm?mk:buy;return CTX.w(mk.c)<CTX.w(buy.c)?mk:buy});
-    else add(n+' 전설|돌파',n+'(전설)',s=>(SWNEXT[ty]||{})[s]||null);}
+      return CTX.g(mk.c)<=CTX.g(buy.c)?mk:buy});} // 12-24: 요혼석 100개가 모자란다고 금전 2.9만짜리를 사라고 하던 것 고침 → 금전이 덜 드는 쪽으로만
   // 붙여 넣은 것 중 위에 없는 것(가호·강화·개방 등)
   const seen=new Set(T.map(t=>t.key));
   (boss?[deck]:[deck,other]).forEach(d=>Object.keys(S.paste[d]).forEach(k=>{const key=k.slice(0,k.lastIndexOf('|'));
@@ -501,12 +508,14 @@ function tracks(){
     add(key,key.split('|')[0],()=>null)}));
   return T;
 }
-const cfp=t=>+(S.mk['cf_'+t]??CFT[t][1])||0,dop=n=>+(S.mk['d_'+n]??CRAFT[n].d)||0;
+const cfp=t=>+(S.mk['cf_'+t]??CFT[t][1])||0,boxN=k=>+((S.bx||{})[k]??BXS.find(x=>x[0]===k)[2])||0,
+ // 12-24: 장신구 도안 선택 상자는 1개뿐 → 아직 안 바꾼 장신구 중 앞에서부터 상자 수만큼만 공짜, 나머지는 거래소 도안 값(반지 도안 12-22 시세 1,449로 침)
+ accFree=n=>['팔찌','귀걸이','반지'].filter(x=>!S.lv[x+' 교체']).slice(0,boxN('ring')).includes(n),dop=n=>+(S.mk['d_'+n]??(ACC.includes(n)&&!accFree(n)?1449:CRAFT[n].d))||0;
 const mp=k=>+(S.mk[k]??MKT[k][1])||0,cheonP=()=>Math.min(1000,mp('cheon')||1000);
 const typeOf=key=>key.includes('|')?key.split('|')[1]:'';
 function stepName(t,s){const ty=typeOf(t.key);
   if(ty==='돌파')return `${t.label} ★${s}→${s+1}`;if(ty)return `${t.label} +${s}→${s+1} ${ty}`;
-  if(t.key.endsWith(' 교체'))return `${t.label} 영웅 → 전설 교체`;if(ENH[t.key])return t.key==='무기 강화'||s!==49?`${t.label} +${s}→${s+1}`:`${t.label} +49→50 개방`;
+  if(t.key.endsWith(' 교체'))return `${t.label} 전설로 바꾸고 +${SWLV[t.label]}까지`;if(ENH[t.key])return t.key==='무기 강화'||s!==49?`${t.label} +${s}→${s+1}`:`${t.label} +49→50 개방`;
   if(ETC[t.key]&&ETC[t.key].name)return ETC[t.key].name(s);
   return t.label==='생명 레벨'?`생명 기운 Lv${s}→${s+1}`:`${t.label.replace(' 돌파','')} 기운 7단계 돌파`;}
 function costText(c){return Object.keys(NAME).filter(k=>c[k]>0).map(k=>NAME[k]+' '+fmt(c[k])).join(' · ')}
@@ -523,7 +532,7 @@ function applyDelta(d,sign){const out={};
     const u=UNIT[k]||1,cur=parseFloat(S.m[k])||0,nv=Math.max(0,cur+v/u);S.m[k]=String(u>1?Math.round(nv*10)/10:Math.round(nv));S.autoK[k]=1;out[k]=v}
   return out}
 function deltaText(d){return Object.keys(d).filter(k=>d[k]&&k!=='dosa').map(k=>(k==='cf_box'?'보라 선택 상자':k==='cf_bbox'?'파랑 선택 상자':k.startsWith('cf_')?'노랑 '+CFT[k.slice(3)][0]:NAME[k]||k)+' '+(d[k]>0?'+':'−')+(k==='cf_box'||k==='cf_bbox'?Math.round(Math.abs(d[k])):fmt(Math.abs(d[k])))).join(', ')}
-function snap(label){S.undo.push({label,cur:{...(S.cur||{})},now:S.now,hd:S.hd,cp:S.cp,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
+function snap(label){S.undo.push({label,bx:{...(S.bx||{})},cur:{...(S.cur||{})},now:S.now,hd:S.hd,cp:S.cp,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
 function fillInputs(){document.querySelectorAll('#mats input').forEach(i=>{i.value=S.m[i.dataset.k]??'';i.parentNode.classList.toggle('auto',!!S.autoK[i.dataset.k])});drawSync();document.querySelectorAll('.cf').forEach(i=>{const t=i.dataset.t;i.value=t==='box'||t==='bbox'?(S.cf[t]??''):((S.cf[t]||[])[+i.dataset.i]??'')})}
 {let F={};try{F=JSON.parse(localStorage.getItem('kkaebi_fold')||'{}')}catch(e){}
 document.querySelectorAll('details').forEach((d,i)=>{const k=d.dataset.f||(d.querySelector('summary').firstChild.textContent.trim().slice(0,12));if(k in F)d.open=F[k];d.addEventListener('toggle',()=>{F[k]=d.open;try{localStorage.setItem('kkaebi_fold',JSON.stringify(F))}catch(e){}})})}
@@ -536,11 +545,15 @@ function drawSync(){const el=$('sync');if(!el)return;const at=S.syncAt,days=at?M
 function expTries(x){let e=0;for(let k=0;k<x.worst;k++)e+=Math.pow(1-x.rate,k);return e}
 function doneStep(x,n){const T=x.rate&&x.worst>1?expTries(x):0,f=T&&n?n/T:1,c={};if(x.per&&n)for(const k in x.per)c[k]=x.per[k]*n;else for(const k in x.c)c[k]=x.c[k]*f;
   if(x.c.dosa&&x.raw){for(const k in c)delete c[k];for(const k in x.raw)c[k]=x.raw[k]*f;const sh=Math.max(0,Math.ceil((c.cheon||0)-(+S.m.cheon||0)-1e-6));if(sh){c.cheon-=sh;c.yohon=(c.yohon||0)+10*sh;c.yeop=(c.yeop||0)+50000*sh;c.dosa=sh}} // 실제 시도 횟수만큼 쓰고, 모자란 천요석만 만든 것으로 침
-  snap(x.n);const d=applyDelta(c,-1);S.lv[x.key]++;curAdd(x.key,1);S.cp=(+S.cp||0)+(x.cp||0);MSG=`${x.n}${n?` (${n}번 만에)`:''}: ${deltaText(d)||'뺀 재료 없음'}`;save();fillInputs();draw();drawState()}
-function plan(inner){
+  snap(x.n);{const n=x.key.replace(' 교체','');if(n!==x.key&&ACC.includes(n)&&x.c.geum===undefined&&accFree(n)&&boxN('ring')>0)S.bx={...S.bx,ring:String(boxN('ring')-1)}}const d=applyDelta(c,-1);S.lv[x.key]++;curAdd(x.key,1);S.cp=(+S.cp||0)+(x.cp||0);MSG=`${x.n}${n?` (${n}번 만에)`:''}: ${deltaText(d)||'뺀 재료 없음'}`;save();fillInputs();draw();drawState()}
+// 12-24: 재료 값을 가진 양으로만 매기면 끝까지 남는 엽전·비법서·요령서도 아끼게 됨 → 한 번 짜 보고, 쓴 비율만큼만 값을 쳐서 다시 짬(요혼석·천요석·금전은 그대로)
+let WADJ=null;
+function plan(){WADJ=null;const a=plan1(),A={};for(const k of ['yeop','legend','book']){const p=a.pool0[k]||0;A[k]=p>0?Math.min(1,Math.max(.2,1-Math.max(0,a.left[k]||0)/p)):1}
+  WADJ=A;try{return plan1()}finally{WADJ=null}}
+function plan1(inner){
   resetCheck();
   // 보스 추가: 사냥 덱 계획을 먼저 돌리고 남은 재료로만 보스 덱 추가분을 고름(본인 12-23: 사냥이 바탕)
-  let H=null;if(S.deck==='single'&&!inner){S.deck='aoe';try{H=plan(true)}finally{S.deck='single'}}
+  let H=null;if(S.deck==='single'&&!inner){S.deck='aoe';try{H=plan1(true)}finally{S.deck='single'}}
   const own={};MATS.forEach(([k])=>own[k]=(parseFloat(S.m[k])||0)*(UNIT[k]||1));
   const pool=H?{...H.left}:{...own}; // 기운 선택 상자(본인 말: 1개 = 기운 정수 1개)는 생명·여명·몽환 중 모자란 것에 adj가 씀
   for(const t in CFT){const v=S.cf[t]||[];pool['cf_'+t]=(+v[0]||0)+(+v[1]||0)/10+(+v[2]||0)/100}pool.cf_box=(+S.cf.box||0)/10;pool.cf_bbox=(+S.cf.bbox||0)/100;
@@ -548,7 +561,7 @@ function plan(inner){
   pool.dosa=Math.max(0,100-(S.ck.dosa||0)); // 12-24 바로잡음: 요혼석 10 + 엽전 5만 → 천요석 1(성공 100%)은 상시 제작식(공식 공지 7762)이고 본인 게임 화면은 주 100개. 끝난 건 정기단으로 사는 '잠재된 천요석' 이벤트뿐. 이번 주 만든 수는 '했어요'로만 셈
   const bonus={};
   if(!H)SHOP.d.concat(SHOP.w).filter(it=>!it.until||Date.now()<it.until).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add||enough(it.id,own))return;const a=it.add(pool);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
-  const W={};for(const k in NAME)W[k]=1/Math.max(pool[k]||0,1);W.cheon=1/Math.max((pool.cheon||0)+pool.dosa,1);W.dosa=0;
+  const W={};for(const k in NAME)W[k]=1/Math.max(pool[k]||0,1);W.cheon=1/Math.max((pool.cheon||0)+pool.dosa,1);W.dosa=0;if(WADJ)for(const k in WADJ)W[k]*=WADJ[k];
   // 금전은 천요석(상점 1,000·거래소 중 싼 값)으로 바뀌는 만큼만 값을 침. 거래소에서 살 수 있는 건 그 값보다 비싸게 치지 않음
   // 금전은 가진 양으로 값을 매기고(4만 남짓이면 교체 1번에 거의 다 씀), 천요석으로 바꿀 수 있으니 그보다 싸게는 안 침
   for(const k in MKT)if(mp(k)>0&&!NOGOLD[k])W[k]=Math.min(W[k],mp(k)*W.geum);
@@ -578,7 +591,7 @@ function plan(inner){
       if(sh>1e-6){const n=Math.ceil(sh*100-1e-6);o[k]-=sh;o.geum=(o.geum||0)+n*cfp(t);buy[k]=n}}
     return {c:o,buy,eb}};
   const fits=(c,base=left)=>{const a=adj(c,base).c;return Object.keys(a).every(k=>(base[k]||0)>=a[k]-1e-6)};
-  CTX={w:c=>wcost(adj(c).c),fit:c=>fits(c)};
+  CTX={w:c=>wcost(adj(c).c),fit:c=>fits(c),g:c=>adj(c).c.geum||0};
   // 한 트랙에서 다음 1~3단계를 묶어 보고 가장 좋은 묶음의 효율을 그 트랙 점수로 씀(앞이 싸고 뒤가 큰 경우를 놓치지 않게)
   // 정렬 기준(본인 12-22): 깡공 1순위, 전투력 2순위 → 재화당 공격력이 큰 것 먼저, 같거나 둘 다 0이면 재화당 전투력
   const better=(x,y)=>{if(!y)return true;if(!x)return false;if(S.view==='cp'){if(Math.abs(x.c-y.c)>1e-9*Math.max(x.c,y.c))return x.c>y.c;return x.a>y.a}if(S.view==='dps'&&Math.abs(x.d-y.d)>1e-9*Math.max(x.d,y.d))return x.d>y.d;if(Math.abs(x.a-y.a)>1e-9*Math.max(x.a,y.a))return x.a>y.a;return x.c>y.c};
@@ -608,17 +621,20 @@ function plan(inner){
   const goals=T.map(t=>{const st=t.next(lv[t.key]);if(!st||half(t))return null;
     const a=adj(st.c).c,miss=Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>NAME[k]+' '+fmt(a[k]-(left[k]||0)));
     return {key:t.key,from:lv[t.key],n:stepName(t,lv[t.key]),...st,dps:dpsOf(t.key,lv[t.key],st),miss,lack:Object.fromEntries(Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>[k,a[k]-(left[k]||0)])),sc:score(t)}}).filter(Boolean).sort((a,b)=>better(a.sc,b.sc)?-1:better(b.sc,a.sc)?1:0).slice(0,5);
-  const nodata=T.filter(t=>!(ETC[t.key]&&ETC[t.key].max<=lv[t.key])&&!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
+  const nodata=T.filter(t=>!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
   const bundles=Object.keys(DPSB[dkB()]||{}).filter(n=>n!=='b'&&!(dk()==='aoe'&&fsPend()&&fsSkill(n))).map(n=>{const B=bundleAt(dkB(),n,S.lv[n+'|돌파']||0);if(!B)return null;const w=wcost(adj(B.c,pool0).c);return {n,...B,e:(S.view==='cp'?B.cp:B.g)/w,fit:fits(B.c,pool0),boss:S.deck==='single'&&DECK.aoe.includes(n)}}).filter(Boolean).sort((a,b)=>b.e-a.e);
   return {steps,hs:H?H.steps:steps,goals,nodata,bonus,hold,left:lastBase||left,pool0,bundles};
 }
 
 // 모자란 재료가 매일·매주 상점만으로 언제 모이는지(사냥·이벤트로 얻는 건 안 셈, 다른 데 안 쓴다고 봄)
-function etaText(lack){const D=864e5,k6=Date.now()+3*36e5,base=Math.floor(k6/D);let need={...lack},g=parseFloat(S.m.geum)||0;if(!S.ck.d.d_geumok)g-=10000;const known=['yohon','cheon','gok'];
+function etaText(lack){const D=864e5,base=Math.floor((Date.now()+3*36e5)/D),known=['yohon','cheon','gok'],need={...lack};let g=parseFloat(S.m.geum)||0;if(!S.ck.d.d_geumok)g-=10000;
   if(!Object.keys(need).length||Object.keys(need).some(k=>!known.includes(k)))return '';
-  for(let i=1;i<=120;i++){const t=(base+i)*D,w=new Date(t).getUTCDay(),wed=w===3;let y=100+(wed?300:0);if(t-3*36e5<Date.UTC(2026,11,29,20)&&g>=10000){y+=400;g-=10000}
-    if(need.yohon)need.yohon-=y;if(need.cheon&&wed)need.cheon-=30;if(need.gok&&i%3===0)need.gok-=50;
-    if(Object.values(need).every(v=>!(v>1e-6))){const d=new Date(t);return i===1?'내일 가능':`${d.getUTCMonth()+1}/${d.getUTCDate()}쯤 가능`}}return ''}
+  // 12-24: 천요석 제작(요혼석 10 → 1개, 주 100개)도 셈. 요혼석은 모자란 몫부터 채우고 남는 걸로 만듦
+  let ny=need.yohon||0,nc=need.cheon||0,nk=need.gok||0,bank=0,dosa=Math.max(0,100-(S.ck.dosa||0));
+  for(let i=1;i<=120;i++){const t=(base+i)*D,wed=new Date(t).getUTCDay()===3;let y=100+(wed?300:0);if(t-3*36e5<Date.UTC(2026,11,29,20)&&g>=10000){y+=400;g-=10000}
+    bank+=y;if(wed){nc-=30;dosa=100}if(i%3===0)nk-=50;
+    const k=Math.max(0,Math.min(dosa,Math.ceil(nc-1e-6),Math.floor((bank-ny)/10)));nc-=k;dosa-=k;bank-=10*k;
+    if(bank>=ny-1e-6&&nc<=1e-6&&nk<=1e-6){const d=new Date(t);return i===1?'내일 가능':`${d.getUTCMonth()+1}/${d.getUTCDate()}쯤 가능`}}return ''}
 // 덱 바꾸기(12-23 본인 요청): S.cur = 지금 게임에 있는 ★ 배치. 가려는 덱의 중요한 도술부터 같은 종류 중 제일 높은 ★을 가져옴(★6만이 아니라 5·3도 다 씀)
 const BO=['용맹의 기운','꿰뚫는 저격'],SETS={aoe:{n:'사냥',get o(){return S.hd==='pm'?PMDECK:CBDECK},get u(){return S.hd==='pm'?'대폭발':'천벌'},get want(){return S.hd==='pm'?['하늘의 심판','요기 폭발','용맹의 기운','생명의 흐름','낙뢰','붕괴하는 대지','화염 분출','방패 밀기']:['용맹의 기운','하늘의 심판','돌풍 강격','요기 폭발','대검 강타','생명의 흐름','방패 밀기','크게 베기']}},
  event:{n:'이벤트 비경',o:['신내림','영혼 소용돌이','저주 내리기','난타','회전 난격','신벌의 영역','연쇄 타격','요기 폭발','번개 폭풍'],u:'신내림',want:[],until:Date.UTC(2027,0,5,20),five:'영혼 소용돌이 · 저주 내리기 · 신벌의 영역',note:'끝나면 도술만 사냥 덱으로 되돌리면 돼요.'}, // 12-23 21:53 본인 지적(주술 쿨타임): 주술 3개면 도술 쓸 때마다 모든 쿨 0.1~0.3초 감소. 모션·쿨감 넣은 1시간 모의 계산(6마리): 이 덱 구슬 0개 27.0타·930%, 1개 28.8타·990%, 3개 33.7타·1159%. 연쇄+폭주 덱 27.7타·1320%. 유저들이 타수 위주라 타수로 고름. 12-23 22:08 신벌의 영역 배움 → 부적 자리에 넣음(구슬 3개 33.7→36.5타, 백풍운 원본 33.0타)
@@ -679,7 +695,7 @@ function draw(){drawSw();
     btn.replaceWith(box);const [ok,no]=box.querySelectorAll('button'),inp=box.querySelector('input');inp.focus();
     ok.onclick=()=>{const n=Math.min(pity?x.worst:999,Math.max(1,Math.round(+inp.value||1)));doneStep(x,n)};no.onclick=()=>draw()});
   const u=S.undo[S.undo.length-1];$('undo').innerHTML=MSG?`<span>${MSG}</span>${u&&!MSG.startsWith('되돌렸')?'<button class="uB">되돌리기</button>':''}`:'';$('undo2').innerHTML=u?`<span>마지막: ${u.label}</span><button class="uB">되돌리기</button>`:'';
-  document.querySelectorAll('.uB').forEach(b=>b.onclick=()=>{const v=S.undo.pop();if(!v)return;S.m=v.m;S.cf=v.cf;S.lv=v.lv;S.ck=v.ck;S.ckd=v.ckd;S.autoK=v.autoK||{};if(v.so)S.so=v.so;if(v.cur)S.cur=v.cur;if('now' in v)S.now=v.now;if('hd' in v){S.hd=v.hd;S.cp=v.cp;setRaid()}MSG=`되돌렸어요: ${v.label}`;save();fillInputs();draw();drawState()});
+  document.querySelectorAll('.uB').forEach(b=>b.onclick=()=>{const v=S.undo.pop();if(!v)return;S.m=v.m;S.cf=v.cf;S.lv=v.lv;S.ck=v.ck;S.ckd=v.ckd;S.autoK=v.autoK||{};if(v.so)S.so=v.so;if(v.bx)S.bx=v.bx;if(v.cur)S.cur=v.cur;if('now' in v)S.now=v.now;if('hd' in v){S.hd=v.hd;S.cp=v.cp;setRaid()}MSG=`되돌렸어요: ${v.label}`;save();fillInputs();draw();drawState()});
   document.querySelectorAll('.it b').forEach(b=>b.onclick=()=>b.parentNode.classList.toggle('open'));
   {const n=+S.m.box||0,L=P.hs.filter(x=>x.eb&&Object.keys(x.eb).length),q={};L.forEach(x=>{for(const k in x.eb)q[k]=(q[k]||0)+x.eb[k]});const ks=Object.keys(q);
     $('boxP').style.display=n?'':'none';$('boxP').innerHTML=ks.length?`기운 선택 상자 ${n}개 → <b>${ks.map(k=>NAME[k]+' '+q[k]+'개').join(' · ')}</b><br>'${L[0].n}' 할 때 여세요.`:`기운 선택 상자 ${n}개 → <b>아직 열지 말고 두기</b>`}
@@ -691,7 +707,7 @@ const BXS=[['tbox','특별 등급 강화 재료 선택 상자',11,'<b>요령서�
  ['skr','도술 조각 랜덤 상자',47,'<b class="good">열기</b> · 조각이 100개 찬 도술은 각성(안 껴도 공격력이 올라요)',1],
  ['ring','전설 장신구 도안 선택 상자',1,'<b>팔찌로</b> · 다음에 만들 장신구 도안',1],['rejo','전설 재조율권 선택 상자',10,'<b>두기</b> · 전설 장비 옵션을 다시 뽑을 때',1]];
 function drawBx(){S.bx=S.bx||{};$('bxs').innerHTML=BXS.map(([k,n,o,t,c])=>`<div class="st sl"${+(S.bx[k]??o)?'':' style="opacity:.45"'}><span>${n}${c?' <span class="est">이름 확인</span>':''}</span><span><input class="bx" data-id="${k}" inputmode="numeric" value="${S.bx[k]??o}">개</span><span class="v">${t}</span></div>`).join('');
-  document.querySelectorAll('.bx').forEach(i=>i.onchange=()=>{S.bx[i.dataset.id]=i.value.replace(/,/g,'');save();drawBx()})}
+  document.querySelectorAll('.bx').forEach(i=>i.onchange=()=>{S.bx[i.dataset.id]=i.value.replace(/,/g,'');save();draw()})}
 function drawTrade(){drawBx();
   const cp=cheonP(),fee=(+S.fee||0)/100,ce=g=>Math.round(g/cp*10)/10;
   const buy=Object.keys(MKT).map(k=>{const [n,,shop]=MKT[k],m=mp(k);
@@ -773,7 +789,8 @@ function drawState(){
    +'<h3>기운 발현</h3>'+row('생명 레벨','생명(7단계 레벨, 돌파하면 11, 그 뒤 8단계 레벨+11)')+row('여명 돌파','여명(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('몽환 돌파','몽환(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('태양 레벨','태양(1단계 레벨, 2단계 돌파하면 11, 그 뒤 2단계 레벨+11)')+row('무기 각성','무기 각성 단계')
    +'<h3>가호</h3>'+Object.keys(ETC).filter(n=>n.startsWith('가호 ')).map(n=>row(n,n.slice(3)+(n.includes('전설')?'(0 = +29, 1 = +39, 2 = +49)':' ★'))).join('')
    +'<h3>강화(+)</h3>'+Object.keys(ENH).map(n=>row(n,n)).join('')
-   +'<h3>영웅 → 전설 교체(0 안 함 · 1 함)</h3>'+Object.keys(SWAP).map(n=>row(n+' 교체',n)).join('');
+   +'<h3>영웅 → 전설 교체(0 안 함 · 1 함)</h3>'+Object.keys(SWAP).map(n=>row(n+' 교체',n)).join('')
+   +Object.keys(SWLV).filter(n=>S.lv[n+' 교체']).map(n=>{const E=ETC['전설 '+n],s=S.lv['전설 '+n];return row('전설 '+n,`전설 ${n} (${E.T[s]?'다음: '+E.T[s].n.replace(/^전설 \S+ /,''):'끝'})`)}).join('');
   $('hdB').onclick=()=>{S.hd=S.hd==='pm'?'cb':'pm';setRaid();save();draw();drawState()};
   document.querySelectorAll('.pm button[data-k]').forEach(b=>b.onclick=()=>{{const o=S.lv[b.dataset.k];S.lv[b.dataset.k]=Math.max(0,o+ +b.dataset.v);curAdd(b.dataset.k,S.lv[b.dataset.k]-o)}save();draw();drawState()});
 }
