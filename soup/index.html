@@ -90,7 +90,10 @@ ol.st{list-style:none;padding:0;margin:0}ol.st li{padding:6px 0;border-bottom:1p
 <script>
 'use strict';
 /* 계산 방식
-   물 = 다 끓었을 때 국물이 건더기의 0.7배쯤(만개의레시피 최다 조회 레시피 비율) 되는 양(국물이 많은 크림·헝가리식은 원문대로 1배, FL의 w) − 채소·고기에서 빠져나오는 물 + 끓는 동안 날아가는 물
+   물 = 캔과 채소에서 나오는 물로 끓이고 모자란 만큼만 더한다. 국물이 건더기의 0.44배쯤 되게 잡되 200~500ml를 넘지 않는다.
+        (2026-12-24 사용자가 0.7배로 끓여 보니 너무 묽었고, 예전엔 캔+채수에 많아야 500ml를 더했다고 함. 만개의레시피 6988067·6998227도 물을 안 넣음)
+        국물이 많은 크림·헝가리식(FL의 w)은 0.7배이고 500ml 상한이 없다(원문은 1배쯤인데 양배추가 많으면 물이 2L를 넘어서 줄임).
+        기록에서 국물이 '많았음'·'되직했음'을 누르면 다음 번 물이 20%씩 바뀐다(S.wa).
         날아가는 물은 재료 양과 상관없이 시간·냄비 크기로 정함(뚜껑 덮고 약 3ml/분, 5L 냄비 기준, 물 끓이는 동안 50ml)
    소금 = 완성 무게의 0.7%에서 카레가루·치킨스톡·간장이 내는 짠맛을 뺀 나머지. 처음엔 절반만 넣고 맛을 본다.
    양파 = 채소의 15%가 추천량. 고른 양파가 그보다 많으면 추천량만, 적으면 있는 만큼 쓴다. 안 골랐으면 추천량을 보여 준다(두 번 더하지 않음).
@@ -201,8 +204,8 @@ const SUGAR=['흑설탕(없으면 설탕)','c',8,0,'p',12];
 const FL=[
  {id:'curry',n:'기본',d:'버터와 고형 카레. 만개의레시피 35만 회',t:1,x:[['고형 카레','k',20,.111,'r',0,'블록']]},
  {id:'stock',n:'치킨스톡',d:'기본에 치킨스톡을 더해 감칠맛이 세요',t:1,x:[['고형 카레','k',20,.111,'r',0,'블록'],['치킨스톡 가루','s',.35,.45,'p',10]]},
- {id:'cream',n:'크림',d:'우유·생크림으로 부드럽게, 신맛 없음. 미국 5점(138명)',t:0,w:1,x:[['치킨스톡 가루','s',.5,.45,'p',10],['버터(크림용)','k',12,0,'w'],['밀가루','k',10,0,'w',8],['우유','k',100,0,'w',0,'ml'],['생크림','k',80,0,'w',0,'ml']]},
- {id:'paprika',n:'헝가리식',d:'파프리카 가루로 달큰하게, 신맛 없음. 4.6점',t:0,w:1,x:[['치킨스톡 가루','s',.5,.45,'p',10],['파프리카 가루','k',3,0,'p',7],['오레가노','k',1.2,0,'p',3]]},
+ {id:'cream',n:'크림',d:'우유·생크림으로 부드럽게, 신맛 없음. 미국 5점(138명)',t:0,w:.7,x:[['치킨스톡 가루','s',.5,.45,'p',10],['버터(크림용)','k',12,0,'w'],['밀가루','k',10,0,'w',8],['우유','k',100,0,'w',0,'ml'],['생크림','k',80,0,'w',0,'ml']]},
+ {id:'paprika',n:'헝가리식',d:'파프리카 가루로 달큰하게, 신맛 없음. 4.6점',t:0,w:.7,x:[['치킨스톡 가루','s',.5,.45,'p',10],['파프리카 가루','k',3,0,'p',7],['오레가노','k',1.2,0,'p',3]]},
  {id:'hot',n:'매콤',d:'카레 없이 칼칼하게. 만개의레시피 최다 36만 회',t:2,x:[['치킨스톡 가루','s',.55,.45,'p',10],['페페론치노','k',1.3,0,'p',0,'개'],SUGAR]},
  {id:'tomato',n:'토마토',d:'카레 없이 토마토를 진하게. 미국 4.99점',t:2,cr:600,x:[['치킨스톡 가루','s',.55,.45,'p',10],SUGAR]},
  {id:'herb',n:'허브',d:'바질·오레가노 향. 소시지·감자와 잘 맞아요. 미국 4.89점',t:2,x:[['치킨스톡 가루','s',.55,.45,'p',10],['이탈리안 시즈닝','k',1.7,0,'p',3],SUGAR]}
@@ -224,6 +227,7 @@ const MIN_VEG=500,MIN_PRO=100,PRO_RATIO=.35,SALT=.007,SALT_STEP=.0005,FILL=.85;
 // 간 맞추기: 끓인 뒤 '짰음'은 -1, '싱거움'은 +1. 한 번에 0.05%씩, 0.55~0.85%.
 const saltRate=()=>SALT+SALT_STEP*Math.max(-3,Math.min(3,S.sa||0)),pct=r=>(r*100).toFixed(2).replace(/0$/,'')+'%';
 const FB=[[-1,'짰음'],[0,'딱 맞음'],[1,'싱거움']];
+const WB=[[-1,'많았음'],[0,'딱 맞음'],[1,'되직했음']];
 const KEY='soup.v2',$=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF={v:{},vw:{},p:{},pw:{},can:0,fl:'curry',pot:8,custom:[],bowl:'카레',bn:1,log:[],batch:null,bw:0,ck:{k:'',i:[]},all:{'브로콜리':1,'당근':1}};
 let S=Object.assign({},DEF);try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
@@ -246,7 +250,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('
 let view='cook',toastT,tInt=0,undo=null,nat='전체',more=false;
 function toast(m,u){const t=$('#toast');undo=u||null;t.innerHTML='<span>'+esc(m)+'</span>'+(u?'<button id="undo">되돌리기</button>':'');t.style.display='flex';clearTimeout(toastT);toastT=setTimeout(()=>{t.style.display='none';undo=null},u?6000:2600)}
 // 재료를 통째로 바꾸기 전 상태로 되돌리는 함수
-const keep=()=>{const o=JSON.stringify({v:S.v,p:S.p,can:S.can,fl:S.fl,bw:S.bw,custom:S.custom,log:S.log,sa:S.sa});return()=>{Object.assign(S,JSON.parse(o));save();draw()}};
+const keep=()=>{const o=JSON.stringify({v:S.v,p:S.p,can:S.can,fl:S.fl,bw:S.bw,custom:S.custom,log:S.log,sa:S.sa||0,wa:S.wa||0});return()=>{Object.assign(S,JSON.parse(o));save();draw()}};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const days=s=>{const a=s.split('-');const t=new Date();return Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(+a[0],a[1]-1,+a[2]))/864e5)};
 const sum=a=>a.reduce((s,x)=>s+x,0),r50=x=>Math.round(x/50)*50,f50=x=>Math.floor(x/50)*50;
@@ -305,13 +309,14 @@ function build(vs,vf,ms,fl,vegIn,proIn){
   const E=Math.round((50+3*(T2+T3+TR+TW))*Math.pow(S.pot/5,2/3));
   const parts=veg.map(x=>[x.use,x.r]).concat([[onion,.25]],pro.map(x=>[x.g,x.d[4]]),cans?[[cans*400,.6]]:[]);
   const solid=sum(parts.map(([g,r])=>g*(1-r))),out=sum(parts.map(([g,r])=>g*r));
-  const W0=Math.max(300,r50((fl.w||.7)*solid-out+E)),Fw=sum(parts.map(x=>x[0]))+W0-E;
+  const wet=1+.2*Math.max(-3,Math.min(3,S.wa||0)),w1=(fl.w||.44)*solid-out+E;
+  const W0=Math.max(fl.w?300:200*wet,r50((fl.w?w1:Math.max(200,Math.min(500,w1)))*wet)),Fw=sum(parts.map(x=>x[0]))+W0-E;
   const tgt=saltRate()*Fw;let fromS=sum(pro.map(x=>x.g*x.d[6]));
   // 소시지처럼 재료가 이미 짜면 치킨스톡도 그만큼 줄임
   const free=Math.max(0,1-fromS/tgt);
   const seas=fl.x.map(s=>{const g=s[6]==='블록'?qb(s[2]*Fw/1000)*BLOCK:s[1]==='k'?s[2]*Fw/1000:s[1]==='c'?s[2]*cans:s[2]*tgt*free/s[3];fromS+=g*s[3];return{n:s[0],g,when:s[4],per:s[5],u:s[6]}}).filter(s=>s.g>=.5);
   // 우유·생크림이 들어가는 만큼 물을 줄임
-  const W=Math.max(200,r50(W0-sum(seas.filter(s=>s.u==='ml').map(s=>s.g))));
+  const W=Math.max(100,r50(W0-sum(seas.filter(s=>s.u==='ml').map(s=>s.g))));
   const salt=Math.max(0,tgt-fromS);
   // 볶는 버터: 완성 1kg당 6g, 최소 20g. 소고기·고형 카레에도 기름이 있어 사용자 요청으로 12g에서 줄임(2026-12-24)
   const butter=Math.max(20,Math.round(6*Fw/10000)*10),bay=Math.min(4,Math.max(2,Math.round(Fw/1000)));
@@ -327,7 +332,7 @@ function calc(){
   balance(vegIn);
   // '다 쓰기'가 아닌 것부터 줄이고, 그래도 넘치면 다 쓰기 재료도 줄임
   let vs=1,vf=1,res=mk(1,1);
-  const less=()=>{if(vs>.2)vs-=.01;else if(vf>.2&&vegIn.some(x=>x.all))vf-=.01;else if(vs>.03){vs-=.01;vf=Math.min(vf,vs+.01)}else return false;return true};
+  const less=()=>{if(vs>.5)vs-=.01;else if(vf>.5&&vegIn.some(x=>x.all))vf-=.01;else if(vs>.03){vs-=.01;vf=Math.min(vf,vs+.01)}else return false;return true};
   while(res.Fw+res.E>potMax&&less())res=mk(vs,vf);
   const potOver=vs<1||vf<1,maxB=bowls(res);
   if(S.bw&&S.bw<maxB)while(bowls(res)>S.bw&&less()){const r=mk(vs,vf,true);if(vsum(r)<MIN_VEG)break;res=r}
@@ -347,7 +352,7 @@ function steps(c){
   add(a+'채 썬 양파 '+c.onion+'g, 다진 마늘 '+c.garlic+'쪽을 넣어 3분 볶는다.');
   const hv=c.veg.filter(x=>x.st==='h'),ps=c.seas.filter(s=>s.when==='p');
   const p2=(hv.length?['한입 크기로 썬 '+hv.map(vg).join(', ')]:[]).concat(c.cans?['홀토마토 캔 '+c.cans+'개']:[],['물 '+c.W+'ml','월계수잎 '+c.bay+'장']);
-  add(p2.join(', ')+'을 넣는다. '+(ps.length?jo(ps.map(sp).join(', '),'을','를')+' 국물에 풀어 넣는다. ':'')+(c.V/S.pot>300?'채소가 냄비 위로 솟으면 숨이 죽는 대로 나눠 넣는다. ':'')+'끓으면 뚜껑을 덮고 중약불에서 '+c.T2+'분 끓인다.',c.T2,'채소 끓이기');
+  add(p2.join(', ')+'을 넣는다. '+(ps.length?jo(ps.map(sp).join(', '),'을','를')+' 국물에 풀어 넣는다. ':'')+(c.V/S.pot>300?'채소가 냄비 위로 솟으면 숨이 죽는 대로 나눠 넣는다. ':'')+(c.fl.w?'끓으면 뚜껑을 덮고 중약불에서 '+c.T2+'분 끓인다.':'물이 적어 보여도 채소에서 나오니 더 붓지 않는다. 끓으면 뚜껑을 덮고 중약불에서 '+c.T2+'분, 두세 번 바닥까지 뒤적이며 끓인다.'),c.T2,'채소 끓이기');
   if(c.T3){
     const it=c.veg.filter(x=>x.st==='s').map(vg).concat(c.pro.filter(x=>x.d[5]==='m').map(x=>x.d[7]+' '+ui(x)));
     add(jo(it.join(', '),'을','를')+' 넣고 '+c.T3+'분 더 끓인다.',c.T3,'마지막 재료');
@@ -381,7 +386,7 @@ function drawCook(){
   '<section class="card" id="rcp">'+drawRecipe(calc())+'</section>';
 }
 function drawRecipe(c){
-  const info='<details class="info"><summary aria-label="계산 기준">ⓘ</summary><div><p>물: 다 끓었을 때 국물이 건더기와 비슷하게 남도록 잡고, 채소·고기에서 나오는 물은 빼고 끓는 동안 날아가는 물은 더해요.</p><p>간: 완성 무게의 0.7%. 고형 카레·치킨스톡·소시지의 짠맛을 먼저 빼고 남은 만큼만 소금이에요. 끓인 기록에서 \'짰음\'·\'싱거움\'을 누르면 다음 번부터 0.05%씩 바뀌어요.</p><p>비율: 적은 양은 최대치로 보고, 실제 레시피보다 많은 재료만 줄여요(양배추는 채소의 절반, 양파는 15%쯤까지). \'다 쓰기\'를 켠 재료는 줄이지 않아요.</p><p>고형 카레는 한 블록 110g(골든커리 220g 한 상자 = 2블록) 기준이에요.</p><p>토마토 캔이 꼭 들어가는 맛은 신맛을 잡으려고 설탕을 조금 넣어요.</p><p>상한: 냄비의 85%, 고기는 채소의 35%까지. 최소: 채소 합계 500g, 고기 100g.</p></div></details>';
+  const info='<details class="info"><summary aria-label="계산 기준">ⓘ</summary><div><p>물: 캔과 채소에서 나오는 물로 끓이고 모자란 만큼만 더해요(많아야 500ml). 크림·헝가리식은 원래 국물이 많아요. 끓인 기록에서 국물이 어땠는지 누르면 다음 번 물이 20%씩 바뀌어요.</p><p>간: 완성 무게의 0.7%. 고형 카레·치킨스톡·소시지의 짠맛을 먼저 빼고 남은 만큼만 소금이에요. 끓인 기록에서 \'짰음\'·\'싱거움\'을 누르면 다음 번부터 0.05%씩 바뀌어요.</p><p>비율: 적은 양은 최대치로 보고, 실제 레시피보다 많은 재료만 줄여요(양배추는 채소의 절반, 양파는 15%쯤까지). \'다 쓰기\'를 켠 재료는 줄이지 않아요.</p><p>고형 카레는 한 블록 110g(골든커리 220g 한 상자 = 2블록) 기준이에요.</p><p>토마토 캔이 꼭 들어가는 맛은 신맛을 잡으려고 설탕을 조금 넣어요.</p><p>상한: 냄비의 85%, 고기는 채소의 35%까지. 최소: 채소 합계 500g, 고기 100g.</p></div></details>';
   const nr=nearest();
   const head='<div class="top"><h2>레시피</h2>'+info+'</div>'+(nr?'<p class="near">재료가 가장 비슷한 실제 레시피: '+esc(nr.na+' · '+nr.name)+'</p>':'');
   if(c.short!=null)return head+'<p class="note">'+(c.haveV?'채소가 합쳐서 최소 '+MIN_VEG+'g은 있어야 국물 맛이 나요. '+c.short+'g 모자라요.':'있는 채소를 골라 주세요.')+'</p>';
@@ -429,7 +434,7 @@ function drawBowl(){
   '<ol><li>'+esc(b.s)+'</li><li>맛을 보고 짜면 물을, 싱거우면 소금을 조금 넣는다.</li></ol></section>';
 }
 function drawLog(){
-  return'<section class="card"><h2>끓인 기록</h2>'+(S.log.length?S.log.slice(0,60).map((l,i)=>'<div class="li"><span><b>'+esc(l.d+' · '+l.n)+(l.f!=null&&i?' · '+FB.find(x=>x[0]===l.f)[1]:'')+'</b><small>'+esc(l.it||'')+'</small></span><span class="row" style="'+(l.r?'grid-column:1/-1;':'')+'justify-content:flex-end;gap:6px">'+(l.r?'<button class="btn" data-again="'+i+'">또 끓이기</button>':'')+'<button class="btn" data-undo="'+i+'">지우기</button></span>'+(i?'':'<div class="row fb"><small>간 어땠어요?</small>'+FB.map(x=>'<button class="chip'+(l.f===x[0]?' on':'')+'" data-fb="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>')+'</div>').join(''):'<p class="muted">아직 없어요.</p>')+'</section>'+
+  return'<section class="card"><h2>끓인 기록</h2>'+(S.log.length?S.log.slice(0,60).map((l,i)=>'<div class="li"><span><b>'+esc(l.d+' · '+l.n)+(l.f!=null&&i?' · '+FB.find(x=>x[0]===l.f)[1]:'')+'</b><small>'+esc(l.it||'')+'</small></span><span class="row" style="'+(l.r?'grid-column:1/-1;':'')+'justify-content:flex-end;gap:6px">'+(l.r?'<button class="btn" data-again="'+i+'">또 끓이기</button>':'')+'<button class="btn" data-undo="'+i+'">지우기</button></span>'+(i?'':'<div class="row fb"><small>간 어땠어요?</small>'+FB.map(x=>'<button class="chip'+(l.f===x[0]?' on':'')+'" data-fb="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'+'<div class="row fb"><small>국물은요?</small>'+WB.map(x=>'<button class="chip'+(l.w===x[0]?' on':'')+'" data-wb="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>')+'</div>').join(''):'<p class="muted">아직 없어요.</p>')+'</section>'+
   '<section class="card"><div class="top"><h2>백업</h2><span class="muted" style="font-size:13px">이 폰에만 저장</span></div><div class="row" style="margin-top:10px"><button class="btn" id="exp">백업 복사</button><button class="btn" id="imp">백업 붙여넣기</button></div><div id="impBox" hidden><textarea class="f" id="impT" rows="4" aria-label="백업 내용"></textarea><button class="btn main" id="impGo">되돌리기</button></div></section>';
 }
 function drawBatch(){
@@ -484,7 +489,8 @@ document.addEventListener('click',e=>{
   else if(d.nat){nat=d.nat;more=false;draw()}
   else if(d.rc!=null)loadRc(+d.rc)
   else if(d.again!=null){const l=S.log[+d.again];if(!l||!l.r)return;const back=keep(),r=JSON.parse(JSON.stringify(l.r));Object.keys(r.v).forEach(n=>{if(!vegDef(n))S.custom.push(n)});S.v=r.v;S.p=r.p;S.can=r.can;S.fl=flDef(r.fl).id;S.bw=0;save();view='cook';draw();scrollTo(0,0);toast('그때 재료로 채웠어요.',back)}
-  else if(d.undo){const back=keep(),l=S.log[+d.undo];if(l&&l.f)S.sa=Math.max(-3,Math.min(3,(S.sa||0)-l.f));S.log.splice(+d.undo,1);save();draw();toast('지웠어요.',back)}
+  else if(d.undo){const back=keep(),l=S.log[+d.undo];if(l&&l.f)S.sa=Math.max(-3,Math.min(3,(S.sa||0)-l.f));if(l&&l.w)S.wa=Math.max(-3,Math.min(3,(S.wa||0)-l.w));S.log.splice(+d.undo,1);save();draw();toast('지웠어요.',back)}
+  else if(d.wb!=null){const l=S.log[0];if(!l)return;const f=+d.wb;S.wa=Math.max(-3,Math.min(3,(S.wa||0)-(l.w||0)+f));l.w=f;save();draw();toast(f<0?'다음 번 물을 줄여요.':f>0?'다음 번 물을 늘려요.':'지금 물 그대로 갈게요.')}
   else if(d.fb!=null){const l=S.log[0];if(!l)return;const f=+d.fb;S.sa=Math.max(-3,Math.min(3,(S.sa||0)-(l.f||0)+f));l.f=f;save();draw();toast(f<0?'다음 번 간을 조금 줄여요(소금 기준 '+pct(saltRate())+').':f>0?'다음 번 간을 조금 올려요(소금 기준 '+pct(saltRate())+').':'지금 간 그대로 갈게요.')}
   else switch(b.id){
     case'rnd':{const ok=f=>f.id!==S.fl&&!(f.t===2&&!S.can),recent=S.log.slice(0,2).map(l=>l.n);let c=FL.filter(f=>ok(f)&&!recent.includes(f.n));if(!c.length)c=FL.filter(ok);S.fl=c[Math.floor(Math.random()*c.length)].id;save();draw();break}
