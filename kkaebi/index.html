@@ -191,7 +191,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 // ── 재료 ──
 const MATS=[['yohon','요혼석'],['cheon','천요석'],['yeop','엽전(만)'],['geum','금전'],['book','도술 요령서'],['legend','전설 비법서'],['gaho','전설 가호 정수'],['life','생명의 정수'],['yeo','여명의 정수'],['mong','몽환의 정수'],['hong','홍염의 정수'],['sun','태양의 정수'],['box','영웅 선택 상자'],['dan','단각'],['heuk','흑전'],['gok','초승달 곡옥']];
 const UNIT={yeop:10000};
-const NAME={dan:'단각',hong:'홍염의 정수',heuk:'흑전',yohon:'요혼석',cheon:'천요석',yeop:'엽전',book:'요령서',legend:'전설 비법서',gaho:'전설 가호 정수',life:'생명의 정수',yeo:'여명의 정수',mong:'몽환의 정수',sun:'태양의 정수',geum:'금전',gok:'곡옥',cf_pi:'노랑 피혁',cf_bo:'노랑 보석',cf_ot:'노랑 옷감',cf_cheol:'노랑 철 주괴',cf_box:'보라 선택 상자(노랑 몫)',box:'영웅 선택 상자'};
+const NAME={dan:'단각',hong:'홍염의 정수',heuk:'흑전',yohon:'요혼석',cheon:'천요석',yeop:'엽전',book:'요령서',legend:'전설 비법서',gaho:'전설 가호 정수',life:'생명의 정수',yeo:'여명의 정수',mong:'몽환의 정수',sun:'태양의 정수',geum:'금전',gok:'곡옥',cf_pi:'노랑 피혁',cf_bo:'노랑 보석',cf_ot:'노랑 옷감',cf_cheol:'노랑 철 주괴',cf_box:'보라 선택 상자(노랑 몫)',cf_bbox:'파랑 선택 상자(노랑 몫)',box:'영웅 선택 상자'};
 // ── 도술 ── g: 영=영웅, 전=전설. lv는 처음 값(내 상태에서 고침)
 // 12-23 본인 최신 = 13:53 게임 화면(04:45·10:04 캡처와 같음). 12-22 18:26 화면은 바뀌기 전. 사냥 = 천벌 덱(바탕), 보스 = 정조준 덱(추가로 찍을 것).
 // 등급·스타일: 깨비지지 도술 도감 12-23 확인(대검 강타·돌풍 강격 전설 강타, 크게 베기 영웅 강타, 방패 밀기 영웅 강인, 기습·환영 참격·심장 절단·내려찍기 영웅 절명). 궁극기(천벌·정조준)는 돌파가 없음
@@ -445,6 +445,7 @@ if(!S.cap2148){snap('12-23 21:48 캡처 맞춤');S.cp=559582;S.lv['반지 교체
   Object.assign(S.m,{yohon:'1126',cheon:'40',yeop:'1381',geum:'53449',book:'341',legend:'537',gaho:'226',life:'57',yeo:'594',mong:'894',hong:'335',box:'67',dan:'20110',heuk:'290',gok:'1'});
   S.cf={cheol:['17','0','6'],ot:['28','2','8'],pi:['9','1','1'],bo:['0','0','0'],box:'245'};S.so.danbox='0';S.so.luck='28';
   S.autoK={};S.syncAt=Date.UTC(2026,11,23,12,48);S.cap2148=1;save()} // 본인 캡처 3장. 수호자 반지 +39 만듦(전투력 553,434→559,582). 태양의 정수·기운 레벨은 안 보여서 그대로 둠
+if(!S.cap0529){snap('12-24 05:29 파랑 선택 상자 583');S.cf.bbox='583';S.cap0529=1;save()} // 본인 캡처: '하급 제작 재료 선택 상자' 583개(철·옷감·피혁·보석 파랑 중 1개 고름, 거래 불가). 이벤트 비경에서 나옴
 // 트랙: 지금 단계에서 다음 단계 값을 돌려주는 것들
 function tracks(){
   const T=[],deck=S.deck,other=deck==='single'?'aoe':'single';
@@ -488,14 +489,15 @@ function ownRaw(){const o={};MATS.forEach(([k])=>o[k]=(parseFloat(S.m[k])||0)*(U
 function applyDelta(d,sign){const out={};
   for(const k in d){let v=sign*d[k];if(!v||k==='dosa')continue;
     if(k==='cf_box'){S.cf.box=String(Math.max(0,Math.round((+S.cf.box||0)+v*10)));out[k]=v*10;continue}
+    if(k==='cf_bbox'){S.cf.bbox=String(Math.max(0,Math.round((+S.cf.bbox||0)+v*100)));out[k]=v*100;continue} // 파랑 선택 상자(하급 제작 재료 선택 상자) 100개 = 노랑 1개
     if(k.startsWith('cf_')){const t=k.slice(3),a=(S.cf[t]=S.cf[t]||[]).map(x=>+x||0);while(a.length<3)a.push(0);
       if(v>0)a[0]+=v;else{let r=-v;for(const [i,f] of [[0,1],[1,10],[2,100]]){const take=Math.min(a[i],r*f);a[i]-=take;r-=take/f;if(r<=1e-9)break}}
       S.cf[t]=a.map(x=>String(Math.round(x)));out[k]=v;continue}
     const u=UNIT[k]||1,cur=parseFloat(S.m[k])||0,nv=Math.max(0,cur+v/u);S.m[k]=String(u>1?Math.round(nv*10)/10:Math.round(nv));S.autoK[k]=1;out[k]=v}
   return out}
-function deltaText(d){return Object.keys(d).filter(k=>d[k]&&k!=='dosa').map(k=>(k==='cf_box'?'보라 선택 상자':k.startsWith('cf_')?'노랑 '+CFT[k.slice(3)][0]:NAME[k]||k)+' '+(d[k]>0?'+':'−')+(k==='cf_box'?Math.round(Math.abs(d[k])):fmt(Math.abs(d[k])))).join(', ')}
+function deltaText(d){return Object.keys(d).filter(k=>d[k]&&k!=='dosa').map(k=>(k==='cf_box'?'보라 선택 상자':k==='cf_bbox'?'파랑 선택 상자':k.startsWith('cf_')?'노랑 '+CFT[k.slice(3)][0]:NAME[k]||k)+' '+(d[k]>0?'+':'−')+(k==='cf_box'||k==='cf_bbox'?Math.round(Math.abs(d[k])):fmt(Math.abs(d[k])))).join(', ')}
 function snap(label){S.undo.push({label,cur:{...(S.cur||{})},now:S.now,hd:S.hd,cp:S.cp,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
-function fillInputs(){document.querySelectorAll('#mats input').forEach(i=>{i.value=S.m[i.dataset.k]??'';i.parentNode.classList.toggle('auto',!!S.autoK[i.dataset.k])});drawSync();document.querySelectorAll('.cf').forEach(i=>{const t=i.dataset.t;i.value=t==='box'?(S.cf.box??''):((S.cf[t]||[])[+i.dataset.i]??'')})}
+function fillInputs(){document.querySelectorAll('#mats input').forEach(i=>{i.value=S.m[i.dataset.k]??'';i.parentNode.classList.toggle('auto',!!S.autoK[i.dataset.k])});drawSync();document.querySelectorAll('.cf').forEach(i=>{const t=i.dataset.t;i.value=t==='box'||t==='bbox'?(S.cf[t]??''):((S.cf[t]||[])[+i.dataset.i]??'')})}
 let LASTP=null,MSG='';
 // 게임과 맞춘 날: 수요일 초기화 뒤 한 번 게임 숫자로 맞추면 '자동' 표시가 지워짐
 function drawSync(){const el=$('sync');if(!el)return;const at=S.syncAt,days=at?Math.floor((Date.now()-at)/864e5):null,n=Object.keys(S.autoK).length;
@@ -511,7 +513,7 @@ function plan(inner){
   let H=null;if(S.deck==='single'&&!inner){S.deck='aoe';try{H=plan(true)}finally{S.deck='single'}}
   const own={};MATS.forEach(([k])=>own[k]=(parseFloat(S.m[k])||0)*(UNIT[k]||1));
   const pool=H?{...H.left}:{...own}; // 영웅 선택 상자(본인 말: 1개 = 기운 정수 1개)는 생명·여명·몽환 중 모자란 것에 adj가 씀
-  for(const t in CFT){const v=S.cf[t]||[];pool['cf_'+t]=(+v[0]||0)+(+v[1]||0)/10+(+v[2]||0)/100}pool.cf_box=(+S.cf.box||0)/10;
+  for(const t in CFT){const v=S.cf[t]||[];pool['cf_'+t]=(+v[0]||0)+(+v[1]||0)/10+(+v[2]||0)/100}pool.cf_box=(+S.cf.box||0)/10;pool.cf_bbox=(+S.cf.bbox||0)/100;
   if(H){for(const k in pool)delete pool[k];Object.assign(pool,H.pool0)}
   pool.dosa=0; // 천요석 제작(잠재된 천요석+요혼석 10)은 12-2~12-16 이벤트였고 끝남(게임지식 글). 지금은 잡화 상점·거래소만
   const bonus={};
@@ -522,7 +524,7 @@ function plan(inner){
   for(const k in MKT)if(mp(k)>0&&!NOGOLD[k])W[k]=Math.min(W[k],mp(k)*W.geum);
   // 노랑 제작 재료·보라 선택 상자는 팔 수도 없고 수호자 제작 말고 쓸 데가 없음(파랑만 거래소에서 삼) → 가진 건 값 0으로 침.
   // 모자란 만큼만 adj가 상자(비싼 파랑 종류부터) → 파랑 구매(금전)로 바꿔 값을 매김
-  for(const t in CFT)W['cf_'+t]=1e-9;W.cf_box=1e-9;
+  for(const t in CFT)W['cf_'+t]=1e-9;W.cf_box=W.cf_bbox=1e-9;
   // 영웅 선택 상자: 정수로만 바뀌니 바꿀 수 있는 정수 중 가장 비싼 값으로 침
   W.box=Math.max(W.life,W.yeo,W.mong);
   const wcost=c=>Object.keys(c).reduce((a,k)=>a+c[k]*(W[k]||0),0)||1e-9;
@@ -538,8 +540,9 @@ function plan(inner){
     {let bx=Math.max(base.box||0,0)-(o.box||0);for(const k of ['life','yeo','mong']){const sh=(o[k]||0)-Math.max(base[k]||0,0);if(sh>1e-6&&bx>0){const m=Math.min(Math.ceil(sh),Math.floor(bx));if(m>0){o[k]-=m;o.box=(o.box||0)+m;bx-=m;buy.ebox=(buy.ebox||0)+m}}}}
     for(const k in MKT){if(NOGOLD[k])continue;const have=Math.max(base[k]||0,0);if(o[k]>have+1e-6&&mp(k)>0){const n=Math.ceil(o[k]-have);o[k]-=n;o.geum=(o.geum||0)+n*mp(k);buy[k]=n}}
     // 노랑 제작 재료: 가진 것 → 보라 선택 상자(모자란 종류 아무거나) → 모자란 만큼 파랑을 사서 합성
-    let bx=Math.max(base.cf_box||0,0);for(const t in CFT){const k='cf_'+t;if(!(o[k]>0))continue;let sh=o[k]-Math.max(base[k]||0,0);if(sh<=1e-6)continue;
+    let bx=Math.max(base.cf_box||0,0),bb=Math.max(base.cf_bbox||0,0);for(const t in CFT){const k='cf_'+t;if(!(o[k]>0))continue;let sh=o[k]-Math.max(base[k]||0,0);if(sh<=1e-6)continue;
       const m=Math.min(sh,bx);if(m>0){o[k]-=m;o.cf_box=(o.cf_box||0)+m;bx-=m;sh-=m;buy.box=(buy.box||0)+Math.ceil(m*10-1e-6)}
+      const mb=Math.min(sh,bb);if(mb>1e-6){o[k]-=mb;o.cf_bbox=(o.cf_bbox||0)+mb;bb-=mb;sh-=mb;buy.bbox=(buy.bbox||0)+Math.ceil(mb*100-1e-6)}
       if(sh>1e-6){const n=Math.ceil(sh*100-1e-6);o[k]-=sh;o.geum=(o.geum||0)+n*cfp(t);buy[k]=n}}
     return {c:o,buy}};
   const fits=(c,base=left)=>{const a=adj(c,base).c;return Object.keys(a).every(k=>(base[k]||0)>=a[k]-1e-6)};
@@ -566,7 +569,7 @@ function plan(inner){
     T.forEach(t=>{if((goal&&t===goal.t)||half(t))return;const st=t.next(lv[t.key]);if(!st||!fits(st.c,base))return;const sc=score(t);if(better(sc,ps)){ps=sc;pick={t,st}}});
     if(!pick)break;
     const {t,st}=pick,a=adj(st.c);for(const k in a.c)left[k]-=a.c[k];
-    const bn=Object.keys(a.buy).map(k=>k==='dosa'?`도사당에서 천요석 ${a.buy[k]}개 만들기(요혼석 ${a.buy[k]*10}·엽전 ${a.buy[k]*5}만)`:k==='heukd'?`단각 ${(a.buy[k]*12).toLocaleString()}개로 흑전 ${a.buy[k]}개 사기`:k==='ebox'?`영웅 선택 상자 ${a.buy[k]}개를 정수로`:k==='box'?`보라 선택 상자 ${a.buy[k]}개 열기`:k.startsWith('cf_')?`거래소에서 파랑 ${CFT[k.slice(3)][0]} ${a.buy[k]}개 사서 합성`:`거래소에서 ${MKT[k][0]} ${a.buy[k]}개 사기`).join(' · ');
+    const bn=Object.keys(a.buy).map(k=>k==='dosa'?`도사당에서 천요석 ${a.buy[k]}개 만들기(요혼석 ${a.buy[k]*10}·엽전 ${a.buy[k]*5}만)`:k==='heukd'?`단각 ${(a.buy[k]*12).toLocaleString()}개로 흑전 ${a.buy[k]}개 사기`:k==='ebox'?`영웅 선택 상자 ${a.buy[k]}개를 정수로`:k==='box'?`보라 선택 상자 ${a.buy[k]}개 열기`:k==='bbox'?`파랑 선택 상자 ${a.buy[k]}개 열어 합성`:k.startsWith('cf_')?`거래소에서 파랑 ${CFT[k.slice(3)][0]} ${a.buy[k]}개 사서 합성`:`거래소에서 ${MKT[k][0]} ${a.buy[k]}개 사기`).join(' · ');
     steps.push({key:t.key,n:stepName(t,lv[t.key]),from:lv[t.key],...st,dps:dpsOf(t.key,lv[t.key],st),c:a.c,note:[st.note,bn].filter(Boolean).join(' · '),first:!steps.some(x=>x.key===t.key)});lv[t.key]++;
   }
   // 다음 목표: 지금은 못 하지만 효율 좋은 것
@@ -729,8 +732,9 @@ function drawState(){
 }
 // 제작 재료 칸
 $('craft').innerHTML='<div class="st"><span></span><span>노랑 · 보라 · 파랑</span></div>'+Object.keys(CFT).map(t=>`<div class="st"><span>${CFT[t][0]}</span><span>${[0,1,2].map(i=>`<input class="cf" data-t="${t}" data-i="${i}" inputmode="numeric" value="${(S.cf[t]||[])[i]??''}" placeholder="0">`).join(' ')}</span></div>`).join('')
- +`<div class="st"><span>보라 선택 상자</span><span><input class="cf" data-t="box" inputmode="numeric" value="${S.cf.box??''}" placeholder="0"></span></div>`;
-document.querySelectorAll('.cf').forEach(i=>i.oninput=()=>{const t=i.dataset.t,v=i.value.replace(/,/g,'');if(t==='box')S.cf.box=v;else{(S.cf[t]=S.cf[t]||[])[+i.dataset.i]=v}save();draw()});
+ +`<div class="st"><span>보라 선택 상자</span><span><input class="cf" data-t="box" inputmode="numeric" value="${S.cf.box??''}" placeholder="0"></span></div>`
+ +`<div class="st"><span>파랑 선택 상자</span><span><input class="cf" data-t="bbox" inputmode="numeric" value="${S.cf.bbox??''}" placeholder="0"></span></div>`;
+document.querySelectorAll('.cf').forEach(i=>i.oninput=()=>{const t=i.dataset.t,v=i.value.replace(/,/g,'');if(t==='box'||t==='bbox')S.cf[t]=v;else{(S.cf[t]=S.cf[t]||[])[+i.dataset.i]=v}save();draw()});
 // 재료 칸
 $('mats').innerHTML=MATS.map(([k,l])=>`<label>${l}<input inputmode="decimal" data-k="${k}" value="${S.m[k]??''}" placeholder="0"></label>`).join('');
 document.querySelectorAll('#mats input').forEach(i=>i.oninput=()=>{S.m[i.dataset.k]=i.value.replace(/,/g,'');delete S.autoK[i.dataset.k];i.parentNode.classList.remove('auto');MSG='';save();draw();drawSync()});
@@ -785,10 +789,10 @@ function capHunt(img){if(img.width<3000||img.width/img.height<2.1||img.width/img
     if(!best||q>best.q)best={q,sec,yeop:c.v,kill:k.v,st:fit?st:0,ok:fit&&q>1.72}}
   return best}
 // 저장 자리: 재료 칸 / 제작 재료(노랑0·보라1·파랑2) / 팔기 수
-const CAPN=[...MATS.map(([k,l])=>[k,l]),['cf_box','보라 선택 상자'],...['노랑','보라','파랑'].flatMap((g,i)=>Object.keys(CFT).map(t=>[t+i,g+' '+(i===2&&t==='cheol'?'철광석':CFT[t][0])])),['danbox','단 상자'],['luck','행운엽전꾸러미']];
+const CAPN=[...MATS.map(([k,l])=>[k,l]),['cf_box','보라 선택 상자'],['cf_bbox','파랑 선택 상자'],...['노랑','보라','파랑'].flatMap((g,i)=>Object.keys(CFT).map(t=>[t+i,g+' '+(i===2&&t==='cheol'?'철광석':CFT[t][0])])),['danbox','단 상자'],['luck','행운엽전꾸러미']];
 const capCf=k=>/^(cheol|ot|pi|bo)[012]$/.test(k)?[k.slice(0,-1),+k.slice(-1)]:null;
-const capGet=k=>{const c=capCf(k);if(c)return +((S.cf[c[0]]||[])[c[1]])||0;if(k==='cf_box')return +S.cf.box||0;if(k==='danbox'||k==='luck')return +(S.so[k]??SELL.find(x=>x.id===k).o)||0;return parseFloat(S.m[k])||0};
-const capSet=(k,v)=>{const c=capCf(k);if(c){const a=S.cf[c[0]]=(S.cf[c[0]]||[]).slice();while(a.length<3)a.push('0');a[c[1]]=String(v)}else if(k==='cf_box')S.cf.box=String(v);else if(k==='danbox'||k==='luck')S.so[k]=String(v);else{S.m[k]=String(v);delete S.autoK[k]}};
+const capGet=k=>{const c=capCf(k);if(c)return +((S.cf[c[0]]||[])[c[1]])||0;if(k==='cf_box')return +S.cf.box||0;if(k==='cf_bbox')return +S.cf.bbox||0;if(k==='danbox'||k==='luck')return +(S.so[k]??SELL.find(x=>x.id===k).o)||0;return parseFloat(S.m[k])||0};
+const capSet=(k,v)=>{const c=capCf(k);if(c){const a=S.cf[c[0]]=(S.cf[c[0]]||[]).slice();while(a.length<3)a.push('0');a[c[1]]=String(v)}else if(k==='cf_box')S.cf.box=String(v);else if(k==='cf_bbox')S.cf.bbox=String(v);else if(k==='danbox'||k==='luck')S.so[k]=String(v);else{S.m[k]=String(v);delete S.autoK[k]}};
 $('capF').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;const out=$('capOut');out.innerHTML='<div class="msg">읽는 중…</div>';await new Promise(r=>setTimeout(r,30));
   const L=[];let bad=0,none=0;for(const f of fs){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const x=capRead(i);if(x.bad)bad++;else if(!Object.keys(x.r).length)none++;else L.push(x)}catch(_){bad++}URL.revokeObjectURL(u)}
   const warn=[bad?`${bad}장은 줄어들었거나 화면 크기가 달라서 못 읽었어요. 갤러리 원본으로 골라 주세요.`:'',none?`${none}장은 가방이 안 보여서 뺐어요(절전 화면은 '사냥터 기록'에 올리세요).`:''].filter(Boolean).join('<br>');
