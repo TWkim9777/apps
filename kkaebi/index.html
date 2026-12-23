@@ -195,6 +195,11 @@ function bundleAt(deck,n,s){const D=DPSB[deck],P=D&&D[n];if(!P||s>=6)return null
   return {g,c,cp,from:s}}
 const ATK0=45866; // 12-22 본인 상세 능력치 공격력
 // 같은 날 같은 덱에서 '추천 우선순위로 맞추기'만 눌러도 473%→508%(+7.4%). 재료 0
+// 12-23 무료 ★ 맞바꾸기(같은 전설끼리, 재료 0). 깨비지지 덱 빌더 추천 우선순위 값, 강타·헌신·파멸 49·강인 29, 무기 0%
+// 지금 508 · 돌풍6↔용맹0 527 · 돌풍6↔요기1 532 · 둘 다(대검5↔용맹) 526 · 하늘6↔용맹0 575
+// 하늘의 심판은 ★6에서 타격 4명→20명(도감)이라 옮기면 몹몰이가 안 됨 → 뺌. 요기 폭발 ★6은 맞는 수가 적을수록 피해↑(1명 70%)라 허수아비 값이 부풀려짐 → 뺌
+// 용맹의 기운 ★6은 도술 피해 30%·주는 피해 20%로 맞는 수와 상관없음 → 돌풍↔용맹을 고름
+const FREESWAP={aoe:{a:'돌풍 강격',b:'용맹의 기운',from:[6,0],gain:3.7,order:'용맹의 기운 › 방패 밀기 › 크게 베기 › 요기 폭발 › 돌풍 강격 › 하늘의 심판 › 대검 강타 › 천벌 › 생명의 흐름'}};
 const PRIO={aoe:{gain:7.4,order:'용맹의 기운 › 돌풍 강격 › 방패 밀기 › 대검 강타 › 요기 폭발 › 하늘의 심판 › 크게 베기 › 천벌 › 생명의 흐름'},
  single:{gain:4.6,order:'폭발하는 화살 › 환영 참격 › 심장 절단 › 꿰뚫는 저격 › 일점 저격 › 용맹의 기운 › 내려찍기 › 기습 › 정조준',six:'심장 절단 › 용맹의 기운 › 꿰뚫는 저격 › 기습 › 폭발하는 화살 › 환영 참격 › 일점 저격 › 정조준 › 내려찍기'},
  raid:{gain:5.7,order:'환영 참격 › 용맹의 기운 › 꿰뚫는 저격 › 집중 사격 › 폭발하는 화살 › 심장 절단 › 내려찍기 › 일점 저격 › 정조준',six:'용맹의 기운 › 심장 절단 › 꿰뚫는 저격 › 폭발하는 화살 › 집중 사격 › 내려찍기 › 환영 참격 › 일점 저격 › 정조준'}}; // 레이드용: 캡처 순서 772→816%(12-23, 전부 ★0). six = 전부 ★6일 때 추천 순서 // 보스: 826→864%(12-23, 전부 ★0)
@@ -467,7 +472,10 @@ function draw(){
   const gain=x=>S.view==='dps'?`<span class="eff">${dtx(x)}<small>공격력 +${(x.atk||0).toLocaleString()} · 전투력 +${x.cp.toLocaleString()}</small></span>`:`<span class="eff">공격력 +${(x.atk||0).toLocaleString()}<small>전투력 +${x.cp.toLocaleString()}</small></span>`;
   const extra=x=>[x.worst?`최악 ${x.worst}번 시도`:'',x.note||''].filter(Boolean).join(' · ');
   const pr=S.view==='dps'&&PRIO[dk()];
-  $('now').innerHTML=(pr?`<div class="it free top"><b>0. 게임 안 도술 우선순위 바꾸기</b><span class="eff"><span class="dps">딜 +${pr.gain}%</span><small>재료 0 · 허수아비 1마리 · 무기 추가 피해 0% 기준</small></span><span class="cost">${pr.order}${pr.six?`<br>전부 ★6이 되면: ${pr.six}`:''}<br>깨비지지 덱 빌더 '추천 우선순위' 값. 내 지금 순서는 받은 캡처 순서로 넣었어요.</span></div>`:'')+(P.steps.length?P.steps.map((x,i)=>`<div class="it${!pr&&i===0?' top':''}"><b>${i+1}. ${x.n}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}${extra(x)?' · '+extra(x):''}</span>${x.first?`<button class="done" data-i="${i}">했어요</button>`:''}</div>`).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요. 아래 다음 목표를 보세요.</div>');
+  const fs=S.view==='dps'&&FREESWAP[dk()],fsOn=fs&&(S.lv[fs.a+'|돌파']||0)===fs.from[0]&&(S.lv[fs.b+'|돌파']||0)===fs.from[1];
+  const fsDone=fs&&(S.lv[fs.a+'|돌파']||0)===fs.from[1]&&(S.lv[fs.b+'|돌파']||0)===fs.from[0];
+  const fsHtml=fsOn?`<div class="it free top"><b>0. 무료 ★ 맞바꾸기: ${fs.a} ★${fs.from[0]} ↔ ${fs.b} ★${fs.from[1]}</b><span class="eff"><span class="dps">딜 +${fs.gain}%</span><small>재료 0 · 허수아비 1마리 · 무기 추가 피해 0% 기준</small></span><span class="cost">하늘의 심판 ★6은 그대로 둬요 <span class="i" id="fsinfo">i<span class="tip">· 하늘의 심판은 ★6이라야 20명을 쳐요(★0은 4명). 옮기면 허수아비 딜은 +13%로 더 높지만 몹몰이가 안 돼서 뺐어요.<br>· 돌풍 ★6을 요기 폭발로 옮기면 허수아비 +4.7%지만, 요기 ★6 추가 피해는 맞는 몹이 적을수록 커서(1마리 70%) 몹 여럿에선 손해일 수 있어 뺐어요.<br>· 용맹의 기운 ★6(도술 피해 30%, 주는 피해 20%)은 맞는 몹 수와 상관없어요.<br>· 바꾼 뒤 게임 안 우선순위: ${fs.order}</span></span></span><button class="done" id="fsdone">했어요</button></div>`:'';
+  $('now').innerHTML=fsHtml+(pr&&!fsDone?`<div class="it free top"><b>0. 게임 안 도술 우선순위 바꾸기</b><span class="eff"><span class="dps">딜 +${pr.gain}%</span><small>재료 0 · 허수아비 1마리 · 무기 추가 피해 0% 기준</small></span><span class="cost">${pr.order}${pr.six?`<br>전부 ★6이 되면: ${pr.six}`:''}<br>깨비지지 덱 빌더 '추천 우선순위' 값. 내 지금 순서는 받은 캡처 순서로 넣었어요.</span></div>`:fsDone?`<div class="it free"><b>게임 안 도술 우선순위(맞바꾼 뒤)</b><span class="cost">${fs.order}</span></div>`:'')+(P.steps.length?P.steps.map((x,i)=>`<div class="it${!pr&&i===0?' top':''}"><b>${i+1}. ${x.n}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}${extra(x)?' · '+extra(x):''}</span>${x.first?`<button class="done" data-i="${i}">했어요</button>`:''}</div>`).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요. 아래 다음 목표를 보세요.</div>');
   if(P.hold)$('now').innerHTML+=`<div class="hold">그다음은 <b>${P.hold.n}</b> 하려고 재료를 남겨 둬요. 더 효율 좋아서 그 전에 다른 데 쓰지 않아요.${P.hold.miss.length?'<br>모자람: '+P.hold.miss.join(', '):''}</div>`;
   const tot=P.steps.reduce((a,x)=>a+x.cp,0),ta=P.steps.reduce((a,x)=>a+(x.atk||0),0);
   document.querySelectorAll('.seg.v button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
@@ -475,9 +483,10 @@ function draw(){
   const b=Object.keys(P.bonus);$('bonus').innerHTML=b.length?'아직 안 산 상점 몫까지 넣은 계획: '+b.map(k=>NAME[k]+' +'+fmt(P.bonus[k])).join(', ')+' <span class="i" id="binfo">i<span class="tip">· 위 매일·매주 살 것 중 체크 안 한 것을 이번 주 안에 산다고 치고 보유량에 더해 계획을 짰어요.<br>· 숫자는 그렇게 늘어나는 양이에요. 산 뒤 체크하면 이 줄에서 빠지고 재료 칸에 자동으로 더해져요.<br>· 엽전은 만 단위로 보여요(100만 = 칸에 100).</span></span>':'';
   const bi=$('binfo');if(bi)bi.onclick=e=>{e.stopPropagation();bi.classList.toggle('open')};
   $('later').innerHTML=P.goals.length?P.goals.map(x=>`<div class="it"><b>${x.n}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}</span>${x.miss.length?`<span class="miss">모자람: ${x.miss.join(', ')}</span>`:''}</div>`).join(''):'<div class="empty">없어요.</div>';
-  {const bl=P.bundles||[];$('bund').innerHTML=bl.length?bl.map((x,i)=>`<div class="it open${x.fit?'':' far'}"><b>${i+1}. ${x.n} ★${x.from}→6</b><span class="eff"><span class="dps">딜 +${x.g.toFixed(1)}%</span><small>전투력 +${x.cp.toLocaleString()}${x.boss?' · 사냥 덱에서 같이 씀':''}</small></span><span class="cost">재료 총 ${costText(x.c)}${x.fit?'':' · 지금 재료로는 모자람'}</span></div>`).join(''):'<div class="empty">이 덱은 잰 묶음이 없어요.</div>'}
+  {const bl=P.bundles||[];$('bund').innerHTML=bl.length?bl.map((x,i)=>`<div class="it open${x.fit?'':' far'}"><b>${i+1}. ${x.n} ★${x.from}→6</b><span class="eff"><span class="dps">딜 +${x.g.toFixed(1)}%</span><small>전투력 +${x.cp.toLocaleString()}${x.boss?' · 사냥 덱에서 같이 씀':''}${dk()==='aoe'&&x.n==='요기 폭발'?' · 허수아비 1마리 값, 몹 여럿이면 덜 올라요':''}</small></span><span class="cost">재료 총 ${costText(x.c)}${x.fit?'':' · 지금 재료로는 모자람'}</span></div>`).join(''):'<div class="empty">이 덱은 잰 묶음이 없어요.</div>'}
   $('nodata').innerHTML=P.nodata.length?P.nodata.join(' · ')+'<div class="msg">계산기 순위를 붙여 넣으면 들어가요.</div>':'없어요.';
-  document.querySelectorAll('.done').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const x=LASTP.steps[+btn.dataset.i];
+  {const fi=$('fsinfo');if(fi)fi.onclick=e=>{e.stopPropagation();fi.classList.toggle('open')};const fb=$('fsdone');if(fb)fb.onclick=e=>{e.stopPropagation();S.lv[fs.a+'|돌파']=fs.from[1];S.lv[fs.b+'|돌파']=fs.from[0];save();draw()}}
+  document.querySelectorAll('.done[data-i]').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const x=LASTP.steps[+btn.dataset.i];
     const pity=x.rate&&x.worst>1;if(!pity&&!x.per){doneStep(x,0);return}
     const k0=x.per&&Object.keys(x.per)[0],T=pity?expTries(x):x.c[k0]/x.per[k0],box=document.createElement('span');box.className='tries';
     box.innerHTML=`몇 번 만에 성공? <input type="number" inputmode="numeric" min="1"${pity?` max="${x.worst}"`:''} value="${Math.max(1,Math.round(T))}"> <small>${pity?`(최대 ${x.worst}번)`:`(평균 ${Math.round(T*10)/10}번)`}</small> <button>확인</button> <button>취소</button>`;
