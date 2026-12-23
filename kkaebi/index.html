@@ -31,6 +31,7 @@ button,input,textarea{font:inherit;color:inherit}
 .it .eff{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}.it .eff small{display:block;font-weight:600;font-size:12px;opacity:.7}
 #swS{flex-wrap:wrap}#swS button{flex:1 1 22%;padding:0 4px}
 .sw{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}.sw span:last-child{text-align:right}.sw i{font-style:normal;color:var(--accent);font-weight:700}.sw small{display:block;color:var(--muted);font-size:12.5px}
+#swB .go,#syB .go{background:var(--accent);border-color:var(--accent);color:#1b0d08}
 .swo{margin:6px 0 0;padding:0;list-style:none;font-size:14.5px}.swo li{display:flex;justify-content:space-between;gap:8px;padding:5px 0}.swo em{font-style:normal;color:var(--muted);display:inline-block;width:20px}.swo b{font-variant-numeric:tabular-nums}
 .fsc>b{grid-column:1/-1}.fsc>.eff{text-align:left}
 .it .cost{display:none;grid-column:1/-1;font-size:13px;color:var(--muted)}.it.open .cost{display:block}.it b{cursor:pointer}.it b::after{content:' ▾';font-size:11px;color:var(--muted)}.it.open b::after{content:' ▴'}
@@ -73,10 +74,14 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 .gr{min-width:auto;min-height:26px;padding:0 8px;font-size:12px;color:var(--muted)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:480px){.two{grid-template-columns:1fr}}
 .hf select,.hf input{color:var(--text)}
+#syTop .box{border:1px solid var(--accent);border-radius:14px;background:var(--card);padding:12px 14px;margin-bottom:12px;font-size:14px}#syTop .box b{display:block;margin-bottom:4px}
+#syTop .pill{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);font-size:12.5px;padding:4px 0;min-height:28px}#syTop .pill::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ok)}#syTop .pill.off::before{background:var(--muted)}#syTop .pill.bad::before{background:var(--warn)}
+#syB ol{margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6}#syB li{margin-bottom:8px}#syB input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div id="syTop"></div>
   <div class="top"><h1>깨비 할 일</h1><span class="i" id="info">i<span class="tip">
     · 가진 재료 안에서 효율 좋은 순서대로 계획을 짜요. 요혼석처럼 적게 가진 재료일수록 비싸게 쳐서 아끼고, 한 줄에서 다음 3단계까지 묶어 봐요.<br>
     · 비용은 평균값이에요. 도술 돌파는 실패가 쌓이면 확정 성공이라 '최악 N번 시도'까지만 들어요.<br>
@@ -97,7 +102,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   </div>
 
   <div class="card" id="swC">
-    <h2>덱 바꾸기 <span class="i" id="swI">i<span class="tip">· 가려는 곳을 누르면 지금 덱에서 뭘 맞바꿔야 하는지 나와요. 게임에서 바꾼 뒤 '다 바꿨어요'를 누르면 다음엔 거기서부터 계산해요.<br>· ★은 특별은 특별끼리, 일반은 일반끼리만 바뀌어요. 1/13 점검 전까지 0금전.<br>· ★은 '내 상태'의 사냥 덱 기준이에요. 강화 계획은 늘 사냥 덱 ★로 짜니까 보스 덱으로 바꿔 놔도 안 바뀌어요.<br>· 보스 순서는 도술이 전부 ★6일 때 깨비지지 덱 빌더가 뽑은 순서예요. 이벤트 비경은 쿨타임·타수·맞는 마릿수로 계산했고 돌려 본 기록은 아직 없어요.</span></span></h2>
+    <h2>덱 바꾸기 <span class="i" id="swI">i<span class="tip">· 가려는 곳을 누르면 지금 덱에서 뭘 맞바꿔야 하는지 나와요. 게임에서 바꾼 뒤 '다 바꿨어요'를 누르면 다음엔 거기서부터 계산해요.<br>· ★은 특별은 특별끼리, 일반은 일반끼리만 바뀌어요. 1/13 점검 전까지 0금전.<br>· ★ 5·3짜리도 다 옮겨요. 내 일반 ★은 6·6·6·5·5·3이에요(12-23 캡처).<br>· 강화 계획은 늘 사냥 덱 ★로 짜니까 보스 덱으로 바꿔 놔도 안 바뀌어요.<br>· 보스 순서는 도술이 전부 ★6일 때 깨비지지 덱 빌더가 뽑은 순서예요. 이벤트 비경은 쿨타임·타수·맞는 마릿수로 계산했고 돌려 본 기록은 아직 없어요.</span></span></h2>
     <div class="seg" id="swS"></div><div id="swB"></div>
   </div>
 
@@ -172,13 +177,14 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div id="state"></div>
   </details>
 
-  <details class="card">
-    <summary>백업(폰 바꿀 때)</summary>
-    <div class="msg">재료·단계·체크·시세가 이 폰에만 저장돼요. 폰 바꾸기 전에 내보내서 카톡 나에게 보내기 같은 곳에 붙여 두고, 새 폰에서 불러오면 그대로 돌아와요.</div>
+  <details class="card" id="syC">
+    <summary>구글 시트 연동 <span class="cnt" id="sySt"></span></summary>
+    <div id="syB"></div>
+    <details style="margin-top:12px"><summary style="font-size:13px;color:var(--muted)">연동 없이 백업 글로 옮기기</summary>
     <button class="btn" id="bkOut">내보내기(복사)</button>
     <textarea id="bkText" placeholder="불러올 백업 글을 여기에 붙여 넣기"></textarea>
     <button class="btn" id="bkIn">불러오기</button>
-    <div class="msg" id="bkMsg"></div>
+    <div class="msg" id="bkMsg"></div></details>
   </details>
 </div>
 <script>
@@ -402,7 +408,7 @@ for(const n in SWAP){if(S.lv[n+' 교체']==null)S.lv[n+' 교체']=0;if(S.lv[n+' 
 if(!S.fixCheon){if(+S.m.cheon===1040)S.m.cheon='0';S.fixCheon=1} // 12-22 본인: 화면 위 1,040은 영석(유료), 천요석은 0
 S.price=S.price||{};S.mk=S.mk||{};S.sp=S.sp||{};S.so=S.so||{};
 delete S.list;delete S.done;
-const save=()=>localStorage.setItem('kkaebi',JSON.stringify(S));
+const save=()=>{localStorage.setItem('kkaebi',JSON.stringify(S));if(self.yTouch)self.yTouch()};
 if(!S.fillKnown){const K={geum:'42434',dan:'26386',heuk:'90',box:'50',life:'6',gaho:'171'};for(const k in K)if(S.m[k]==null||S.m[k]==='')S.m[k]=K[k];S.fillKnown=1;save()} // 12-22 오전 본인 캡처(금전·단각·흑전·영웅 선택 상자·생명 정수·전설 가호 정수). 빈 칸만 채움
 if(!S.fillYG){S.m.yeop='2372';S.m.geum='37490';S.fillYG=1;save()} // 12-23 13:53 본인 도술 화면 위: 엽전 2,372만·금전 37,490
 if(!S.fillKnown2){const K={yeo:'602',mong:'866',hong:'315'};for(const k in K)if(S.m[k]==null||S.m[k]===''||S.m[k]==='0')S.m[k]=K[k];S.fillKnown2=1;save()} // 12-22 가방 캡처 정수 주머니(청록 554+48·보라 851+15·빨강 292+23), 본인 '맞겠지'
@@ -433,6 +439,8 @@ if(!S.cap2003){snap('12-23 20:02 천벌 덱 맞춤');S.hd='cb';S.cp=553434;
 if(!S.cap2029){S.hunt.forEach(h=>{if(h.st===52)h.bad=1});
   if(!S.hunt.some(h=>h.kill===2476))S.hunt.push({t:Date.UTC(2026,11,23,11,25),st:52,sec:2118,kill:2476,yeop:227533,hd:'cb',bad:1});S.cap2029=1;save()} // 본인 20:25 절전 화면(35분 18초), 20:29 자동 물약이 떨어진 뒤 죽음. bad = 물약 없이는 못 버틴 기록(1등·권장에서 뺌)
 if(!S.cap2047){snap('12-23 20:47 보스 도술 ★');Object.assign(S.lv,{'심장 절단|돌파':5,'일점 저격|돌파':5,'환영 참격|돌파':3});S.now='raid';S.cap2047=1;save()} // 본인 레이드 덱 캡처: 용맹6 심장5 꿰뚫6 폭발6 집중0 내려찍기6 환영3 일점5. 꿰뚫·폭발·내려찍기 6은 사냥 덱에서 옮긴 것이라 사냥 기준 ★(S.lv)은 0으로 둠
+if(!S.cap2059){S.cur={};for(const n in SKT)S.cur[n]=S.lv[n+'|돌파']||0;
+  Object.assign(S.cur,{'용맹의 기운':6,'꿰뚫는 저격':6,'하늘의 심판':0,'폭발하는 화살':6,'내려찍기':6,'심장 절단':5,'일점 저격':5,'환영 참격':3,'집중 사격':0,'생명의 흐름':0,'크게 베기':0,'방패 밀기':6});S.now='raid';S.cap2059=1;save()} // 일반 ★ 전부 = 6·6·6·5·5·3(V41의 보스 덱 캡처 폭6 기6 일6 심5 내5 환3 = 12-23 20:47 레이드 캡처 폭6 내6 심5 일5 환3 + 남은 6 하나). 남은 6은 방패 밀기로 봄
 // 트랙: 지금 단계에서 다음 단계 값을 돌려주는 것들
 function tracks(){
   const T=[],deck=S.deck,other=deck==='single'?'aoe':'single';
@@ -482,7 +490,7 @@ function applyDelta(d,sign){const out={};
     const u=UNIT[k]||1,cur=parseFloat(S.m[k])||0,nv=Math.max(0,cur+v/u);S.m[k]=String(u>1?Math.round(nv*10)/10:Math.round(nv));S.autoK[k]=1;out[k]=v}
   return out}
 function deltaText(d){return Object.keys(d).filter(k=>d[k]&&k!=='dosa').map(k=>(k==='cf_box'?'보라 선택 상자':k.startsWith('cf_')?'노랑 '+CFT[k.slice(3)][0]:NAME[k]||k)+' '+(d[k]>0?'+':'−')+(k==='cf_box'?Math.round(Math.abs(d[k])):fmt(Math.abs(d[k])))).join(', ')}
-function snap(label){S.undo.push({label,hd:S.hd,cp:S.cp,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
+function snap(label){S.undo.push({label,cur:{...(S.cur||{})},now:S.now,hd:S.hd,cp:S.cp,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
 function fillInputs(){document.querySelectorAll('#mats input').forEach(i=>{i.value=S.m[i.dataset.k]??'';i.parentNode.classList.toggle('auto',!!S.autoK[i.dataset.k])});drawSync();document.querySelectorAll('.cf').forEach(i=>{const t=i.dataset.t;i.value=t==='box'?(S.cf.box??''):((S.cf[t]||[])[+i.dataset.i]??'')})}
 let LASTP=null,MSG='';
 // 게임과 맞춘 날: 수요일 초기화 뒤 한 번 게임 숫자로 맞추면 '자동' 표시가 지워짐
@@ -492,7 +500,7 @@ function drawSync(){const el=$('sync');if(!el)return;const at=S.syncAt,days=at?M
   $('syncB').onclick=()=>{S.syncAt=Date.now();S.autoK={};MSG='';save();fillInputs();draw()}}
 function expTries(x){let e=0;for(let k=0;k<x.worst;k++)e+=Math.pow(1-x.rate,k);return e}
 function doneStep(x,n){const T=x.rate&&x.worst>1?expTries(x):0,f=T&&n?n/T:1,c={};if(x.per&&n)for(const k in x.per)c[k]=x.per[k]*n;else for(const k in x.c)c[k]=x.c[k]*f;
-  snap(x.n);const d=applyDelta(c,-1);S.lv[x.key]++;S.cp=(+S.cp||0)+(x.cp||0);MSG=`${x.n}${n?` (${n}번 만에)`:''}: ${deltaText(d)||'뺀 재료 없음'}`;save();fillInputs();draw();drawState()}
+  snap(x.n);const d=applyDelta(c,-1);S.lv[x.key]++;curAdd(x.key,1);S.cp=(+S.cp||0)+(x.cp||0);MSG=`${x.n}${n?` (${n}번 만에)`:''}: ${deltaText(d)||'뺀 재료 없음'}`;save();fillInputs();draw();drawState()}
 function plan(inner){
   resetCheck();
   // 보스 추가: 사냥 덱 계획을 먼저 돌리고 남은 재료로만 보스 덱 추가분을 고름(본인 12-23: 사냥이 바탕)
@@ -572,31 +580,30 @@ function etaText(lack){const D=864e5,k6=Date.now()+3*36e5,base=Math.floor(k6/D);
   for(let i=1;i<=120;i++){const t=(base+i)*D,w=new Date(t).getUTCDay(),wed=w===3;let y=100+(wed?300:0);if(t-3*36e5<Date.UTC(2026,11,29,20)&&g>=10000){y+=400;g-=10000}
     if(need.yohon)need.yohon-=y;if(need.cheon&&wed)need.cheon-=30;if(need.gok&&i%3===0)need.gok-=50;
     if(Object.values(need).every(v=>!(v>1e-6))){const d=new Date(t);return i===1?'내일 가능':`${d.getUTCMonth()+1}/${d.getUTCDate()}쯤 가능`}}return ''}
-// 덱 바꾸기(12-23 본인 요청): 사냥 ★(S.lv)을 바탕으로 덱마다 ★을 어디 둘지 정하고, 지금 덱(S.now)과의 차이를 맞바꿀 짝으로 보여 줌
-const SETS={aoe:{n:'사냥',get o(){return S.hd==='pm'?PMDECK:CBDECK},get u(){return S.hd==='pm'?'대폭발':'천벌'},want:[]},
- event:{n:'이벤트 비경',o:['영혼 소용돌이','저주 내리기','난타','회전 난격','연쇄 타격','요기 폭발','돌풍 강격','하늘의 심판'],u:'폭주',want:[],until:Date.UTC(2027,0,5,20),five:'난타 · 회전 난격 · 연쇄 타격',note:'끝나면 도술만 사냥 덱으로 되돌리면 돼요.'},
- field:{n:'필드 보스',o:['심장 절단','용맹의 기운','꿰뚫는 저격','기습','폭발하는 화살','환영 참격','일점 저격','정조준','내려찍기'],want:['용맹의 기운','꿰뚫는 저격','폭발하는 화살','일점 저격','기습','내려찍기','심장 절단','환영 참격'],five:'폭발하는 화살 · 꿰뚫는 저격 · 일점 저격'},
- raid:{n:'레이드',o:['용맹의 기운','심장 절단','꿰뚫는 저격','폭발하는 화살','집중 사격','내려찍기','환영 참격','일점 저격','정조준'],want:['용맹의 기운','꿰뚫는 저격','폭발하는 화살','일점 저격','내려찍기','심장 절단','환영 참격','집중 사격'],five:'폭발하는 화살 · 꿰뚫는 저격 · 일점 저격'}};
-const swT=n=>(SKT[n]||[])[1],hOrd=n=>{const i=['하늘의 심판','생명의 흐름','방패 밀기','크게 베기','꿰뚫는 저격','폭발하는 화살','일점 저격'].indexOf(n);return i<0?99:i};
-function setStars(k){const A={};for(const n in SKT)A[n]=S.lv[n+'|돌파']||0;const done=[];
-  for(const n of SETS[k].want){const c=Object.keys(A).filter(x=>x!==n&&swT(x)===swT(n)&&!done.includes(x)&&A[x]>A[n]&&(A[x]>=6||!SETS[k].want.includes(x))).sort((a,b)=>A[b]-A[a]||hOrd(a)-hOrd(b));
-    if(c.length&&A[c[0]]>=6){const t=A[n];A[n]=A[c[0]];A[c[0]]=t}done.push(n)}
-  return A}
-function swaps(a,b){const A=setStars(a),T=setStars(b),out=[];for(const n of [...SETS[b].want,...Object.keys(A)])if(A[n]!==T[n]){const c=Object.keys(A).filter(y=>y!==n&&swT(y)===swT(n)&&A[y]===T[n]&&A[y]!==T[y]).sort((x,y)=>(T[y]===A[n])-(T[x]===A[n])||hOrd(x)-hOrd(y));if(!c.length)continue;
-    const up=T[n]>A[n];out.push(up?[c[0],A[c[0]],n,A[n]]:[n,A[n],c[0],A[c[0]]]);const t=A[n];A[n]=A[c[0]];A[c[0]]=t}return out}
+// 덱 바꾸기(12-23 본인 요청): S.cur = 지금 게임에 있는 ★ 배치. 가려는 덱의 중요한 도술부터 같은 종류 중 제일 높은 ★을 가져옴(★6만이 아니라 5·3도 다 씀)
+const BO=['용맹의 기운','꿰뚫는 저격'],SETS={aoe:{n:'사냥',get o(){return S.hd==='pm'?PMDECK:CBDECK},get u(){return S.hd==='pm'?'대폭발':'천벌'},get want(){return S.hd==='pm'?['하늘의 심판','요기 폭발','용맹의 기운','생명의 흐름','낙뢰','붕괴하는 대지','화염 분출','방패 밀기']:['용맹의 기운','하늘의 심판','돌풍 강격','요기 폭발','대검 강타','생명의 흐름','방패 밀기','크게 베기']}},
+ event:{n:'이벤트 비경',o:['영혼 소용돌이','저주 내리기','난타','회전 난격','연쇄 타격','요기 폭발','돌풍 강격','하늘의 심판'],u:'폭주',want:['하늘의 심판','난타','돌풍 강격','요기 폭발','회전 난격','저주 내리기','영혼 소용돌이','연쇄 타격'],until:Date.UTC(2027,0,5,20),five:'난타 · 회전 난격 · 연쇄 타격',opt:1},
+ field:{n:'필드 보스',o:['심장 절단','용맹의 기운','꿰뚫는 저격','기습','폭발하는 화살','환영 참격','일점 저격','정조준','내려찍기'],want:[...BO,'폭발하는 화살','일점 저격','기습','내려찍기','심장 절단','환영 참격'],five:'폭발하는 화살 · 꿰뚫는 저격 · 일점 저격'},
+ raid:{n:'레이드',o:['용맹의 기운','심장 절단','꿰뚫는 저격','폭발하는 화살','집중 사격','내려찍기','환영 참격','일점 저격','정조준'],want:[...BO,'폭발하는 화살','일점 저격','내려찍기','집중 사격','심장 절단','환영 참격'],five:'폭발하는 화살 · 꿰뚫는 저격 · 일점 저격'}};
+const swT=n=>(SKT[n]||[])[1];
+function swapTo(k,C=S.cur){const A={};for(const n in SKT)A[n]=C[n]||0;const W=SETS[k].want,done=new Set(),w=[];
+  for(const n of W){let m=A[n];for(const x in A)if(!done.has(x)&&x!==n&&swT(x)===swT(n)&&A[x]>m)m=A[x];
+    if(m>A[n]){const c=Object.keys(A).filter(x=>!done.has(x)&&x!==n&&swT(x)===swT(n)&&A[x]===m).sort((x,y)=>W.includes(x)-W.includes(y)||W.indexOf(y)-W.indexOf(x))[0];w.push([c,m,n,A[n]]);A[c]=A[n];A[n]=m}done.add(n)}
+  return {w,A}}
+const curAdd=(key,d)=>{const n=key.split('|')[0];if(key.endsWith('|돌파')&&SKT[n]&&S.cur)S.cur[n]=Math.max(0,(S.cur[n]||0)+d)};
 let swK=null;
 function drawSw(){const ks=Object.keys(SETS).filter(k=>!SETS[k].until||Date.now()<SETS[k].until);if(!ks.includes(S.now))S.now='aoe';if(!ks.includes(swK))swK=S.now;
   $('swS').innerHTML=ks.map(k=>`<button data-sw="${k}" class="${k===swK?'on':''}">${SETS[k].n}</button>`).join('');
-  const d=SETS[swK],w=swaps(S.now,swK),st=setStars(swK),o=d.o.includes(d.u||'정조준')?d.o:[...d.o,d.u],same=swK===S.now;
+  const d=SETS[swK],{w,A:st}=swapTo(swK),o=d.o.includes(d.u||'정조준')?d.o:[...d.o,d.u],same=swK===S.now&&!w.length;
   $('swB').innerHTML=`<div class="msg">지금 게임에 맞춰 둔 덱: <b>${SETS[S.now].n}</b></div>`
    +(same?'':w.length?`<h3>1. ★ 맞바꾸기 ${w.length}번</h3>${w.map(x=>`<div class="sw"><span>${x[0]}<small>★${x[1]} → ${x[3]}</small></span><i>↔</i><span>${x[2]}<small>★${x[3]} → <b>${x[1]}</b></small></span></div>`).join('')}${Date.now()>Date.UTC(2027,0,12,20)?'<div class="msg">무료 교체 기간이 끝났어요. 금전이 드는지 보고 바꾸세요.</div>':''}`:'<div class="msg">★은 안 바꿔도 돼요.</div>')
    +`<h3>${same?'':w.length?'2. ':''}도술과 쓰는 순서${swK==='aoe'?'(게임 안 순서 그대로)':''}</h3><ol class="swo">${o.map((n,i)=>`<li><span><em>${i+1}</em> ${n}</span><b>${swT(n)==='궁'||!swT(n)?'궁극기':'★'+st[n]}</b></li>`).join('')}</ol>`
    +(d.five?`<div class="hold">기본 1~5번 칸에 꼭: <b>${d.five}</b><br>안 그러면 궁극기가 꺼져요.</div>`:'')+(d.note?`<div class="msg">${d.note}</div>`:'')
-   +(swK!=='aoe'&&swK!=='event'?'<div class="msg">사냥 가기 전에 꼭 되돌리세요. 회복·보호막 ★이 빠져 있어서 죽어요.</div>':'')
-   +(same?'':`<button class="btn" id="swGo">다 바꿨어요</button>`);
+   +(d.opt&&w.length?'<div class="msg">★까지 옮기는 게 귀찮으면 도술만 바꿔도 돼요.</div>':'')+(swK!=='aoe'&&w.length?'<div class="msg">사냥 가기 전에 꼭 되돌리세요. 회복·보호막 ★이 빠져 있어서 죽어요.</div>':'')
+   +(same?'':`<button class="btn go" id="swGo">다 바꿨어요</button>${d.opt&&w.length?' <button class="btn" id="swSk">도술만 바꿨어요</button>':''}`);
   document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{swK=b.dataset.sw;drawSw()});
   $('swI').onclick=e=>{e.stopPropagation();$('swI').classList.toggle('open')};
-  const g=$('swGo');if(g)g.onclick=()=>{S.now=swK;save();drawSw()}}
+  const g=$('swGo');if(g)g.onclick=()=>{S.cur=st;S.now=swK;save();drawSw()};const q=$('swSk');if(q)q.onclick=()=>{S.now=swK;save();drawSw()}}
 function draw(){drawSw();
   {const rl=$('raidL');if(rl){rl.style.display=S.deck==='single'?'':'none';$('raid').checked=!!S.raid}}
   {const dn=$('deckNote');if(dn)dn.textContent=S.deck==='single'?'사냥 먼저 쪽 계획을 다 한 뒤 남는 재료로 짠 보스 덱 추가분이에요. 보스 덱에만 있는 도술·스타일만 나오고, 겹치는 용맹의 기운은 사냥 쪽에서 셈.':S.hd==='pm'?'순서: '+PMDECK.join(' › ')+' · 궁극기 대폭발':'사냥 덱 도술과 장비·기운을 같이 봐요. 보스 덱은 옆 버튼에서 추가분만 봐요.'}
@@ -631,7 +638,7 @@ function draw(){drawSw();
     btn.replaceWith(box);const [ok,no]=box.querySelectorAll('button'),inp=box.querySelector('input');inp.focus();
     ok.onclick=()=>{const n=Math.min(pity?x.worst:999,Math.max(1,Math.round(+inp.value||1)));doneStep(x,n)};no.onclick=()=>draw()});
   const u=S.undo[S.undo.length-1];$('undo').innerHTML=MSG||u?`<span>${MSG||'마지막: '+u.label}</span>${u?'<button id="undoB">되돌리기</button>':''}`:'';
-  if($('undoB'))$('undoB').onclick=()=>{const v=S.undo.pop();if(!v)return;S.m=v.m;S.cf=v.cf;S.lv=v.lv;S.ck=v.ck;S.ckd=v.ckd;S.autoK=v.autoK||{};if(v.so)S.so=v.so;if('hd' in v){S.hd=v.hd;S.cp=v.cp;setRaid()}MSG=`되돌렸어요: ${v.label}`;save();fillInputs();draw();drawState()};
+  if($('undoB'))$('undoB').onclick=()=>{const v=S.undo.pop();if(!v)return;S.m=v.m;S.cf=v.cf;S.lv=v.lv;S.ck=v.ck;S.ckd=v.ckd;S.autoK=v.autoK||{};if(v.so)S.so=v.so;if(v.cur)S.cur=v.cur;if('now' in v)S.now=v.now;if('hd' in v){S.hd=v.hd;S.cp=v.cp;setRaid()}MSG=`되돌렸어요: ${v.label}`;save();fillInputs();draw();drawState()};
   document.querySelectorAll('.it b').forEach(b=>b.onclick=()=>b.parentNode.classList.toggle('open'));
   drawShop();drawTrade();drawPrice();drawHunt();
 }
@@ -714,7 +721,7 @@ function drawState(){
    +'<h3>강화(+)</h3>'+Object.keys(ENH).map(n=>row(n,n)).join('')
    +'<h3>영웅 → 전설 교체(0 안 함 · 1 함)</h3>'+Object.keys(SWAP).map(n=>row(n+' 교체',n)).join('');
   $('hdB').onclick=()=>{S.hd=S.hd==='pm'?'cb':'pm';setRaid();save();draw();drawState()};
-  document.querySelectorAll('.pm button[data-k]').forEach(b=>b.onclick=()=>{S.lv[b.dataset.k]=Math.max(0,S.lv[b.dataset.k]+ +b.dataset.v);save();draw();drawState()});
+  document.querySelectorAll('.pm button[data-k]').forEach(b=>b.onclick=()=>{{const o=S.lv[b.dataset.k];S.lv[b.dataset.k]=Math.max(0,o+ +b.dataset.v);curAdd(b.dataset.k,S.lv[b.dataset.k]-o)}save();draw();drawState()});
 }
 // 제작 재료 칸
 $('craft').innerHTML='<div class="st"><span></span><span>노랑 · 보라 · 파랑</span></div>'+Object.keys(CFT).map(t=>`<div class="st"><span>${CFT[t][0]}</span><span>${[0,1,2].map(i=>`<input class="cf" data-t="${t}" data-i="${i}" inputmode="numeric" value="${(S.cf[t]||[])[i]??''}" placeholder="0">`).join(' ')}</span></div>`).join('')
@@ -821,7 +828,57 @@ $('bkIn').onclick=()=>{const t=$('bkText').value.trim();try{if(!t.startsWith('KK
 $('clearp').onclick=()=>{S.paste[S.deck]={};save();draw();$('pmsg').textContent='붙여 넣은 값을 지웠어요.';pstate()};
 const pinfo=$('pinfo');pinfo.onclick=e=>{e.stopPropagation();pinfo.classList.toggle('open')};document.addEventListener('click',()=>{const v=$('vinfo');if(v)v.classList.remove('open')});document.addEventListener('click',()=>{pinfo.classList.remove('open');const bi=$('binfo');if(bi)bi.classList.remove('open')});
 const info=$('info');info.onclick=e=>{e.stopPropagation();info.classList.toggle('open')};document.onclick=()=>info.classList.remove('open');
-draw();drawState();
+// ── 구글 시트 연동(12-23 본인 요청): 폰·컴퓨터가 같은 기록을 씀. 주소·키는 이 기기에만 저장하고 저장소에는 안 올림 ──
+const GS="// 깨비 앱 기록 저장. 이 코드에는 내 비밀 키가 들어 있으니 다른 사람에게 주지 마세요.\nconst KEY = '__KEY__';\nfunction doGet() { return ContentService.createTextOutput('준비됐어요. 이 주소를 깨비 앱에 붙여 넣으세요.'); }\nfunction doPost(e) {\n  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n  const lock = LockService.getScriptLock();\n  try {\n    const q = JSON.parse(e.postData.contents);\n    if (q.key !== KEY) return out({ ok: false, err: 'key' });\n    lock.waitLock(15000);\n    const ss = book_(), sh = tab_(ss, '저장');\n    if (!sh.getLastRow()) sh.getRange(1, 1, 1, 4).setValues([['저장한 시각', '기기', '번호', '기록(고치지 마세요)']]);\n    const top = sh.getLastRow() > 1 ? sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].map(String) : null;\n    const rev = top ? top[2].slice(1) : '';\n    const info = { rev: rev, at: top ? top[0].slice(1) : '', by: top ? top[1] : '', url: ss.getUrl() };\n    if (q.op === 'get') return out(Object.assign({ ok: true, data: rev && rev !== q.rev ? top.slice(3).map(x => x.slice(1)).join('') : null }, info));\n    if (q.op !== 'put') return out({ ok: false, err: 'op' });\n    if (rev !== String(q.base || '') && !q.force) return out(Object.assign({ ok: false, err: 'conflict' }, info));\n    const parts = [];\n    for (let i = 0; i < q.data.length; i += 45000) parts.push('~' + q.data.slice(i, i + 45000));\n    const next = String((Number(rev) || 0) + 1), at = Utilities.formatDate(new Date(), 'Asia/Seoul', 'MM/dd HH:mm');\n    const row = ['~' + at, q.by || '', '#' + next].concat(parts);\n    sh.insertRowAfter(1);\n    sh.getRange(2, 1, 1, row.length).setValues([row]);\n    if (sh.getLastRow() > 31) sh.deleteRows(32, sh.getLastRow() - 31);\n    Object.keys(q.view || {}).forEach(n => {\n      const v = q.view[n], t = tab_(ss, n);\n      t.clearContents();\n      if (v.length) t.getRange(1, 1, v.length, v[0].length).setValues(v);\n    });\n    return out({ ok: true, rev: next, at: at, url: ss.getUrl() });\n  } catch (x) { return out({ ok: false, err: String(x) }); }\n  finally { try { lock.releaseLock(); } catch (x) {} }\n}\nfunction book_() {\n  const P = PropertiesService.getScriptProperties(), id = P.getProperty('SID');\n  if (id) try { return SpreadsheetApp.openById(id); } catch (x) {}\n  const ss = SpreadsheetApp.create('깨비 앱 기록');\n  P.setProperty('SID', ss.getId());\n  return ss;\n}\nfunction tab_(ss, n) { return ss.getSheetByName(n) || ss.insertSheet(n); }\n";
+const Y=JSON.parse(localStorage.getItem('kkaebiSync')||'{}'),ySave=()=>localStorage.setItem('kkaebiSync',JSON.stringify(Y));
+const YRE=/^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[\w-]+\/exec$/,yBy=/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)?'폰':'컴퓨터';
+let yT=null,yBusy=false,yMsg='',yAsk=null,yOff=false;
+const yPack=()=>{const {undo,...o}=S;return JSON.stringify(o)};let yLast=yPack();
+const yHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+'.'+t.length};
+const yCode=()=>'https://twkim9777.github.io/apps/kkaebi/#c='+btoa(JSON.stringify([Y.url,Y.key])).replace(/=+$/,'');
+const yRead=t=>{const m=t.trim().match(/#c=([\w+\/]+)/);if(!m)return null;try{const [u,k]=JSON.parse(atob(m[1]));return YRE.test(u)&&k?[u,k]:null}catch(e){return null}};
+function yView(){const D=t=>{const d=new Date(t+9*36e5);return `${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 ${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`};
+  return {'사냥 기록':[['날짜','단계','덱','분','잡은 수','분당','엽전','메모'],...S.hunt.map(h=>[D(h.t),h.st,HN[h.hd]||'',Math.round(h.sec/6)/10,h.kill,Math.round(h.kill/h.sec*600)/10,h.yeop||'',h.bad?'물약 없이 못 버팀':''])],
+   '지금 상태':[['이름','값'],['전투력',S.cp],['맞춰 둔 덱',SETS[S.now].n],...Object.keys(NAME).filter(k=>S.m[k]!=null&&S.m[k]!=='').map(k=>['재료: '+NAME[k],S.m[k]]),...Object.keys(S.cur||{}).filter(n=>S.cur[n]).map(n=>['★ '+n,S.cur[n]]),...Object.keys(S.lv).filter(k=>!SKT[k.split('|')[0]]).map(k=>['단계: '+k.replace('|',' '),S.lv[k]])]}}
+async function yCall(b,keep){const body=JSON.stringify({key:Y.key,by:yBy,...b}),c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
+  try{const x=await fetch(Y.url,{method:'POST',body,redirect:'follow',signal:c.signal,keepalive:!!keep&&body.length<20000});const j=JSON.parse(await x.text());yOff=false;return j}finally{clearTimeout(t)}}
+function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 다시 복사해 붙이고 새 버전으로 배포해 주세요.':navigator.onLine===false?'인터넷이 끊겼어요. 다시 연결되면 저장해요.':'시트에 못 닿았어요. 배포의 액세스 권한이 \'모든 사용자\'인지 봐 주세요.'}
+function yApply(d,rev){const o=JSON.parse(d);if(!o||!o.m)throw 0;o.undo=[];localStorage.setItem('kkaebi',JSON.stringify(o));Y.rev=rev;Y.dirty=0;ySave();location.reload()}
+async function yPush(force,keep){if(!Y.url||yBusy||(yAsk&&!force))return;clearTimeout(yT);yBusy=true;yDraw();let again=false,pull=false;const p=yPack();Y.sent=yHash(p);ySave();
+  try{const r=await yCall({op:'put',base:Y.rev||'',force:!!force,data:p,view:yView()},keep);
+    if(r.ok){Y.rev=r.rev;Y.at=r.at;Y.sheet=r.url;yMsg='';yAsk=null;again=yPack()!==p;Y.dirty=again?1:0;ySave()}
+    else if(r.err==='conflict')pull=true;else yErr(r.err)}catch(e){yErr()}
+  yBusy=false;yDraw();if(pull)return yPull();if(again)yT=setTimeout(yPush,2000)}
+async function yPull(){if(!Y.url||yBusy||yAsk)return;yBusy=true;yDraw();let push=false;
+  try{const r=await yCall({op:'get',rev:Y.rev||''});
+    if(!r.ok)yErr(r.err);else{yMsg='';Y.sheet=r.url;ySave();
+      if(!r.rev)push=true;else if(r.data==null)push=!!Y.dirty;else if(r.data===yPack()||yHash(r.data)===Y.sent){Y.rev=r.rev;Y.at=r.at;push=r.data!==yPack();Y.dirty=push?1:0;ySave()} // 내가 보낸 기록(답만 못 받은 경우 포함)
+      else if(Y.rev&&!Y.dirty){yApply(r.data,r.rev);return}else yAsk=r}}catch(e){yErr()}
+  yBusy=false;yDraw();if(push)yPush()}
+const yTouch0=()=>{const p=yPack();if(p===yLast)return;yLast=p;if(!Y.url)return;Y.dirty=1;ySave();clearTimeout(yT);yT=setTimeout(yPush,2000);yDraw()};
+const yCopy=(t,ok)=>(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('syM').textContent=ok},()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const k=document.execCommand('copy');a.remove();$('syM').textContent=k?ok:'복사가 안 됐어요. 크롬에서 열어 주세요.'});
+function yDraw(){const st=!Y.url?'안 됨':yBusy?'저장 중…':yAsk?'골라 주세요':yOff?'연결 안 됨':Y.dirty?'곧 저장':'저장됨'+(Y.at?' '+Y.at:'');$('sySt').textContent=st;
+  $('syTop').innerHTML=yAsk?`<div class="box"><b>다른 기록이 시트에 있어요</b>시트: ${yAsk.by} ${yAsk.at}에 저장 · 이 기기: ${yBy}<div class="crb"><button class="btn" id="syG">시트 기록 쓰기</button><button class="btn go" id="syP">이 ${yBy} 기록 쓰기</button></div><div class="msg">안 고른 시트 기록도 '저장' 탭에 30번까지 남아요.</div></div>`
+    :`<button class="pill ${!Y.url?'off':yOff?'bad':''}" id="syO">구글 시트 ${Y.url?st:'연동하기'}</button>`;
+  const g=$('syG');if(g){g.onclick=async()=>{g.disabled=true;try{const r=await yCall({op:'get',rev:''});if(r.ok&&r.data)yApply(r.data,r.rev);else yErr(r.err)}catch(e){yErr()}yDraw()};$('syP').onclick=()=>yPush(true)}
+  const o=$('syO');if(o)o.onclick=()=>{$('syC').open=true;$('syC').scrollIntoView({behavior:'smooth'})}}
+function yForm(){const b=$('syB');
+  if(Y.url){b.innerHTML=`<div class="msg">바꾸면 2초 뒤 시트에 저장되고, 다른 기기에서 앱을 열면 그 기록이 떠요.</div>${Y.sheet?`<a class="btn" style="display:inline-block;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${Y.sheet}">시트 열기</a> `:''}<button class="btn go" id="syL">다른 기기 연결 링크 복사</button> <button class="btn" id="syN">지금 맞추기</button> <button class="btn" id="syX">연동 끊기</button><div class="msg" id="syM">링크에 비밀 키가 들어 있어요. 나에게 보내기로만 옮기세요.</div>`;
+    $('syL').onclick=()=>yCopy(yCode(),'복사했어요. 다른 기기의 크롬에서 열면 바로 연결돼요.');
+    $('syN').onclick=async()=>{await yPull();$('syM').textContent=yMsg||'맞췄어요.'};
+    $('syX').onclick=()=>{if(!confirm('이 기기만 연동을 끊을까요? 시트와 이 기기 기록은 그대로 남아요.'))return;for(const k in Y)delete Y[k];ySave();yAsk=null;yForm();yDraw()}}
+  else{b.innerHTML=`<div class="msg">처음 한 번만 하면 돼요. 컴퓨터에서 하는 게 편해요.</div><ol><li><button class="btn go" id="syK" style="margin-top:0">코드 복사</button></li><li><a href="https://script.new" target="_blank" rel="noopener" style="color:var(--accent)">Apps Script 새 창 열기</a> → 있던 글 다 지우고 붙여 넣기 → 저장(Ctrl+S)</li><li>오른쪽 위 <b>배포 → 새 배포</b> → 톱니바퀴에서 <b>웹 앱</b> → 액세스 권한 <b>모든 사용자</b> → 배포 → 액세스 승인</li><li>나온 <b>웹 앱 URL</b>을 여기에 붙여 넣기<br><input id="syU" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></li></ol><button class="btn go" id="syE">연결</button><div class="msg" id="syM">이미 연결한 기기가 있으면, 거기서 복사한 연결 링크를 위 칸에 붙여 넣어도 돼요.</div>`;
+    $('syK').onclick=()=>{if(!Y.key){Y.key=[...crypto.getRandomValues(new Uint8Array(18))].map(x=>x.toString(16).padStart(2,'0')).join('');ySave()}yCopy(GS.replace('__KEY__',Y.key),'코드를 복사했어요. 2번으로 가세요.')};
+    $('syE').onclick=()=>yJoin($('syU').value)}}
+async function yJoin(t){const c=yRead(t),u=t.trim(),M=x=>{const m=$('syM');if(m)m.textContent=x};
+  if(!c&&!YRE.test(u)){M('…/exec 로 끝나는 주소나 연결 링크를 넣어 주세요.');return}
+  if(!c&&!Y.key){M('1번 코드 복사부터 해 주세요.');return}
+  const old=Y.key;if(c)Y.key=c[1];Y.url=c?c[0]:u;delete Y.rev;Y.dirty=0;M('확인 중…');await yPull();
+  if(yOff){const m=yMsg;delete Y.url;Y.key=old;yOff=false;ySave();yForm();yDraw();M(m);return}
+  ySave();yForm();yDraw()}
+draw();drawState();yForm();yDraw();yLast=yPack();self.yTouch=yTouch0; // 켤 때 저절로 바뀌는 것(날짜 초기화 등)은 '이 기기에서 고침'으로 안 침
+if(location.hash.startsWith('#c=')){const h=location.hash;history.replaceState(null,'',location.pathname);const c=yRead(h);$('syC').open=true;if(c&&(c[0]!==Y.url||c[1]!==Y.key))yJoin(h);else yPull()}else yPull();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(Y.dirty)yPush(false,true)}else yPull()});addEventListener('online',yPull);
 setInterval(()=>{const d=S.ck.day,w=S.ck.week;resetCheck();if(d!==S.ck.day||w!==S.ck.week)draw()},60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
