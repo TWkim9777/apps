@@ -93,7 +93,7 @@ ol.st{list-style:none;padding:0;margin:0}ol.st li{padding:6px 0;border-bottom:1p
    물 = 다 끓었을 때 국물이 건더기의 0.7배쯤(만개의레시피 최다 조회 레시피 비율) 되는 양(국물이 많은 크림·헝가리식은 원문대로 1배, FL의 w) − 채소·고기에서 빠져나오는 물 + 끓는 동안 날아가는 물
         날아가는 물은 재료 양과 상관없이 시간·냄비 크기로 정함(뚜껑 덮고 약 3ml/분, 5L 냄비 기준, 물 끓이는 동안 50ml)
    소금 = 완성 무게의 0.7%에서 카레가루·치킨스톡·간장이 내는 짠맛을 뺀 나머지. 처음엔 절반만 넣고 맛을 본다.
-   양파 = 고른 양파가 있으면 그만큼 전부 볶는 데 쓰고, 안 골랐으면 채소의 15%를 추천량으로 보여 준다(두 번 더하지 않음).
+   양파 = 채소의 15%가 추천량. 고른 양파가 그보다 많으면 추천량만, 적으면 있는 만큼 쓴다. 안 골랐으면 추천량을 보여 준다(두 번 더하지 않음).
    비율 = 적은 양은 최대치. CAP보다 많은 재료만 줄인다(balance). '다 쓰기'(S.all)를 켠 재료는 줄이지 않고, 냄비·그릇 수를 맞출 때도 맨 나중에 줄인다.
    그릇 수(S.bw): 0이면 비율에 맞는 만큼 다 넣고, 정하면 그 그릇 수가 될 때까지 재료를 같은 비율로 줄인다. 1그릇 = 400g.
    상한: 냄비 85%까지만 채우고, 고기는 채소+양파의 35%까지(100g 넘게 남을 때만 자름). 넘는 양은 '남는 양'으로 따로 보여 준다.
@@ -102,10 +102,11 @@ ol.st{list-style:none;padding:0;margin:0}ol.st li{padding:6px 0;border-bottom:1p
 // 자주 들어가는 순(아래 RC 실제 레시피에 나온 횟수, 2번 이상만). 새송이·애호박·무·단호박·콩나물·시금치는 빠짐(넣고 싶으면 '+ 다른 채소').
 // 양파는 거의 모든 레시피에 들어가 맨 앞. 넣는 때 o = 처음에 볶기.
 const VEG=[['양파',400,.25,'o'],['양배추',1200,.3,'h'],['당근',200,.05,'h',1],['셀러리',150,.15,'h'],['토마토',300,.6,'h'],['감자',200,-.05,'h',1],['파프리카',200,.15,'s'],['브로콜리',600,.1,'s'],['대파',100,.3,'s'],['고구마',300,-.05,'h',1],['사과',200,.3,'h'],['양송이',200,.35,'s'],['표고',100,.3,'s'],['청경채',200,.4,'s'],['팽이',150,.4,'s']];
-// 채소 합계(양파 포함)에서 차지하는 최대 비율. g이 적힌 실제 레시피에서 본 최댓값에 맞춤(2026-12-24):
-// 양배추 50%(7048589), 당근 22%·양파 30%·셀러리 15%(델리시키친), 감자 48%(Daily Herald), 토마토 42%·브로콜리 8%(7003374), 파프리카 22%(REWE 크라우트주페).
-// 고구마·사과·버섯·대파·청경채와 직접 넣은 채소는 자료가 적어 어림값.
-const CAP={'양파':.3,'양배추':.5,'당근':.25,'셀러리':.15,'토마토':.4,'감자':.45,'파프리카':.25,'브로콜리':.15,'대파':.15,'고구마':.4,'사과':.15,'양송이':.2,'표고':.2,'청경채':.2,'팽이':.2},CAP0=.25;
+// 채소 합계(양파 제외)에서 차지하는 최대 비율. g이 적힌 실제 레시피 8개(7048589·7003374·7072360·Spend With Pennies·Daily Herald·델리시키친·REWE·LECKER)의
+// 보통 범위 위쪽에 맞춤. 레시피마다의 최댓값을 모으면 전부 최대로 들어간 이상한 비율이 되므로 쓰지 않음.
+// 양배추 14~67%(가운데 37%) → 50, 당근 4~32%(17%) → 20, 감자 5~61% → 35, 토마토 19~48% → 35, 셀러리 5~21% → 12, 파프리카 12~26% → 20, 대파 8~15% → 12, 브로콜리 10% → 12, 버섯 11~15% → 15.
+// 고구마·사과·청경채·직접 넣은 채소는 자료가 적어 어림값. 양파는 따로: 나머지 채소의 15%(8개의 가운데 값)만 쓰고 다른 재료 양을 늘리는 데 끼지 않음.
+const CAP={'양배추':.5,'당근':.2,'셀러리':.12,'토마토':.35,'감자':.35,'파프리카':.2,'브로콜리':.12,'대파':.12,'고구마':.3,'사과':.12,'양송이':.15,'표고':.15,'청경채':.15,'팽이':.15},CAP0=.2;
 // 단백질: [이름, 단위, 기본 수, 1단위 g, 빠져나오는 물, 넣는 때 f=처음에 볶기 m=마지막 채소와 e=불 끄기 직전, 짠맛 비율, 써는 말]
 // 소시지 짠맛 .019 = 비엔나 소시지 어림값. 실제 레시피에 0번 나온 참치·두부·계란은 뺌.
 const PRO=[['소고기','g',300,1,.2,'f',0,'한입 크기로 썬 소고기'],['닭가슴살','g',400,1,.2,'m',0,'1.5cm로 작게 썬 닭가슴살'],['소시지','g',300,1,.05,'f',.019,'한입 크기로 썬 소시지'],['콩 통조림','캔',1,240,0,'m',.003,'물기 뺀 콩'],['돼지고기','g',300,1,.2,'f',0,'한입 크기로 썬 돼지고기']];
@@ -271,16 +272,17 @@ const cup=ml=>'종이컵 '+num(Math.round(ml/180*2)/2)+'컵';
 
 // 레시피 계산. vs = 채소를 얼마나 쓸지(1 = 전부), ms = 고기도 같이 줄일지
 const bowls=c=>Math.max(1,Math.round(c.Fw/400));
-// 비율보다 많은 재료의 쓸 양(lim)을 정함. 100g 미만으로 남으면 그냥 다 씀
-function balance(vegIn){
-  const have=sum(vegIn.map(x=>x.have)),cap=x=>CAP[x.n]||CAP0,sc=sum(vegIn.map(cap)),floor=Math.min(have,800);
-  // 종류가 적으면 상한 합계가 1을 못 넘어 양이 확 줄기 때문에 상한을 늘림
-  let f=Math.max(1,1.25/sc),T;
-  for(;;f*=1.1){
-    T=have;for(let i=0;i<200;i++)T=sum(vegIn.map(x=>x.all?x.have:Math.min(x.have,cap(x)*f*T)));
+// 비율보다 많은 재료의 쓸 양(lim)을 정함(양파는 build에서). 100g 미만으로 남으면 그냥 다 씀
+function balance(all){
+  const vs=all.filter(x=>x.st!=='o'),have=sum(vs.map(x=>x.have)),cap=x=>CAP[x.n]||CAP0,floor=Math.min(have,1000);
+  all.forEach(x=>x.lim=x.have);if(!vs.length)return;
+  // 종류가 적어 채소가 1kg도 안 되면 상한을 조금씩 늘림
+  let f=1,T;
+  for(;;f*=1.05){
+    T=have;for(let i=0;i<300;i++)T=sum(vs.map(x=>x.all?x.have:Math.min(x.have,cap(x)*f*T)));
     if(T>=floor*.98)break;
   }
-  vegIn.forEach(x=>{const l=x.all?x.have:Math.min(x.have,Math.max(50,r50(cap(x)*f*T)));x.lim=x.have-l<100?x.have:l});
+  vs.forEach(x=>{const l=x.all?x.have:Math.min(x.have,Math.max(50,r50(cap(x)*f*T)));x.lim=x.have-l<100?x.have:l});
 }
 // vf = '다 쓰기' 재료를 얼마나 쓸지
 function build(vs,vf,ms,fl,vegIn,proIn){
@@ -288,7 +290,8 @@ function build(vs,vf,ms,fl,vegIn,proIn){
   const all=vegIn.map(x=>Object.assign({},x,{use:part(x)}));
   const on=all.find(x=>x.st==='o'),veg=all.filter(x=>x.st!=='o');
   const V=sum(veg.map(x=>x.use));
-  const need=Math.max(1,Math.round(V*.15/200*2)/2)*200,onion=on?on.use:need,garlic=Math.max(3,Math.round((V+(on?onion:0))/300));
+  const need=Math.max(1,Math.round(V*.15/200*2)/2)*200,onion=!on?need:on.all||!V||on.have-need<=100?on.use:Math.min(on.use,need),garlic=Math.max(3,Math.round((V+(on?onion:0))/300));
+  if(on)on.use=onion;
   // 고기(g 단위)는 채소+양파의 35%까지
   const cutP=x=>{if(!ms||vs>=1)return x.have;return x.d[1]==='g'?Math.min(x.have,Math.max(MIN_PRO,r50(x.have*vs))):Math.max(1,Math.round(x.have*vs))};
   const p0=proIn.map(x=>Object.assign({},x,{use:cutP(x)}));
@@ -377,7 +380,7 @@ function drawCook(){
   '<section class="card" id="rcp">'+drawRecipe(calc())+'</section>';
 }
 function drawRecipe(c){
-  const info='<details class="info"><summary aria-label="계산 기준">ⓘ</summary><div><p>물: 다 끓었을 때 국물이 건더기와 비슷하게 남도록 잡고, 채소·고기에서 나오는 물은 빼고 끓는 동안 날아가는 물은 더해요.</p><p>간: 완성 무게의 0.7%. 고형 카레·치킨스톡·소시지의 짠맛을 먼저 빼고 남은 만큼만 소금이에요. 끓인 기록에서 \'짰음\'·\'싱거움\'을 누르면 다음 번부터 0.05%씩 바뀌어요.</p><p>비율: 적은 양은 최대치로 보고, 실제 레시피보다 많은 재료만 줄여요(양배추는 채소의 절반까지). \'다 쓰기\'를 켠 재료는 줄이지 않아요.</p><p>양파: 위에서 고르면 그만큼만 쓰고, 안 고르면 필요한 양을 알려 줘요.</p><p>고형 카레는 한 블록 110g(골든커리 220g 한 상자 = 2블록) 기준이에요.</p><p>토마토 캔이 꼭 들어가는 맛은 신맛을 잡으려고 설탕을 조금 넣어요.</p><p>상한: 냄비의 85%, 고기는 채소의 35%까지. 최소: 채소 합계 500g, 고기 100g.</p></div></details>';
+  const info='<details class="info"><summary aria-label="계산 기준">ⓘ</summary><div><p>물: 다 끓었을 때 국물이 건더기와 비슷하게 남도록 잡고, 채소·고기에서 나오는 물은 빼고 끓는 동안 날아가는 물은 더해요.</p><p>간: 완성 무게의 0.7%. 고형 카레·치킨스톡·소시지의 짠맛을 먼저 빼고 남은 만큼만 소금이에요. 끓인 기록에서 \'짰음\'·\'싱거움\'을 누르면 다음 번부터 0.05%씩 바뀌어요.</p><p>비율: 적은 양은 최대치로 보고, 실제 레시피보다 많은 재료만 줄여요(양배추는 채소의 절반, 양파는 15%쯤까지). \'다 쓰기\'를 켠 재료는 줄이지 않아요.</p><p>고형 카레는 한 블록 110g(골든커리 220g 한 상자 = 2블록) 기준이에요.</p><p>토마토 캔이 꼭 들어가는 맛은 신맛을 잡으려고 설탕을 조금 넣어요.</p><p>상한: 냄비의 85%, 고기는 채소의 35%까지. 최소: 채소 합계 500g, 고기 100g.</p></div></details>';
   const nr=nearest();
   const head='<div class="top"><h2>레시피</h2>'+info+'</div>'+(nr?'<p class="near">재료가 가장 비슷한 실제 레시피: '+esc(nr.na+' · '+nr.name)+'</p>':'');
   if(c.short!=null)return head+'<p class="note">'+(c.haveV?'채소가 합쳐서 최소 '+MIN_VEG+'g은 있어야 국물 맛이 나요. '+c.short+'g 모자라요.':'있는 채소를 골라 주세요.')+'</p>';
