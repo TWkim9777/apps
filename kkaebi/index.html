@@ -78,6 +78,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 #syTop .box{border:1px solid var(--accent);border-radius:14px;background:var(--card);padding:12px 14px;margin-bottom:12px;font-size:14px}#syTop .box b{display:block;margin-bottom:4px}
 #syTop .pill{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);font-size:12.5px;padding:4px 0;min-height:28px}#syTop .pill::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ok)}#syTop .pill.off::before{background:var(--muted)}#syTop .pill.bad::before{background:var(--warn)}
 #syB ol{margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6}#syB li{margin-bottom:8px}#syB input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:14px}
+.yt{margin:8px 0}.yr{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.yr span+span{text-align:right}.yr small{display:block;opacity:.7}.yh{border-top:0;font-weight:700}.yh em{font-style:normal;color:var(--accent)}.yh i{font-style:normal;opacity:.6;font-weight:400}
 </style>
 </head>
 <body>
@@ -447,11 +448,11 @@ const $=id=>document.getElementById(id);
 const fmt=v=>v>=10000?(Math.round(v/1000)/10).toLocaleString()+'만':(v<10&&v%1?v.toFixed(1):Math.round(v).toLocaleString());
 
 // 날짜·주가 바뀌면 체크 풀기
-function resetCheck(){
+function resetCheck(){const d0=S.ck.day,w0=S.ck.week;
   // 매일·매주 초기화: 매일 오전 6시, 매주 수요일 오전 6시(본인 말 12-22)
   const k=new Date(Date.now()+9*3600e3),day=new Date(k.getTime()-6*3600e3).toISOString().slice(0,10);
   const k6=new Date(k.getTime()-6*3600e3),wed=new Date(k6);wed.setUTCDate(k6.getUTCDate()-((k6.getUTCDay()+4)%7));const week=wed.toISOString().slice(0,10);
-  if(S.ck.day!==day){S.ck.day=day;S.ck.d={};for(const k in S.ckd)if(k[0]==='d')delete S.ckd[k]}if(S.ck.week!==week){S.ck.week=week;S.ck.w={};S.ck.dosa=0;for(const k in S.ckd)if(k[0]==='w')delete S.ckd[k]}save();
+  if(S.ck.day!==day){S.ck.day=day;S.ck.d={};for(const k in S.ckd)if(k[0]==='d')delete S.ckd[k]}if(S.ck.week!==week){S.ck.week=week;S.ck.w={};S.ck.dosa=0;for(const k in S.ckd)if(k[0]==='w')delete S.ckd[k]}if(d0!==S.ck.day||w0!==S.ck.week)self.yAuto=1;save();
 }
 if(!S.cap1223){resetCheck();snap('12-23 14:27 캡처 맞춤');
   Object.assign(S.m,{yohon:'1042',cheon:'30',yeop:'2051',geum:'37492',book:'311',legend:'659',gaho:'223',life:'36',yeo:'584',mong:'883',hong:'325',box:'50',dan:'22513',heuk:'0',gok:'1'});
@@ -915,7 +916,25 @@ function yView(){const D=t=>{const d=new Date(t+9*36e5);return `${d.getUTCMonth(
 async function yCall(b,keep){const body=JSON.stringify({key:Y.key,by:yBy,...b}),c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
   try{const x=await fetch(Y.url,{method:'POST',body,redirect:'follow',signal:c.signal,keepalive:!!keep&&body.length<20000});const j=JSON.parse(await x.text());yOff=false;return j}finally{clearTimeout(t)}}
 function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 다시 복사해 붙이고 새 버전으로 배포해 주세요.':navigator.onLine===false?'인터넷이 끊겼어요. 다시 연결되면 저장해요.':'구글이 접속을 막았어요. 배포 관리 → 연필에서 실행 \'나\', 액세스 \'모든 사용자\', 버전 \'새 버전\'으로 다시 배포하고 허용까지 눌러 주세요.'}
-function yApply(d,rev){const o=JSON.parse(d);if(!o||!o.m)throw 0;o.undo=[];localStorage.setItem('kkaebi',JSON.stringify(o));Y.rev=rev;Y.dirty=0;ySave();location.reload()}
+// 12-24 본인 요청: 고를 때 이 기기 시각·어느 쪽이 최신인지·무엇이 다른지 보이게. 이 기기 시각 = 이 기기에서 마지막으로 고친 때(Y.mod, V80부터 남음), 시트 시각 = 저장된 때(고치고 2초 뒤)
+const yTs=a=>{const m=/(\d+)\/(\d+) (\d+):(\d+)/.exec(a||'');if(!m)return 0;const y=new Date(Date.now()+9*36e5).getUTCFullYear(),f=y=>Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);return f(y)>Date.now()+864e5?f(y-1):f(y)};
+const yWhen=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0'),m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}<small>${m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}</small>`};
+function yDiff(a,b){const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])},cnt=c=>Object.values(c||{}).filter(Boolean).length;
+  ad('전투력',a.cp,b.cp);for(const [k,n] of MATS)ad(n,a.m[k]??'',b.m[k]??'');
+  for(const k in b.lv)ad(k.endsWith('|돌파')?k.slice(0,-3)+' ★':k.replace('|',' ')+(ENH[k]?' +':''),(a.lv||{})[k],b.lv[k]);
+  if((a.ck||{}).day===b.ck.day)ad('오늘 산 것 체크',cnt(a.ck.d),cnt(b.ck.d));if((a.ck||{}).week===b.ck.week){ad('이번 주 산 것 체크',cnt(a.ck.w),cnt(b.ck.w));ad('이번 주 천요석 제작',a.ck.dosa||0,b.ck.dosa||0)}
+  ad('사냥 기록 수',(a.hunt||[]).length,b.hunt.length);ad('지금 맞춰 둔 덱',(SETS[a.now]||{}).n||a.now,SETS[b.now].n);ad('사냥 덱',HN[a.hd||'cb'],HN[b.hd||'cb']);
+  const J=x=>JSON.stringify(x||{});if(J(a.cf)!==J(b.cf))o.push(['제작 재료','다름','다름']);if(J(a.bx)!==J(b.bx)||J(a.so)!==J(b.so))o.push(['상자 수','다름','다름']);
+  if(J([a.price,a.mk,a.sp,a.fee||0])!==J([b.price,b.mk,b.sp,b.fee||0]))o.push(['거래소 시세','다름','다름']);if(J(a.cur)!==J(b.cur)&&!o.some(x=>/★/.test(x[0])))o.push(['★ 배치','다름','다름']);
+  if(J(a.hunt)!==J(b.hunt)&&!o.some(x=>x[0]==='사냥 기록 수'))o.push(['사냥 기록','다름','다름']);if(J(a.paste)!==J(b.paste))o.push(['붙여 넣은 순위','다름','다름']);return o}
+const yBak=(data,who)=>{try{localStorage.setItem('kkaebi_bak',JSON.stringify({t:Date.now(),who,data}))}catch(e){}};
+function yAskHtml(){let df=[];try{df=yDiff(JSON.parse(yAsk.data),S)}catch(e){}
+  const ts=yTs(yAsk.at),tl=Y.mod||0,ac=S.undo.map(u=>u.label).filter(l=>!/^12-2\d \d\d:\d\d /.test(l)).pop(),nw=tl?(Math.abs(ts-tl)<6e4?'':ts>tl?'s':'l'):ac?'':'s';
+  const say=tl?(nw==='s'?'<b class="good">시트 기록이 최신</b>이에요. 이 기기 것은 이전 버전이에요.':nw==='l'?`<b class="good">이 ${yBy} 기록이 최신</b>이에요. 시트 것은 이전 버전이에요.`:'거의 같은 때 고쳤어요. 아래 다른 값을 보고 골라 주세요.')
+    :ac?`이 ${yBy}에서 고친 시각은 안 남아 있어요(이번 업데이트부터 남아요). 마지막으로 누른 것: ${ac}. 아래 다른 값을 보고 골라 주세요.`:`이 ${yBy}에서 고친 시각은 안 남아 있어요(이번 업데이트부터 남아요). '했어요'나 체크를 누른 흔적이 없어서 <b class="good">시트 쪽이 최신으로 보여요</b>.`;
+  const row=(a,b,c,h)=>`<div class="yr${h?' yh':''}"><span>${a}</span><span>${b}</span><span>${c}</span></div>`,R=df.map(x=>row(...x)),tag=k=>!tl?'':nw===k?' <em>최신</em>':nw?' <i>이전</i>':'';
+  return `<div class="box"><b>시트와 이 기기 기록이 달라요</b><div>${say}</div><div class="yt">${row('',`시트(${yAsk.by})${tag('s')}`,`이 ${yBy}${tag('l')}`,1)}${row('고친 때',ts?yWhen(ts):yAsk.at,tl?yWhen(tl):'모름')}${R.slice(0,6).join('')}</div>${R.length>6?`<details><summary>다른 값 ${R.length-6}개 더</summary><div class="yt">${R.slice(6).join('')}</div></details>`:''}<div class="crb"><button class="btn${nw==='s'?' go':''}" id="syG">시트 기록 쓰기</button><button class="btn${nw==='l'?' go':''}" id="syP">이 ${yBy} 기록 쓰기</button></div><div class="msg">잘못 골라도 '구글 시트' 칸에서 안 고른 쪽으로 되돌릴 수 있어요.</div></div>`}
+function yApply(d,rev,at){const o=JSON.parse(d);if(!o||!o.m)throw 0;o.undo=[];localStorage.setItem('kkaebi',JSON.stringify(o));Y.rev=rev;Y.dirty=0;Y.at=at||'';Y.mod=yTs(at);ySave();location.reload()}
 async function yPush(force,keep){if(!Y.url||yBusy||(yAsk&&!force))return;clearTimeout(yT);yBusy=true;yDraw();let again=false,pull=false;const p=yPack();Y.sent=yHash(p);ySave();
   try{const r=await yCall({op:'put',base:Y.rev||'',force:!!force,data:p,view:yView()},keep);
     if(r.ok){Y.rev=r.rev;Y.at=r.at;Y.sheet=r.url;yMsg='';yAsk=null;again=yPack()!==p;Y.dirty=again?1:0;ySave()}
@@ -925,17 +944,19 @@ async function yPull(){if(!Y.url||yBusy||yAsk)return;yBusy=true;yDraw();let push
   try{const r=await yCall({op:'get',rev:Y.rev||''});
     if(!r.ok)yErr(r.err);else{yMsg='';Y.sheet=r.url;ySave();
       if(!r.rev)push=true;else if(r.data==null)push=!!Y.dirty;else if(r.data===yPack()||yHash(r.data)===Y.sent){Y.rev=r.rev;Y.at=r.at;push=r.data!==yPack();Y.dirty=push?1:0;ySave()} // 내가 보낸 기록(답만 못 받은 경우 포함)
-      else if(Y.rev&&!Y.dirty){yApply(r.data,r.rev);return}else yAsk=r}}catch(e){yErr()}
+      else if(Y.rev&&!Y.dirty){yApply(r.data,r.rev,r.at);return}else{let same=false;try{same=!yDiff(JSON.parse(r.data),S).length}catch(e){}if(same){yApply(r.data,r.rev,r.at);return}yAsk=r}}}catch(e){yErr()}
   yBusy=false;yDraw();if(push)yPush()}
-const yTouch0=()=>{const p=yPack();if(p===yLast)return;yLast=p;if(!Y.url)return;Y.dirty=1;ySave();clearTimeout(yT);yT=setTimeout(yPush,2000);yDraw()};
+const yTouch0=()=>{const p=yPack(),au=self.yAuto;self.yAuto=0;if(p===yLast)return;yLast=p;if(au)return;Y.mod=Date.now();ySave();if(!Y.url)return;Y.dirty=1;ySave();clearTimeout(yT);yT=setTimeout(yPush,2000);yDraw()};
 const yCopy=(t,ok)=>(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('syM').textContent=ok},()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const k=document.execCommand('copy');a.remove();$('syM').textContent=k?ok:'복사가 안 됐어요. 크롬에서 열어 주세요.'});
 function yDraw(){const st=!Y.url?'안 됨':yBusy?'저장 중…':yAsk?'골라 주세요':yOff?'연결 안 됨':Y.dirty?'곧 저장':'저장됨'+(Y.at?' '+Y.at:'');$('sySt').textContent=st;
-  $('syTop').innerHTML=yAsk?`<div class="box"><b>다른 기록이 시트에 있어요</b>시트: ${yAsk.by} ${yAsk.at}에 저장 · 이 기기: ${yBy}<div class="crb"><button class="btn" id="syG">시트 기록 쓰기</button><button class="btn go" id="syP">이 ${yBy} 기록 쓰기</button></div><div class="msg">안 고른 시트 기록도 '저장' 탭에 30번까지 남아요.</div></div>`
+  $('syTop').innerHTML=yAsk?yAskHtml()
     :`<button class="pill ${!Y.url?'off':yOff?'bad':''}" id="syO">구글 시트 ${Y.url?st:'연동하기'}</button>`;
-  const g=$('syG');if(g){g.onclick=async()=>{g.disabled=true;try{const r=await yCall({op:'get',rev:''});if(r.ok&&r.data)yApply(r.data,r.rev);else yErr(r.err)}catch(e){yErr()}yDraw()};$('syP').onclick=()=>yPush(true)}
+  const g=$('syG');if(g){g.onclick=async()=>{g.disabled=true;try{const r=await yCall({op:'get',rev:''});if(r.ok&&r.data){yBak(yPack(),'이 '+yBy);yApply(r.data,r.rev,r.at)}else yErr(r.err)}catch(e){yErr()}yDraw()};$('syP').onclick=()=>{yBak(yAsk.data,`시트(${yAsk.by} ${yAsk.at})`);yPush(true).then(()=>{if(Y.url)yForm()})}}
   const o=$('syO');if(o)o.onclick=()=>{$('syC').open=true;$('syC').scrollIntoView({behavior:'smooth'})}}
 function yForm(){const b=$('syB');
-  if(Y.url){b.innerHTML=`<div class="msg">바꾸면 2초 뒤 시트에 저장되고, 다른 기기에서 앱을 열면 그 기록이 떠요.</div>${Y.sheet?`<a class="btn" style="display:inline-block;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${Y.sheet}">시트 열기</a> `:''}<button class="btn go" id="syL">다른 기기 연결 링크 복사</button> <button class="btn" id="syN">지금 맞추기</button> <button class="btn" id="syX">연동 끊기</button><div class="msg" id="syM">링크에 비밀 키가 들어 있어요. 나에게 보내기로만 옮기세요.</div>`;
+  if(Y.url){b.innerHTML=`<div class="msg">바꾸면 2초 뒤 시트에 저장되고, 다른 기기에서 앱을 열면 그 기록이 떠요.</div>${Y.sheet?`<a class="btn" style="display:inline-block;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${Y.sheet}">시트 열기</a> `:''}<button class="btn go" id="syL">다른 기기 연결 링크 복사</button> <button class="btn" id="syN">지금 맞추기</button> <button class="btn" id="syX">연동 끊기</button><div id="syR"></div><div class="msg" id="syM">링크에 비밀 키가 들어 있어요. 나에게 보내기로만 옮기세요.</div>`;
+    {let k=null;try{k=JSON.parse(localStorage.getItem('kkaebi_bak')||'null')}catch(e){}if(k&&Date.now()-k.t<7*864e5){$('syR').innerHTML=`<button class="btn" id="syU2">안 고른 기록으로 되돌리기</button><div class="msg">${k.who} 기록 · ${yWhen(k.t).replace('<small>',' (').replace('</small>',')')}에 안 고름</div>`;
+      $('syU2').onclick=()=>{if(!confirm(`${k.who} 기록으로 되돌릴까요? 지금 기록과 자리를 바꿔요.`))return;const now=yPack();try{const o=JSON.parse(k.data);if(!o.m)throw 0;o.undo=[];localStorage.setItem('kkaebi',JSON.stringify(o))}catch(e){return}yBak(now,'되돌리기 전');Y.dirty=1;Y.mod=Date.now();ySave();self.yTouch=null;location.reload()}}}
     $('syL').onclick=()=>yCopy(yCode(),'복사했어요. 다른 기기의 크롬에서 열면 바로 연결돼요.');
     $('syN').onclick=async()=>{await yPull();$('syM').textContent=yMsg||'맞췄어요.'};
     $('syX').onclick=()=>{if(!confirm('이 기기만 연동을 끊을까요? 시트와 이 기기 기록은 그대로 남아요.'))return;for(const k in Y)delete Y[k];ySave();yAsk=null;yForm();yDraw()}}
