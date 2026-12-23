@@ -52,6 +52,7 @@ button,input,textarea{font:inherit;color:inherit}
 .cr{display:grid;grid-template-columns:1fr auto 92px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}.cr small{color:var(--muted);font-size:13px}.cr input{width:92px;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:right;font-weight:700}.cr.chk input{border-color:var(--warn)}.cr.same{opacity:.55}
 #hList .hr{display:grid;grid-template-columns:1fr auto auto auto;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}#hList .hr b{font-size:16px}#hList small{display:block;color:var(--muted);font-size:12px}#hList .hr.best b{color:var(--ok)}.hin{width:104px;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:right;font-weight:700}.hf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.hf label{font-size:13px;color:var(--muted)}.hf input,.hf select{display:block;width:100%;min-height:40px;margin-top:2px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:700}
 .crb{display:flex;gap:8px}.crb .btn{flex:1}.crb .go{background:var(--accent);border-color:var(--accent);color:#1b0d08}
+summary.h{font-size:16px!important;font-weight:700;color:var(--text)!important}.ckd{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:-2px 0 4px 30px;font-size:12.5px;color:var(--muted)}.ckd button{flex:none;border:0;background:none;padding:4px 0;color:var(--muted);text-decoration:underline}
 details summary{cursor:pointer;color:var(--muted);font-size:14px}
 textarea{width:100%;min-height:110px;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px;font-size:13px}
 .btn{min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:14px;margin-top:8px}
@@ -88,7 +89,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     · 계산기나 공식에서 확인한 값만 계산에 써요. 값이 없는 단계는 계획에서 빼고 맨 아래 '값 필요'에 모아요. 계산기 순위를 붙여 넣으면 들어가요.<br>
     · 줄 이름을 누르면 평균 비용이 펼쳐져요.<br>
     · '했어요'를 누르면 그 줄 단계가 1 오르고 쓴 재료가 재료 칸에서 빠져요. 돌파는 몇 번 만에 됐는지 고르면 그만큼만 빼요. 사냥·이벤트로 늘어난 건 직접 고쳐 주세요.<br>
-    · 아직 안 산 매일·매주 상점 몫은 계획에 미리 더해요. 사고 나서 체크하면 산 만큼 재료 칸에 더해지고, 체크를 풀면 다시 빠져요.<br>· 잘못 눌렀으면 '지금 할 것' 위 '되돌리기'를 누르세요(최근 10번까지).<br>· 앱이 자동으로 바꾼 재료 칸엔 '자동'이 붙어요. 수요일 초기화 뒤 게임 숫자로 고치고 '다 맞췄어요'를 누르면 지워져요. 직접 고친 칸은 바로 지워져요.<br>
+    · 아직 안 산 매일·매주 상점 몫은 계획에 미리 더해요. 사고 나서 체크하면 산 만큼 재료 칸에 더해지고, 체크를 풀면 다시 빠져요.<br>· 잘못 눌렀으면 바로 위에 뜨는 '되돌리기'나 '내 상태'의 '되돌리기'를 누르세요(최근 10번까지).<br>· 앱이 자동으로 바꾼 재료 칸엔 '자동'이 붙어요. 수요일 초기화 뒤 게임 숫자로 고치고 '다 맞췄어요'를 누르면 지워져요. 직접 고친 칸은 바로 지워져요.<br>
     · 넉넉히 있는 건 살 것에서 숨겨요. 전설 비법서 300·전설 가호 정수 200개 밑으로 내려가면 다시 나와요. 요령서는 1/13 뒤 두 덱을 따로 키울 양을 다 모으면 숨겨요.<br>
     · 체크는 매일 오전 6시, 매주 수요일 오전 6시(한국 시간, 게임 초기화와 같음)에 풀려요.<br>
     · 도술 등급·스타일은 깨비지지 도술 도감(12-23)에서 확인했어요. 궁극기(천벌·정조준)는 돌파가 없어 순서에 없어요.<br>
@@ -97,8 +98,8 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     · 입력한 값은 이 기기에만 저장돼요.</span></span></div>
 
   <div class="two">
-    <div class="card"><h2>매일 살 것</h2><div id="shop_d"></div></div>
-    <div class="card"><h2>매주 살 것</h2><div id="shop_w"></div></div>
+    <details class="card" data-f="shop_d" open><summary class="h">매일 살 것 <span class="cnt" id="cnt_d"></span></summary><div id="shop_d"></div></details>
+    <details class="card" data-f="shop_w" open><summary class="h">매주 살 것 <span class="cnt" id="cnt_w"></span></summary><div id="shop_w"></div></details>
   </div>
 
   <div class="card" id="swC">
@@ -115,15 +116,6 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div class="bonus" id="bonus"></div>
     <div class="undo" id="undo"></div>
     <div id="now"></div>
-  </div>
-
-  <div class="card">
-    <h2>사냥터 기록 <span class="i" id="hI">i<span class="tip">· 10분쯤 사냥한 뒤 절전 화면(사냥 시간·엽전·잡은 수가 보이는 검은 화면)을 캡처해 원본으로 올리세요. 단계는 한 마리당 엽전으로 맞혀요.<br>· 종합: 엽전에 단·상자·전설 비법서·정수·제작 재료를 엽전으로 바꿔 더한 시간당 값이에요(깨비지지 드랍 확률, 단각 상점·거래소 값). 제일 좋은 기록을 100으로 봐요.<br>· 단계를 올리면 한 마리 보상은 늘지만 체력도 늘어요. '이만큼 잡으면 이득'은 제일 좋은 기록과 같아지는 분당 마릿수예요.<br>· 전투력이 그 단계 최소값보다 낮으면 보상이 80% 깎여요.</span></span></h2>
-    <div class="st"><span>내 전투력</span><span><input class="hin" id="hCp" inputmode="numeric"></span></div>
-    <div class="msg" id="hMax"></div>
-    <label class="btn capb">절전 화면 올리기<input type="file" id="hF" accept="image/*" multiple hidden></label>
-    <div id="hForm"></div>
-    <div id="hList"></div>
   </div>
 
   <div class="card">
@@ -152,6 +144,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div class="capbar"><label class="btn capb">캡처로 채우기<input type="file" id="capF" accept="image/*" multiple hidden></label><span class="i" id="capI">i<span class="tip">· 화면 위 재화 목록(▲)을 펼치고 가방을 연 채로 캡처해요. 가방을 내려 가며 상자·성장 재료·기타·제작 재료가 다 나오게 3장쯤 찍어요.<br>· 여러 장을 한 번에 골라요. 겹쳐 나와도 한 번만 세요. 귀속과 거래 가능은 더해요.<br>· 갤러리에 있는 원본으로 골라요. 카톡으로 받은 사진은 줄어들어서 못 읽어요.<br>· 사진은 이 폰 안에서만 읽고 어디로도 안 보내요.<br>· '확인'이 붙은 줄은 게임 숫자와 맞는지 보세요. 오른쪽 아래 '맨 위로' 버튼에 가린 칸도 여기에 떠요.</span></span></div>
     <div id="capOut"></div>
     <div class="mats" id="mats"></div>
+    <div class="hold" id="boxP"></div>
   </div>
 
   <div class="card" id="pcard">
@@ -174,6 +167,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 
   <details class="card">
     <summary>내 상태(단계 고치기)</summary>
+    <div class="undo" id="undo2"></div>
     <div id="state"></div>
   </details>
 
@@ -185,6 +179,15 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <textarea id="bkText" placeholder="불러올 백업 글을 여기에 붙여 넣기"></textarea>
     <button class="btn" id="bkIn">불러오기</button>
     <div class="msg" id="bkMsg"></div></details>
+  </details>
+
+  <details class="card" data-f="hunt">
+    <summary class="h">사냥터 기록 <span class="cnt" id="cnt_h"></span></summary>
+    <div class="st"><span>내 전투력 <span class="i" id="hI">i<span class="tip">· 10분쯤 사냥한 뒤 절전 화면(사냥 시간·엽전·잡은 수가 보이는 검은 화면)을 캡처해 원본으로 올리세요. 단계는 한 마리당 엽전으로 맞혀요.<br>· 종합: 엽전에 단·상자·전설 비법서·정수·제작 재료를 엽전으로 바꿔 더한 시간당 값이에요(깨비지지 드랍 확률, 단각 상점·거래소 값). 제일 좋은 기록을 100으로 봐요.<br>· 단계를 올리면 한 마리 보상은 늘지만 체력도 늘어요. '이만큼 잡으면 이득'은 제일 좋은 기록과 같아지는 분당 마릿수예요.<br>· 전투력이 그 단계 최소값보다 낮으면 보상이 80% 깎여요.</span></span></span><span><input class="hin" id="hCp" inputmode="numeric"></span></div>
+    <div class="msg" id="hMax"></div>
+    <label class="btn capb">절전 화면 올리기<input type="file" id="hF" accept="image/*" multiple hidden></label>
+    <div id="hForm"></div>
+    <div id="hList"></div>
   </details>
 </div>
 <script>
@@ -522,6 +525,8 @@ function applyDelta(d,sign){const out={};
 function deltaText(d){return Object.keys(d).filter(k=>d[k]&&k!=='dosa').map(k=>(k==='cf_box'?'보라 선택 상자':k==='cf_bbox'?'파랑 선택 상자':k.startsWith('cf_')?'노랑 '+CFT[k.slice(3)][0]:NAME[k]||k)+' '+(d[k]>0?'+':'−')+(k==='cf_box'||k==='cf_bbox'?Math.round(Math.abs(d[k])):fmt(Math.abs(d[k])))).join(', ')}
 function snap(label){S.undo.push({label,cur:{...(S.cur||{})},now:S.now,hd:S.hd,cp:S.cp,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
 function fillInputs(){document.querySelectorAll('#mats input').forEach(i=>{i.value=S.m[i.dataset.k]??'';i.parentNode.classList.toggle('auto',!!S.autoK[i.dataset.k])});drawSync();document.querySelectorAll('.cf').forEach(i=>{const t=i.dataset.t;i.value=t==='box'||t==='bbox'?(S.cf[t]??''):((S.cf[t]||[])[+i.dataset.i]??'')})}
+{let F={};try{F=JSON.parse(localStorage.getItem('kkaebi_fold')||'{}')}catch(e){}
+document.querySelectorAll('details').forEach((d,i)=>{const k=d.dataset.f||(d.querySelector('summary').firstChild.textContent.trim().slice(0,12));if(k in F)d.open=F[k];d.addEventListener('toggle',()=>{F[k]=d.open;try{localStorage.setItem('kkaebi_fold',JSON.stringify(F))}catch(e){}})})}
 let LASTP=null,MSG='';
 // 게임과 맞춘 날: 수요일 초기화 뒤 한 번 게임 숫자로 맞추면 '자동' 표시가 지워짐
 function drawSync(){const el=$('sync');if(!el)return;const at=S.syncAt,days=at?Math.floor((Date.now()-at)/864e5):null,n=Object.keys(S.autoK).length;
@@ -559,19 +564,19 @@ function plan(inner){
   const pool0={...pool};const left=H?{...H.left}:{...pool};if(H)Object.assign(bonus,H.bonus);
   // 모자란 거래소 재료는 금전으로 사서 채운 비용으로 바꿈
   // 모자란 천요석: 제작(요혼석 10·엽전 5만, 주 100)가 거래소 사기보다 싸면 먼저 만들고, 나머지만 거래소에서 삼
-  const adj=(c,base=left)=>{const o={...c},buy={};
+  const adj=(c,base=left)=>{const o={...c},buy={},eb={};
     {const sh=Math.ceil((o.cheon||0)-Math.max(base.cheon||0,0)-1e-6);
       if(sh>0&&10*W.yohon+50000*W.yeop<mp('cheon')*W.geum){const k=Math.max(0,Math.min(sh,Math.floor(base.dosa||0),Math.floor((Math.max(base.yohon||0,0)-(o.yohon||0))/10),Math.floor((Math.max(base.yeop||0,0)-(o.yeop||0))/50000)));
         if(k>0){o.cheon-=k;o.yohon=(o.yohon||0)+10*k;o.yeop=(o.yeop||0)+50000*k;o.dosa=k;buy.dosa=k}}}
     {const sh=(o.heuk||0)-Math.max(base.heuk||0,0);if(sh>1e-6){const n=Math.ceil(sh-1e-6);o.heuk-=n;o.dan=(o.dan||0)+12*n;buy.heukd=n}} // 12-23: 흑전 = 단각 12개
-    {let bx=Math.max(base.box||0,0)-(o.box||0);for(const k of ['life','yeo','mong']){const sh=(o[k]||0)-Math.max(base[k]||0,0);if(sh>1e-6&&bx>0){const m=Math.min(Math.ceil(sh),Math.floor(bx));if(m>0){o[k]-=m;o.box=(o.box||0)+m;bx-=m;buy.ebox=(buy.ebox||0)+m}}}}
+    {let bx=Math.max(base.box||0,0)-(o.box||0);for(const k of ['life','yeo','mong']){const sh=(o[k]||0)-Math.max(base[k]||0,0);if(sh>1e-6&&bx>0){const m=Math.min(Math.ceil(sh),Math.floor(bx));if(m>0){o[k]-=m;o.box=(o.box||0)+m;bx-=m;buy.ebox=(buy.ebox||0)+m;eb[k]=m}}}}
     for(const k in MKT){if(NOGOLD[k])continue;const have=Math.max(base[k]||0,0);if(o[k]>have+1e-6&&mp(k)>0){const n=Math.ceil(o[k]-have);o[k]-=n;o.geum=(o.geum||0)+n*mp(k);buy[k]=n}}
     // 노랑 제작 재료: 가진 것 → 보라 선택 상자(모자란 종류 아무거나) → 모자란 만큼 파랑을 사서 합성
     let bx=Math.max(base.cf_box||0,0),bb=Math.max(base.cf_bbox||0,0);for(const t in CFT){const k='cf_'+t;if(!(o[k]>0))continue;let sh=o[k]-Math.max(base[k]||0,0);if(sh<=1e-6)continue;
       const m=Math.min(sh,bx);if(m>0){o[k]-=m;o.cf_box=(o.cf_box||0)+m;bx-=m;sh-=m;buy.box=(buy.box||0)+Math.ceil(m*10-1e-6)}
       const mb=Math.min(sh,bb);if(mb>1e-6){o[k]-=mb;o.cf_bbox=(o.cf_bbox||0)+mb;bb-=mb;sh-=mb;buy.bbox=(buy.bbox||0)+Math.ceil(mb*100-1e-6)}
       if(sh>1e-6){const n=Math.ceil(sh*100-1e-6);o[k]-=sh;o.geum=(o.geum||0)+n*cfp(t);buy[k]=n}}
-    return {c:o,buy}};
+    return {c:o,buy,eb}};
   const fits=(c,base=left)=>{const a=adj(c,base).c;return Object.keys(a).every(k=>(base[k]||0)>=a[k]-1e-6)};
   CTX={w:c=>wcost(adj(c).c),fit:c=>fits(c)};
   // 한 트랙에서 다음 1~3단계를 묶어 보고 가장 좋은 묶음의 효율을 그 트랙 점수로 씀(앞이 싸고 뒤가 큰 경우를 놓치지 않게)
@@ -597,7 +602,7 @@ function plan(inner){
     if(!pick)break;
     const {t,st}=pick,a=adj(st.c);for(const k in a.c)left[k]-=a.c[k];
     const bn=Object.keys(a.buy).map(k=>k==='dosa'?`천요석 ${a.buy[k]}개 만들기(요혼석 ${a.buy[k]*10}·엽전 ${a.buy[k]*5}만)`:k==='heukd'?`단각 ${(a.buy[k]*12).toLocaleString()}개로 흑전 ${a.buy[k]}개 사기`:k==='ebox'?`기운 선택 상자 ${a.buy[k]}개를 정수로`:k==='box'?`보라 선택 상자 ${a.buy[k]}개 열기`:k==='bbox'?`파랑 선택 상자 ${a.buy[k]}개 열어 합성`:k.startsWith('cf_')?`거래소에서 파랑 ${CFT[k.slice(3)][0]} ${a.buy[k]}개 사서 합성`:`거래소에서 ${MKT[k][0]} ${a.buy[k]}개 사기`).join(' · ');
-    steps.push({key:t.key,n:stepName(t,lv[t.key]),from:lv[t.key],...st,raw:st.c,dps:dpsOf(t.key,lv[t.key],st),c:a.c,note:[st.note,bn].filter(Boolean).join(' · '),first:!steps.some(x=>x.key===t.key)});lv[t.key]++;
+    steps.push({key:t.key,n:stepName(t,lv[t.key]),from:lv[t.key],...st,raw:st.c,eb:a.eb,dps:dpsOf(t.key,lv[t.key],st),c:a.c,note:[st.note,bn].filter(Boolean).join(' · '),first:!steps.some(x=>x.key===t.key)});lv[t.key]++;
   }
   // 다음 목표: 지금은 못 하지만 효율 좋은 것
   const goals=T.map(t=>{const st=t.next(lv[t.key]);if(!st||half(t))return null;
@@ -605,7 +610,7 @@ function plan(inner){
     return {key:t.key,from:lv[t.key],n:stepName(t,lv[t.key]),...st,dps:dpsOf(t.key,lv[t.key],st),miss,lack:Object.fromEntries(Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>[k,a[k]-(left[k]||0)])),sc:score(t)}}).filter(Boolean).sort((a,b)=>better(a.sc,b.sc)?-1:better(b.sc,a.sc)?1:0).slice(0,5);
   const nodata=T.filter(t=>!(ETC[t.key]&&ETC[t.key].max<=lv[t.key])&&!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
   const bundles=Object.keys(DPSB[dkB()]||{}).filter(n=>n!=='b'&&!(dk()==='aoe'&&fsPend()&&fsSkill(n))).map(n=>{const B=bundleAt(dkB(),n,S.lv[n+'|돌파']||0);if(!B)return null;const w=wcost(adj(B.c,pool0).c);return {n,...B,e:(S.view==='cp'?B.cp:B.g)/w,fit:fits(B.c,pool0),boss:S.deck==='single'&&DECK.aoe.includes(n)}}).filter(Boolean).sort((a,b)=>b.e-a.e);
-  return {steps,goals,nodata,bonus,hold,left:lastBase||left,pool0,bundles};
+  return {steps,hs:H?H.steps:steps,goals,nodata,bonus,hold,left:lastBase||left,pool0,bundles};
 }
 
 // 모자란 재료가 매일·매주 상점만으로 언제 모이는지(사냥·이벤트로 얻는 건 안 셈, 다른 데 안 쓴다고 봄)
@@ -673,14 +678,15 @@ function draw(){drawSw();
     box.innerHTML=`몇 번 만에 성공? <input type="number" inputmode="numeric" min="1"${pity?` max="${x.worst}"`:''} value="${Math.max(1,Math.round(T))}"> <small>${pity?`(최대 ${x.worst}번)`:`(평균 ${Math.round(T*10)/10}번)`}</small> <button>확인</button> <button>취소</button>`;
     btn.replaceWith(box);const [ok,no]=box.querySelectorAll('button'),inp=box.querySelector('input');inp.focus();
     ok.onclick=()=>{const n=Math.min(pity?x.worst:999,Math.max(1,Math.round(+inp.value||1)));doneStep(x,n)};no.onclick=()=>draw()});
-  const u=S.undo[S.undo.length-1];$('undo').innerHTML=MSG||u?`<span>${MSG||'마지막: '+u.label}</span>${u?'<button id="undoB">되돌리기</button>':''}`:'';
-  if($('undoB'))$('undoB').onclick=()=>{const v=S.undo.pop();if(!v)return;S.m=v.m;S.cf=v.cf;S.lv=v.lv;S.ck=v.ck;S.ckd=v.ckd;S.autoK=v.autoK||{};if(v.so)S.so=v.so;if(v.cur)S.cur=v.cur;if('now' in v)S.now=v.now;if('hd' in v){S.hd=v.hd;S.cp=v.cp;setRaid()}MSG=`되돌렸어요: ${v.label}`;save();fillInputs();draw();drawState()};
+  const u=S.undo[S.undo.length-1];$('undo').innerHTML=MSG?`<span>${MSG}</span>${u&&!MSG.startsWith('되돌렸')?'<button class="uB">되돌리기</button>':''}`:'';$('undo2').innerHTML=u?`<span>마지막: ${u.label}</span><button class="uB">되돌리기</button>`:'';
+  document.querySelectorAll('.uB').forEach(b=>b.onclick=()=>{const v=S.undo.pop();if(!v)return;S.m=v.m;S.cf=v.cf;S.lv=v.lv;S.ck=v.ck;S.ckd=v.ckd;S.autoK=v.autoK||{};if(v.so)S.so=v.so;if(v.cur)S.cur=v.cur;if('now' in v)S.now=v.now;if('hd' in v){S.hd=v.hd;S.cp=v.cp;setRaid()}MSG=`되돌렸어요: ${v.label}`;save();fillInputs();draw();drawState()});
   document.querySelectorAll('.it b').forEach(b=>b.onclick=()=>b.parentNode.classList.toggle('open'));
+  {const n=+S.m.box||0,L=P.hs.filter(x=>x.eb&&Object.keys(x.eb).length),q={};L.forEach(x=>{for(const k in x.eb)q[k]=(q[k]||0)+x.eb[k]});const ks=Object.keys(q);
+    $('boxP').style.display=n?'':'none';$('boxP').innerHTML=ks.length?`기운 선택 상자 ${n}개 → <b>${ks.map(k=>NAME[k]+' '+q[k]+'개').join(' · ')}</b><br>'${L[0].n}' 할 때 여세요.`:`기운 선택 상자 ${n}개 → <b>아직 열지 말고 두기</b>`}
   drawShop();drawTrade();drawPrice();drawHunt();
 }
 // 12-24 본인 가방 캡처에서 앱에 없던 상자. 이름은 깨비지지 아이템 도감 아이콘과 대조. chk = 아이콘이 비슷한 게 여럿이라 이름 확인 필요
-const BXS=[['rbox','기운 랜덤 상자',540,'<b class="good">지금 다 열기</b> · 생명·여명·몽환·홍염 정수가 무작위로 나와요. 연 뒤 정수 칸을 고치세요'],
- ['tbox','특별 등급 강화 재료 선택 상자',11,'<b>요령서로</b> · 요령서·전설 비법서·전설 가호 정수 중 하나를 골라요. 지금은 요령서가 제일 모자라요'],
+const BXS=[['tbox','특별 등급 강화 재료 선택 상자',11,'<b>요령서로</b> · 요령서·전설 비법서·전설 가호 정수 중 하나를 골라요. 지금은 요령서가 제일 모자라요'],
  ['sksp','특별 도술 조각 선택 상자',11,'<b>두기</b> · 조각 100개가 거의 찬 특별 도술에 몰아서(1각성 공격력 +32)',1],['sknm','일반 도술 조각 선택 상자',5,'<b>두기</b> · 조각 100개가 거의 찬 일반 도술에(1각성 공격력 +17)',1],
  ['skr','도술 조각 랜덤 상자',47,'<b class="good">열기</b> · 조각이 100개 찬 도술은 각성(안 껴도 공격력이 올라요)',1],
  ['ring','전설 장신구 도안 선택 상자',1,'<b>팔찌로</b> · 다음에 만들 장신구 도안',1],['rejo','전설 재조율권 선택 상자',10,'<b>두기</b> · 전설 장비 옵션을 다시 뽑을 때',1]];
@@ -734,6 +740,7 @@ function drawHunt(){const cp=+S.cp||0,el=$('hCp');if(document.activeElement!==el
   $('hMax').innerHTML=`<b class="good">${mx}단계</b>까지 보상이 안 깎여요 · ${mx+1}단계까지 ${(hMin(mx+1)-cp).toLocaleString()} 모자람`;
   const L=S.hunt.map((h,i)=>{const kpm=h.kill/h.sec*60,pen=cp<hMin(h.st)?.2:1;return {...h,i,kpm,val:kpm*60*(HV[h.st]||[0,0])[1]*pen,ye:h.yeop?h.yeop/h.sec*3600:kpm*60*(HV[h.st]||[0])[0]}}).sort((a,b)=>(a.bad||0)-(b.bad||0)||b.val-a.val),B=L[0],bd=Math.min(99,...L.filter(h=>h.bad).map(h=>h.st));
   const nx=B?[B.st+1,B.st+2,mx].filter((s,i,a)=>s<=mx&&s>B.st&&s<bd&&HV[s]&&a.indexOf(s)===i):[];
+  $('cnt_h').textContent=B?`1등 ${B.st}단계 ${HN[B.hd]}`:'';
   $('hList').innerHTML=L.map((h,i)=>{const d=new Date(h.t+9*36e5);return `<div class="hr${i?'':' best'}"><span><b>${h.st}단계</b> ${HN[h.hd]} 덱<small>${d.getUTCMonth()+1}/${d.getUTCDate()} · ${Math.round(h.sec/60)}분${h.bad?' · <span style="color:var(--warn)">물약 없이 못 버팀</span>':''}</small></span><span>분당 <b>${h.kpm.toFixed(1)}</b><small>시간당 엽전 ${Math.round(h.ye/10000)}만</small></span><span>종합 ${Math.round(h.val/B.val*100)}</span><button class="gr" data-h="${h.i}">삭제</button></div>`}).join('')
    +(nx.length?`<div class="hold">이만큼 잡으면 이득: ${nx.map(s=>`${s}단계 분당 ${(B.kpm*HV[B.st][1]/HV[s][1]).toFixed(1)}`).join(' · ')}</div>`:'')+(bd<99?`<div class="hold">자리 비울 땐 <b>${B.bad?bd-1:B.st}단계</b>. ${bd}단계부터는 물약이 떨어지면 죽어요.</div>`:'');
   document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{if(!confirm('이 기록을 지울까요?'))return;S.hunt.splice(+b.dataset.h,1);save();drawHunt()})}
@@ -749,11 +756,13 @@ $('hF').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs
   if(!q.length){$('hForm').innerHTML='<div class="msg">절전 화면이 아니거나 줄어든 사진이에요. 갤러리 원본으로 골라 주세요.</div>';return}huntForm(q)};
 {const hi=$('hI');hi.onclick=e=>{e.stopPropagation();hi.classList.toggle('open')};document.addEventListener('click',()=>hi.classList.remove('open'))}
 function drawShop(){
-  ['d','w'].forEach(p=>{$('shop_'+p).innerHTML=SHOP[p].filter(it=>(!it.until||Date.now()<it.until)&&!enough(it.id,S.m)).map(it=>`<label class="ck"><input type="checkbox" data-p="${p}" data-id="${it.id}" ${S.ck[p][it.id]?'checked':''}><span><b>${it.t}</b><small>${it.s}</small></span></label>`).join('')});
+  ['d','w'].forEach(p=>{$('shop_'+p).innerHTML=SHOP[p].filter(it=>(!it.until||Date.now()<it.until)&&!enough(it.id,S.m)).map(it=>`<label class="ck"><input type="checkbox" data-p="${p}" data-id="${it.id}" ${S.ck[p][it.id]?'checked':''}><span><b>${it.t}</b><small>${it.s}</small></span></label>${S.ck[p][it.id]&&S.ckd[it.id]&&deltaText(S.ckd[it.id])?`<div class="ckd"><span>재료 칸에 넣음: ${deltaText(S.ckd[it.id])}</span><button data-rb="${it.id}">캡처에 이미 있던 거면 빼기</button></div>`:''}`).join('');
+    const L=SHOP[p].filter(it=>(!it.until||Date.now()<it.until)&&!enough(it.id,S.m));$('cnt_'+p).textContent=`${L.filter(it=>S.ck[p][it.id]).length}/${L.length}`});
+  document.querySelectorAll('[data-rb]').forEach(b=>b.onclick=()=>{const id=b.dataset.rb;snap('상점 몫 빼기');applyDelta(S.ckd[id],-1);delete S.ckd[id];MSG='';save();fillInputs();draw()});
   document.querySelectorAll('.ck input').forEach(c=>c.onchange=()=>{const p=c.dataset.p,id=c.dataset.id,it=SHOP[p].find(z=>z.id===id);
     snap((c.checked?'체크 ':'체크 풀기 ')+it.t);S.ck[p][id]=c.checked;
-    if(c.checked){if(it.buy){const d=applyDelta(it.buy(ownRaw()),1);S.ckd[id]=d;MSG=`${it.t}: ${deltaText(d)}`}else MSG=`${it.t}: 재료 칸은 그대로예요. 산 만큼 직접 고쳐 주세요`}
-    else if(S.ckd[id]){const d=applyDelta(S.ckd[id],-1);delete S.ckd[id];MSG=`체크 풀기 ${it.t}: ${deltaText(d)}`}else MSG='';
+    if(c.checked){if(it.buy){const d=applyDelta(it.buy(ownRaw()),1);S.ckd[id]=d}MSG=''}
+    else if(S.ckd[id]){applyDelta(S.ckd[id],-1);delete S.ckd[id];MSG=''}else MSG='';
     save();fillInputs();draw()});
 }
 function drawState(){
