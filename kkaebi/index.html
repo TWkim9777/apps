@@ -530,6 +530,7 @@ function drawSync(){const el=$('sync');if(!el)return;const at=S.syncAt,days=at?M
   $('syncB').onclick=()=>{S.syncAt=Date.now();S.autoK={};MSG='';save();fillInputs();draw()}}
 function expTries(x){let e=0;for(let k=0;k<x.worst;k++)e+=Math.pow(1-x.rate,k);return e}
 function doneStep(x,n){const T=x.rate&&x.worst>1?expTries(x):0,f=T&&n?n/T:1,c={};if(x.per&&n)for(const k in x.per)c[k]=x.per[k]*n;else for(const k in x.c)c[k]=x.c[k]*f;
+  if(x.c.dosa&&x.raw){for(const k in c)delete c[k];for(const k in x.raw)c[k]=x.raw[k]*f;const sh=Math.max(0,Math.ceil((c.cheon||0)-(+S.m.cheon||0)-1e-6));if(sh){c.cheon-=sh;c.yohon=(c.yohon||0)+10*sh;c.yeop=(c.yeop||0)+50000*sh;c.dosa=sh}} // 실제 시도 횟수만큼 쓰고, 모자란 천요석만 만든 것으로 침
   snap(x.n);const d=applyDelta(c,-1);S.lv[x.key]++;curAdd(x.key,1);S.cp=(+S.cp||0)+(x.cp||0);MSG=`${x.n}${n?` (${n}번 만에)`:''}: ${deltaText(d)||'뺀 재료 없음'}`;save();fillInputs();draw();drawState()}
 function plan(inner){
   resetCheck();
@@ -596,7 +597,7 @@ function plan(inner){
     if(!pick)break;
     const {t,st}=pick,a=adj(st.c);for(const k in a.c)left[k]-=a.c[k];
     const bn=Object.keys(a.buy).map(k=>k==='dosa'?`천요석 ${a.buy[k]}개 만들기(요혼석 ${a.buy[k]*10}·엽전 ${a.buy[k]*5}만)`:k==='heukd'?`단각 ${(a.buy[k]*12).toLocaleString()}개로 흑전 ${a.buy[k]}개 사기`:k==='ebox'?`기운 선택 상자 ${a.buy[k]}개를 정수로`:k==='box'?`보라 선택 상자 ${a.buy[k]}개 열기`:k==='bbox'?`파랑 선택 상자 ${a.buy[k]}개 열어 합성`:k.startsWith('cf_')?`거래소에서 파랑 ${CFT[k.slice(3)][0]} ${a.buy[k]}개 사서 합성`:`거래소에서 ${MKT[k][0]} ${a.buy[k]}개 사기`).join(' · ');
-    steps.push({key:t.key,n:stepName(t,lv[t.key]),from:lv[t.key],...st,dps:dpsOf(t.key,lv[t.key],st),c:a.c,note:[st.note,bn].filter(Boolean).join(' · '),first:!steps.some(x=>x.key===t.key)});lv[t.key]++;
+    steps.push({key:t.key,n:stepName(t,lv[t.key]),from:lv[t.key],...st,raw:st.c,dps:dpsOf(t.key,lv[t.key],st),c:a.c,note:[st.note,bn].filter(Boolean).join(' · '),first:!steps.some(x=>x.key===t.key)});lv[t.key]++;
   }
   // 다음 목표: 지금은 못 하지만 효율 좋은 것
   const goals=T.map(t=>{const st=t.next(lv[t.key]);if(!st||half(t))return null;
