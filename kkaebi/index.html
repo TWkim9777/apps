@@ -248,12 +248,14 @@ const FREESWAP={aoe:{t:'파멸 덱으로 바꿔 보기',mv:[['돌풍 강격',6,1
 const fsLv=n=>S.lv[n+'|돌파']||0,fsPend=(f=FREESWAP.aoe)=>!!f&&f.mv.every(m=>fsLv(m[0])===m[1]);
 const fsSkill=n=>dk()==='aoe'&&FREESWAP.aoe.mv.some(m=>m[0]===n);
 // 사냥 묶음 표: 맞바꾼 뒤면 aoeX
-const dkB=()=>dk();
+const cbX=()=>dk()==='aoe'&&fsLv('용맹의 기운')>=6&&fsLv('대검 강타')<5;
+const dkB=()=>cbX()?'aoeX':dk();
 const PRIO={aoe:{gain:7.4,order:'용맹의 기운 › 돌풍 강격 › 요기 폭발 › 방패 밀기 › 대검 강타 › 하늘의 심판 › 크게 베기 › 천벌 › 생명의 흐름'},
  single:{gain:4.6,order:'폭발하는 화살 › 환영 참격 › 심장 절단 › 꿰뚫는 저격 › 일점 저격 › 용맹의 기운 › 내려찍기 › 기습 › 정조준',six:'심장 절단 › 용맹의 기운 › 꿰뚫는 저격 › 기습 › 폭발하는 화살 › 환영 참격 › 일점 저격 › 정조준 › 내려찍기'},
  raid:{gain:5.7,order:'환영 참격 › 용맹의 기운 › 꿰뚫는 저격 › 집중 사격 › 폭발하는 화살 › 심장 절단 › 내려찍기 › 일점 저격 › 정조준',six:'용맹의 기운 › 심장 절단 › 꿰뚫는 저격 › 폭발하는 화살 › 집중 사격 › 내려찍기 › 환영 참격 › 일점 저격 › 정조준'}}; // 레이드용: 캡처 순서 772→816%(12-23, 전부 ★0). six = 전부 ★6일 때 추천 순서 // 보스: 826→864%(12-23, 전부 ★0)
 function dpsOf(key,s,st){if(dk()==='raid'&&BOSSONLY.some(n=>key===n+'|돌파'))return st&&st.atk>0?{v:st.atk/ATK0*100,m:0}:null; // 레이드용 덱은 도술별 ★ 값을 안 잼(기습 덱 값을 옮겨 쓰지 않음)
   if(dk()==='pm'&&PMDECK.some(n=>key===n+'|돌파')){const v=(DPSPM[key]||{})[s];return v!=null?{v,m:1}:null}
+  if(cbX()&&CBDECK.some(n=>key===n+'|돌파')){const v=(DPSMX[key]||{})[s];return v!=null?{v,m:1}:null}
   if((DPSH[key]||{})[s])return {v:0,m:1,h:1};const M=DPSM,m=(M[key]||{})[s];if(m!=null)return {v:m,m:1};if(st&&st.atk>0)return {v:st.atk/ATK0*100,m:0};return null}
 function skillStep(n,s){
   if(s>=10)return null;const g=gradeOf(n),t=TRY[s];
@@ -415,6 +417,10 @@ if(!S.cap1708){snap('12-23 17:08 파멸 덱 맞춤');S.hd='pm';S.cp=551440;
   Object.assign(S.lv,{'생명의 흐름|돌파':6,'방패 밀기|돌파':0,'붕괴하는 대지|돌파':6,'용맹의 기운|돌파':5,'화염 분출|돌파':0,'요기 폭발|돌파':6,'낙뢰|돌파':6,'하늘의 심판|돌파':6,'돌풍 강격|돌파':1,'대검 강타|돌파':0,'크게 베기|돌파':0,'번개 폭풍|돌파':0});
   S.hunt.push({t:Date.UTC(2026,11,23,7,33),st:51,sec:5423,kill:6136,yeop:541000,hd:'cb'},{t:Date.UTC(2026,11,23,8,7),st:51,sec:1899,kill:2171,yeop:191179,hd:'pm'});
   setRaid();S.cap1708=1;save()} // 본인 캡처. 천벌은 오프라인 결과 2장(56분 29초 33.7만 + 33분 54초 20.4만), 잡은 수는 마리당 88.17엽전으로 나눈 값
+if(!S.cap2003){snap('12-23 20:02 천벌 덱 맞춤');S.hd='cb';S.cp=553434;
+  Object.assign(S.lv,{'생명의 흐름|돌파':6,'방패 밀기|돌파':6,'크게 베기|돌파':6,'용맹의 기운|돌파':6,'돌풍 강격|돌파':5,'대검 강타|돌파':0,'요기 폭발|돌파':1,'하늘의 심판|돌파':6,'붕괴하는 대지|돌파':0,'낙뢰|돌파':0});
+  S.hunt.push({t:Date.UTC(2026,11,23,11,2),st:52,sec:676,kill:794,yeop:72970,hd:'cb'});
+  setRaid();S.cap2003=1;save()} // 본인: 천벌 52단계 11분 16초 794마리. 천벌 53단계는 죽음, 파멸은 52단계부터 죽음 → 천벌 52단계로 정함
 // 트랙: 지금 단계에서 다음 단계 값을 돌려주는 것들
 function tracks(){
   const T=[],deck=S.deck,other=deck==='single'?'aoe':'single';
