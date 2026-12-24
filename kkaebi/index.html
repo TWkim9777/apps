@@ -80,23 +80,27 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 #syTop .pill{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);font-size:12.5px;padding:4px 0;min-height:28px}#syTop .pill::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ok)}#syTop .pill.off::before{background:var(--muted)}#syTop .pill.bad::before{background:var(--warn)}
 #syB ol{margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6}#syB li{margin-bottom:8px}#syB input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:14px}
 .yt{margin:8px 0}.yr{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.yr span+span{text-align:right}.yr small{display:block;opacity:.7}.yh{border-top:0;font-weight:700}.yh em{font-style:normal;color:var(--accent)}.yh i{font-style:normal;opacity:.6;font-weight:400}
+/* 폰: 한 줄(덱 바꾸기는 살 것 바로 아래). 넓은 화면: 2단 → 3단 */
+.col{display:contents}#swC{order:1}.cM>*{order:2}#matC{order:3}.cB>*{order:4}#huntC{order:5}#ndC{order:6}
+@media(min-width:820px){body{padding:20px 24px 60px}.wrap{max-width:1500px;gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}.col>*{order:0!important}#syTop,.top,.cL,.cB{grid-column:1/-1}.cL{grid-row:4}.cM,.cR{grid-row:3}.two{gap:16px;align-items:start}
+.cB{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto auto 1fr;align-items:start}.cB #pcard{grid-row:span 5}}
+@media(min-width:1180px){.wrap{grid-template-columns:300px minmax(0,1fr) 380px}.cL{grid-row:3;grid-column:auto}.two{grid-template-columns:1fr}.cB{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto 1fr}.cB #pcard{grid-row:span 3}.mats{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="syTop"></div>
-  <div class="top"><h1>깨비 할 일</h1><span class="i" id="info">i<span class="tip">· '했어요'를 누르면 단계가 오르고 쓴 재료가 빠져요. 잘못 눌렀으면 '되돌리기'.<br>· 상점에서 산 건 체크하면 재료 칸에 더해져요. 사냥으로 는 재료는 직접 고치거나 캡처로 채워요.<br>· 줄 이름을 누르면 드는 재료가 나와요(평균값).<br>· 체크는 매일 오전 6시, 주간은 수요일 오전 6시에 풀려요.</span></span></div>
+  <div class="top"><h1>깨비 할 일</h1><span class="i" id="info">i<span class="tip">· '했어요'를 누르면 단계가 오르고 쓴 재료가 빠져요. 잘못 눌렀으면 '되돌리기'.<br>· 상점에서 산 건 체크하면 재료 칸에 더해져요. 사냥으로 는 재료는 직접 고치거나 캡처로 채워요.<br>· 줄 이름을 누르면 드는 재료가 나와요(평균값).<br>· 체크는 매일 오전 5시, 주간은 수요일 오전 5시에 풀려요.</span></span></div>
 
+  <div class="col cL">
   <div class="two">
     <details class="card" data-f="shop_d" open><summary class="h">매일 살 것 <span class="cnt" id="cnt_d"></span></summary><div id="shop_d"></div></details>
     <details class="card" data-f="shop_w" open><summary class="h">매주 살 것 <span class="cnt" id="cnt_w"></span></summary><div id="shop_w"></div></details>
   </div>
-
-  <div class="card" id="swC">
-    <h2>덱 바꾸기 <span class="i" id="swI">i<span class="tip">· 가려는 곳을 누르면 맞바꿀 ★이 나와요. 게임에서 바꾼 뒤 '다 바꿨어요'를 누르세요.<br>· ★은 특별끼리, 일반끼리만 바뀌어요. 1/13 점검 전까지 0금전.<br>· 덱을 바꿔 놔도 강화 계획은 안 바뀌어요.</span></span></h2>
-    <div class="seg" id="swS"></div><div id="swB"></div>
   </div>
 
+  <div class="col cM">
   <div class="card">
     <div class="seg v"><button data-v="dps">총 딜량 기준</button><button data-v="atk">공격력 기준</button><button data-v="cp">전투력 기준</button> <span class="i" id="vinfo">i<span class="tip">· 전투력 기준: 재료 대비 전투력. 비슷하면 공격력 오르는 쪽 먼저예요.<br>· 총 딜량 기준: 재료 대비 딜(깨비지지 덱 빌더 값, 허수아비 1마리).<br>· '딜량 안 잼'은 아직 값이 없는 거예요. 장비·기운의 딜(≈)은 어림값이에요.</span></span></div>
     <h2>지금 할 것 <span class="i" id="mixI">i<span class="tip" id="mixT"></span></span> <span class="cnt" id="nowCnt"></span></h2>
@@ -116,7 +120,18 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div id="bund"></div>
   </div>
 
-  <div class="card">
+  <details class="card" id="huntC" data-f="hunt">
+    <summary class="h">사냥터 기록 <span class="cnt" id="cnt_h"></span></summary>
+    <div class="st"><span>내 전투력 <span class="i" id="hI">i<span class="tip">· 10분쯤 사냥하고 절전 화면을 캡처해 원본으로 올려요.<br>· 종합: 엽전과 나온 재료를 다 엽전으로 바꾼 시간당 값. 제일 좋은 기록이 100이에요.<br>· 전투력이 그 단계 최소값보다 낮으면 보상이 80% 깎여요.</span></span></span><span><input class="hin" id="hCp" inputmode="numeric"></span></div>
+    <div class="msg" id="hMax"></div>
+    <label class="btn capb">절전 화면 올리기<input type="file" id="hF" accept="image/*" multiple hidden></label>
+    <div id="hForm"></div>
+    <div id="hList"></div>
+  </details>
+  </div>
+
+  <div class="col cR">
+  <div class="card" id="matC">
     <h2>지금 가진 재료</h2>
     <div class="sync" id="sync"></div>
     <div class="capbar"><label class="btn capb">캡처로 채우기<input type="file" id="capF" accept="image/*" multiple hidden></label><span class="i" id="capI">i<span class="tip">· 재화 목록(▲)을 펼치고 가방을 내려 가며 3장쯤 찍어 한 번에 올려요.<br>· 원본만 돼요. 카톡으로 받은 사진은 못 읽어요.<br>· '확인'이 붙은 줄은 게임 숫자와 맞는지 보세요.</span></span></div>
@@ -125,6 +140,13 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div class="hold" id="boxP"></div>
   </div>
 
+  <div class="card" id="swC">
+    <h2>덱 바꾸기 <span class="i" id="swI">i<span class="tip">· 가려는 곳을 누르면 맞바꿀 ★이 나와요. 게임에서 바꾼 뒤 '다 바꿨어요'를 누르세요.<br>· ★은 특별끼리, 일반끼리만 바뀌어요. 1/13 점검 전까지 0금전.<br>· 덱을 바꿔 놔도 강화 계획은 안 바뀌어요.</span></span></h2>
+    <div class="seg" id="swS"></div><div id="swB"></div>
+  </div>
+  </div>
+
+  <div class="col cB">
   <div class="card" id="pcard">
     <h2>시세 갱신 <span class="i" id="pinfo">i<span class="tip">· 거래소 최저가를 넣는 곳이에요. 계획이 '사기 vs 만들기', '거래소 vs 제작'을 이 값으로 골라요.<br>· 위 4개는 일주일에 한 번, 접힌 건 살 일이 생길 때만 고치면 돼요.<br>· 하나라도 고치면 날짜가 오늘로 바뀌고, 7일이 지나면 흐리게 '갱신 필요'가 떠요.</span></span></h2>
     <div class="msg" id="pdate"></div>
@@ -159,18 +181,11 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div class="msg" id="bkMsg"></div></details>
   </details>
 
-  <details class="card" data-f="hunt">
-    <summary class="h">사냥터 기록 <span class="cnt" id="cnt_h"></span></summary>
-    <div class="st"><span>내 전투력 <span class="i" id="hI">i<span class="tip">· 10분쯤 사냥하고 절전 화면을 캡처해 원본으로 올려요.<br>· 종합: 엽전과 나온 재료를 다 엽전으로 바꾼 시간당 값. 제일 좋은 기록이 100이에요.<br>· 전투력이 그 단계 최소값보다 낮으면 보상이 80% 깎여요.</span></span></span><span><input class="hin" id="hCp" inputmode="numeric"></span></div>
-    <div class="msg" id="hMax"></div>
-    <label class="btn capb">절전 화면 올리기<input type="file" id="hF" accept="image/*" multiple hidden></label>
-    <div id="hForm"></div>
-    <div id="hList"></div>
-  </details>
-  <details class="card">
+  <details class="card" id="ndC">
     <summary>효과를 몰라 계획에서 뺀 단계</summary>
     <div class="msg" id="nodata"></div>
   </details>
+  </div>
 </div>
 <script>
 // ── 재료 ──
@@ -456,9 +471,9 @@ const fmt=v=>v>=10000?(Math.round(v/1000)/10).toLocaleString()+'만':(v<10&&v%1?
 
 // 날짜·주가 바뀌면 체크 풀기
 function resetCheck(){const d0=S.ck.day,w0=S.ck.week;
-  // 매일·매주 초기화: 매일 오전 6시, 매주 수요일 오전 6시(본인 말 12-22)
-  const k=new Date(Date.now()+9*3600e3),day=new Date(k.getTime()-6*3600e3).toISOString().slice(0,10);
-  const k6=new Date(k.getTime()-6*3600e3),wed=new Date(k6);wed.setUTCDate(k6.getUTCDate()-((k6.getUTCDay()+4)%7));const week=wed.toISOString().slice(0,10);
+  // 매일·매주 초기화: 매일 오전 5시, 매주 수요일 오전 5시(본인 말 12-24 14:49, 전엔 6시로 알았음)
+  const k=new Date(Date.now()+9*3600e3),day=new Date(k.getTime()-5*3600e3).toISOString().slice(0,10);
+  const k6=new Date(k.getTime()-5*3600e3),wed=new Date(k6);wed.setUTCDate(k6.getUTCDate()-((k6.getUTCDay()+4)%7));const week=wed.toISOString().slice(0,10);
   if(S.ck.day!==day){S.ck.day=day;S.ck.d={};for(const k in S.ckd)if(k[0]==='d')delete S.ckd[k]}if(S.ck.week!==week){S.ck.week=week;S.ck.w={};S.ck.dosa=0;for(const k in S.ckd)if(k[0]==='w')delete S.ckd[k]}if(d0!==S.ck.day||w0!==S.ck.week){self.yAuto=1;save()}
 }
 if(!S.cap1223){resetCheck();snap('12-23 14:27 캡처 맞춤');
@@ -506,6 +521,10 @@ if(!S.cap0947){snap('12-24 09:47 캡처 맞춤');fixCap2(S);save()}else if(!S.ca
 // 12-24 12:01 본인 PC 캡처: 52단계 57분 9초 4,144마리 엽전 380,311. 물약 수는 안 보여서 q = 물약 줄었는지 확인 전
 function fixCap3(o){if(o.cap1201)return false;o.hunt=o.hunt||[];if(!o.hunt.some(h=>h.kill===4144))o.hunt.push({t:Date.UTC(2026,11,24,3,1),st:52,sec:3429,kill:4144,yeop:380311,hd:o.hd||'cb',q:1});o.cap1201=1;return true}
 if(!S.cap1201){fixCap3(S);save()}
+// 12-24 14:52 본인 캡처: 천벌 52단계 3시간 48분 43초·16,649마리·엽전 1,523,943(12:01 기록과 같은 측정이 이어진 것이라 그 기록을 바꿈). 물약은 09:47 543·17 → 516·15(53단계에서 죽은 때 포함)라 '안 줄었음'으로 봄. 전투력 585,317, 엽전 98.9만
+function fixCap4(o){if(o.cap1452)return false;o.hunt=(o.hunt||[]).filter(h=>h.kill!==4144);if(!o.hunt.some(h=>h.kill===16649))o.hunt.push({t:Date.UTC(2026,11,24,5,52),st:52,sec:13723,kill:16649,yeop:1523943,hd:'cb'});
+  if(Date.now()<Date.UTC(2026,11,24,11)){o.cp=Math.max(+o.cp||0,585317);if(!(o.syncAt>Date.UTC(2026,11,24,5,52))){o.m=o.m||{};o.m.yeop='98.9'}}o.cap1452=1;return true}
+if(!S.cap1452){snap('12-24 14:52 사냥 기록·전투력·엽전');fixCap4(S);save()}
 // 트랙: 지금 단계에서 다음 단계 값을 돌려주는 것들
 function tracks(){
   const T=[],mix=S.view==='dps';
@@ -613,10 +632,10 @@ function plan0(ext){WADJ=null;FORCE=null;const a=plan1(),A={};for(const k of ['y
   if(ext)return best;const id=S.view+S.hd;if(KEEP&&KEEP.id===id&&KEEP.L.length){const K=run(KEEP.L,A);if(K.val>=best.val*HK)best=K}HK=.95;
   return best}
 // 12-24 본인 질문(생명의 정수를 금전으로 사라는 거냐)에서 발견: 12/29까지는 금전 1만 = 요혼석 400(금옥이 상자)이라 정수·재료를 금전으로 사면 손해. 내일부터 남은 날 몫을 계획에서 뺌(오늘 몫은 상점 체크로 이미 셈)
-function geumokKeep(){const U=Date.UTC(2026,11,29,20),d=t=>Math.floor((t+3*36e5)/864e5);return Date.now()<U?1e4*Math.max(0,d(U-1)-d(Date.now())):0}
+function geumokKeep(){const U=Date.UTC(2026,11,29,20),d=t=>Math.floor((t+4*36e5)/864e5);return Date.now()<U?1e4*Math.max(0,d(U-1)-d(Date.now())):0}
 // 12-24 10:11: 엽전은 사냥으로 시간당 40만쯤 계속 들어오는데 가진 것만 세서, 엽전 많이 드는 장비 강화(반지·귀걸이·허리띠)를 요혼석 900 드는 여명보다 뒤로 밀었음 → 가장 최근 사냥 기록의 하루치(16시간)를 더해 계획
 // 12-24 11:05: 요혼석도 내일 상점 몫(하루 100, 금옥이 상자 400, 수요일 300)까지 보고 짬. 오늘 것만 보면 900 드는 여명이 반지·희귀 가호(재료당 더 이득)를 하루 밀어냄
-const yoInc=g=>{const t=Date.now()+864e5,wed=new Date(t+3*36e5).getUTCDay()===3;return 100+(wed?300:0)+(t<Date.UTC(2026,11,29,20)&&g>=(S.ck.d.d_geumok?1e4:2e4)?400:0)};
+const yoInc=g=>{const t=Date.now()+864e5,wed=new Date(t+4*36e5).getUTCDay()===3;return 100+(wed?300:0)+(t<Date.UTC(2026,11,29,20)&&g>=(S.ck.d.d_geumok?1e4:2e4)?400:0)};
 const yeH=()=>{const h=[...S.hunt].filter(h=>h.yeop>0&&h.sec>600).sort((a,b)=>b.t-a.t)[0];return h?h.yeop/h.sec*3600:0},yeInc=()=>16*yeH();
 function plan1(){
   resetCheck();
@@ -706,11 +725,11 @@ function plan1(){
 }
 
 // 모자란 재료가 매일·매주 상점만으로 언제 모이는지(사냥·이벤트로 얻는 건 안 셈, 다른 데 안 쓴다고 봄)
-function etaText(lack){const D=864e5,base=Math.floor((Date.now()+3*36e5)/D),known=['yohon','cheon','gok'],need={...lack};let g=parseFloat(S.m.geum)||0;if(!S.ck.d.d_geumok)g-=10000;
+function etaText(lack){const D=864e5,base=Math.floor((Date.now()+4*36e5)/D),known=['yohon','cheon','gok'],need={...lack};let g=parseFloat(S.m.geum)||0;if(!S.ck.d.d_geumok)g-=10000;
   if(!Object.keys(need).length||Object.keys(need).some(k=>!known.includes(k)))return '';
   // 12-24: 천요석 제작(요혼석 10 → 1개, 주 100개)도 셈. 요혼석은 모자란 몫부터 채우고 남는 걸로 만듦
   let ny=need.yohon||0,nc=need.cheon||0,nk=need.gok||0,bank=0,dosa=Math.max(0,100-(S.ck.dosa||0));
-  for(let i=2;i<=120;i++){const t=(base+i)*D,wed=new Date(t).getUTCDay()===3;let y=100+(wed?300:0);if(t-3*36e5<Date.UTC(2026,11,29,20)&&g>=10000){y+=400;g-=10000}
+  for(let i=2;i<=120;i++){const t=(base+i)*D,wed=new Date(t).getUTCDay()===3;let y=100+(wed?300:0);if(t-4*36e5<Date.UTC(2026,11,29,20)&&g>=10000){y+=400;g-=10000}
     bank+=y;if(wed){nc-=30;dosa=100}if(i%3===0)nk-=50;
     const k=Math.max(0,Math.min(dosa,Math.ceil(nc-1e-6),Math.floor((bank-ny)/10)));nc-=k;dosa-=k;bank-=10*k;
     if(bank>=ny-1e-6&&nc<=1e-6&&nk<=1e-6){const d=new Date(t);return i===1?'내일 가능':`${d.getUTCMonth()+1}/${d.getUTCDate()}쯤 가능`}}return ''}
@@ -1037,7 +1056,7 @@ function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 �
 // 12-24 본인 요청: 고를 때 이 기기 시각·어느 쪽이 최신인지·무엇이 다른지 보이게. 이 기기 시각 = 이 기기에서 마지막으로 고친 때(Y.mod, V80부터 남음), 시트 시각 = 저장된 때(고치고 2초 뒤)
 const yTs=a=>{const m=/(\d+)\/(\d+) (\d+):(\d+)/.exec(a||'');if(!m)return 0;const y=new Date(Date.now()+9*36e5).getUTCFullYear(),f=y=>Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);return f(y)>Date.now()+864e5?f(y-1):f(y)};
 const yWhen=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0'),m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}<small>${m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}</small>`};
-function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
+function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
   ad('전투력',a.cp,b.cp);for(const [k,n] of [['atk','공격력'],['crit','치명타 적중'],['cd','치명타 피해']])ad(n,(a.st||{})[k]||ST0[k],stv(k));for(const [k,n] of MATS)ad(n,a.m[k]??'',b.m[k]??'');
   for(const k in b.lv)if(k!=='무기 변경'&&k!=='무기 각성')ad(k.endsWith('|돌파')?k.slice(0,-3)+' ★':k.replace('|',' ')+(ENH[k]?' +':''),(a.lv||{})[k],b.lv[k]);
   const bought=q=>SHOP[q].forEach(it=>{const x=!!((a.ck||{})[q]||{})[it.id],y=!!b.ck[q][it.id];if(x!==y)o.push([it.t,x?'샀음':'안 샀음',y?'샀음':'안 샀음'])});
@@ -1093,6 +1112,9 @@ if(location.hash.startsWith('#c=')){const h=location.hash;history.replaceState(n
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(Y.dirty)yPush(false,true)}else yPull()});addEventListener('online',yPull);
 setInterval(()=>{const d=S.ck.day,w=S.ck.week;resetCheck();if(d!==S.ck.day||w!==S.ck.week)draw()},60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+// 설명 창이 화면 밖으로 나가면 안으로 당김
+{const tipFit=e=>{const i=e.target.closest&&e.target.closest('.i');if(!i)return;requestAnimationFrame(()=>{const t=i.querySelector('.tip');if(!t||!t.offsetWidth)return;t.style.translate='';const r=t.getBoundingClientRect(),w=document.documentElement.clientWidth,d=r.left<8?8-r.left:r.right>w-8?w-8-r.right:0;if(d)t.style.translate=d+'px'})};
+document.addEventListener('mouseover',tipFit);document.addEventListener('click',tipFit,true)}
 </script>
 </body>
 </html>
