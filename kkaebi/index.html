@@ -116,16 +116,6 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div id="bund"></div>
   </div>
 
-  <details class="card" id="pcard">
-    <summary>깨비지지 스펙업 목록 붙여 넣기 <span class="cnt" id="pstate"></span></summary>
-    <div class="msg">깨비지지 스펙업 비교 화면 목록을 길게 눌러 복사해 넣으면, 상승값을 내 계정 값으로 바꿔 계획을 짜요. 큰 패치나 장비가 바뀐 뒤에 한 번씩 넣으면 돼요.</div>
-    <textarea id="paste" placeholder="여기에 붙여 넣기"></textarea>
-    <button class="btn" id="apply">이 값 쓰기</button>
-    <button class="btn" id="clearp">붙여 넣은 값 지우기</button>
-    <div class="msg" id="pmsg"></div>
-    <div class="msg">값 필요(계산기·공식 값이 없어 계획에서 뺀 단계): <div id="nodata"></div></div>
-  </details>
-
   <div class="card">
     <h2>지금 가진 재료</h2>
     <div class="sync" id="sync"></div>
@@ -176,6 +166,10 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <label class="btn capb">절전 화면 올리기<input type="file" id="hF" accept="image/*" multiple hidden></label>
     <div id="hForm"></div>
     <div id="hList"></div>
+  </details>
+  <details class="card">
+    <summary>효과를 몰라 계획에서 뺀 단계</summary>
+    <div class="msg" id="nodata"></div>
   </details>
 </div>
 <script>
@@ -706,7 +700,7 @@ function plan1(){
   const goals=T.map(t=>{const st=t.next(lv[t.key]);if(!st||half(t)||idle(t,st))return null;
     const a=adj(st.c).c,miss=Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>NAME[k]+' '+fmt(a[k]-(left[k]||0)));if(st.noauto)miss.push(`제작 재료(금전으로 채우면 ${fmt(st.noauto)}, 모일 때까지 기다리기)`);
     return {key:t.key,from:lv[t.key],n:stepName(t,lv[t.key]),...st,dps:dpsOf(t.key,lv[t.key],st),miss,need:a,lack:Object.fromEntries(Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>[k,a[k]-(left[k]||0)])),sc:score(t)}}).filter(Boolean).sort((a,b)=>better(a.sc,b.sc)?-1:better(b.sc,a.sc)?1:0).slice(0,5);
-  const nodata=T.filter(t=>!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
+  const nodata=T.filter(t=>!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10||t.key.startsWith('가호 희귀')&&s>=3?null:stepName(t,s)}).filter(Boolean);
   const bundles=[...DECK.aoe,...(S.view==='dps'?BOSSONLY.filter(n=>!bossFree(n)):[])].filter(n=>!(fsPend()&&fsSkill(n))).map(n=>{const B=bundleW(n,S.lv[n+'|돌파']||0);if(!B)return null;const w=wcost(adj(B.c,pool0).c);return {n,...B,e:(S.view==='cp'?B.cp:B.g)/w,fit:fits(B.c,pool0)}}).filter(Boolean).sort((a,b)=>b.e-a.e);
   return {gk,y0,r0,h0,o0,steps,hs:steps,goals,nodata,bonus,hold,left:lastBase||left,end:left,pool0,bundles};
 }
@@ -804,7 +798,7 @@ function draw(){drawSw();
   const bi=$('binfo');if(bi)bi.onclick=e=>{e.stopPropagation();bi.classList.toggle('open')};
   $('later').innerHTML=P.goals.length?P.goals.map((x,i)=>`<div class="it"><b>${x.n}${tg(x.key)}</b>${gain(x)}${badge(x)}<button class="done" data-g="${i}">이미 했어요</button><span class="cost">평균 ${costText(x.c)}</span>${x.miss.length?`<span class="miss">모자람: ${x.miss.join(', ')}${etaText(x.lack)?` · <span class="good">${etaText(x.lack)}</span>`:''}</span>`:''}</div>`).join(''):'<div class="empty">없어요.</div>';
   {const bl=P.bundles||[];$('bund').innerHTML=bl.length?bl.map((x,i)=>`<div class="it open${x.fit?'':' far'}"><b>${i+1}. ${x.n} ★${x.from}→6${tg(x.n+'|돌파')}</b><span class="eff"><span class="dps">${dd(x.gh,x.gb,1)}</span><small>전투력 +${x.cp.toLocaleString()}${dk()==='aoe'&&x.gh&&TGT[x.n]?' · 맞히는 수 '+TGT[x.n]:''}${dk()==='aoe'&&x.n==='요기 폭발'?' · 1마리 값, 몹 여럿이면 덜 올라요':''}${dk()==='aoe'&&x.n==='대검 강타'?' · 몹 10마리까지 1마리 값과 같음':''}${dk()==='aoe'&&x.n==='돌풍 강격'?' · 몹 10마리까지 1마리 값과 같음':''}</small></span><span class="cost">재료 총 ${costText(x.c)}${x.fit?'':' · 지금 재료로는 모자람'}</span></div>`).join(''):'<div class="empty">이 덱은 잰 묶음이 없어요.</div>'}
-  $('nodata').innerHTML=P.nodata.length?P.nodata.join(' · ')+'<div class="msg">계산기 순위를 붙여 넣으면 들어가요.</div>':'없어요.';
+  $('nodata').innerHTML=P.nodata.length?P.nodata.join('<br>'):'없어요.';
   {const fi=$('fsinfo');if(fi)fi.onclick=e=>{e.stopPropagation();fi.classList.toggle('open')};const fb=$('fsdone');if(fb)fb.onclick=e=>{e.stopPropagation();snap('파멸 덱으로 바꾸기');fs.mv.forEach(m=>S.lv[m[0]+'|돌파']=m[2]);S.hd='pm';setRaid();save();draw();drawState()}}
   document.querySelectorAll('.done[data-i],.done[data-g]').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const g=btn.dataset.g!=null?LASTP.goals[+btn.dataset.g]:null,x=g?{...g,c:g.need,raw:g.c}:LASTP.steps[+btn.dataset.i];
     const pity=x.rate&&x.worst>1;if(!pity&&!x.per){doneStep(x,0);return}
@@ -1019,29 +1013,10 @@ document.querySelectorAll('.seg.v button').forEach(b=>b.onclick=()=>{S.view=b.da
 {const vi=$('vinfo');vi.onclick=e=>{e.stopPropagation();vi.classList.toggle('open')}}
 {const bd=$('bdinfo');bd.onclick=e=>{e.stopPropagation();bd.classList.toggle('open')};document.addEventListener('click',()=>bd.classList.remove('open'))}
 {const mi=$('mixI');mi.onclick=e=>{e.stopPropagation();mi.classList.toggle('open')};document.addEventListener('click',()=>mi.classList.remove('open'))}
-pstate();
-// 깨비지지 '스펙업 비교' 목록 글 읽기. 숫자 순서: 엽전 환산, 엽전, ×요혼석, ×천요석, ×비법서·요령서·정수
-$('apply').onclick=()=>{
-  const t=$('paste').value.replace(/\s+/g,' ');
-  const re=/([가-힣 ]{1,12}?(?: ?\d)?)\s*(★(\d+)→\d+|\+(\d+)→\d+)\s*(돌파|개방|강화)(.*?)\+([\d,]+)\s*1만당\s*\+?([\d.]+)/g;
-  const SKIP=/^(갑옷|허리띠|장갑|각반|귀걸이|팔찌|반지)$/,EQ=/^(투구|무기|신발|목걸이)$/;
-  const out={};let m,cnt=0;
-  while((m=re.exec(t))){
-    const n=m[1].trim();if(!n||SKIP.test(n))continue;
-    const body=m[6],nums=(body.match(/(?<![×x\d.,])[\d,]{4,}/g)||[]).map(s=>+s.replace(/,/g,'')),xs=(body.match(/[×x]\s*([\d.]+)/g)||[]).map(s=>+s.replace(/[×x\s]/g,''));
-    const c={yeop:nums[1]??nums[0]??0};if(xs[0])c.yohon=xs[0];if(xs[1])c.cheon=xs[1];
-    if(xs[2])c[EQ.test(n)?'legend':/^가호/.test(n)?'gaho':'book']=xs[2];
-    out[`${n}|${m[5]}|${m[3]??m[4]}`]={c,cp:+m[7].replace(/,/g,'')};cnt++;
-  }
-  const msg=$('pmsg');if(!cnt){msg.textContent='목록을 못 읽었어요. 순위 목록 부분만 다시 복사해 주세요.';return}
-  S.paste.aoe={...S.paste.aoe,...out};save();draw();msg.textContent=cnt+'개를 읽었어요. 계산기 값이 추정값보다 먼저 쓰여요.';pstate();
-};
-function pstate(){const n=Object.keys({...S.paste.aoe,...S.paste.single}).length;$('pstate').textContent=n?`${n}개 넣음`:'아직 안 넣음'}
 $('bkOut').onclick=()=>{const t='KKAEBI1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('bkText').value=t;
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('bkMsg').textContent='복사했어요. 카톡 나에게 보내기 같은 곳에 붙여 두세요.',()=>{$('bkText').select();$('bkMsg').textContent='위 글을 길게 눌러 전체 복사해 주세요.'})};
 $('bkIn').onclick=()=>{const t=$('bkText').value.trim();try{if(!t.startsWith('KKAEBI1:'))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(t.slice(8)))));if(!o||!o.m)throw 0;
   if(!confirm('지금 이 폰의 기록을 백업 내용으로 바꿀까요?'))return;GONE=1;localStorage.setItem('kkaebi',JSON.stringify(o));location.reload()}catch(e){$('bkMsg').textContent='백업 글이 아니에요. 내보내기로 만든 글 전체를 붙여 넣어 주세요.'}};
-$('clearp').onclick=()=>{S.paste={single:{},aoe:{}};save();draw();$('pmsg').textContent='붙여 넣은 값을 지웠어요.';pstate()};
 const pinfo=$('pinfo');pinfo.onclick=e=>{e.stopPropagation();pinfo.classList.toggle('open')};document.addEventListener('click',()=>{const v=$('vinfo');if(v)v.classList.remove('open')});document.addEventListener('click',()=>{pinfo.classList.remove('open');const bi=$('binfo');if(bi)bi.classList.remove('open')});
 const info=$('info');info.onclick=e=>{e.stopPropagation();info.classList.toggle('open')};document.onclick=()=>info.classList.remove('open');
 // ── 구글 시트 연동(12-23 본인 요청): 폰·컴퓨터가 같은 기록을 씀. 주소·키는 이 기기에만 저장하고 저장소에는 안 올림 ──
