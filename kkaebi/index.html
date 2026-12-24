@@ -615,6 +615,7 @@ function plan1(){
   const bonus={};
   SHOP.d.concat(SHOP.w).filter(it=>!it.until||Date.now()<it.until).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add||enough(it.id,own))return;const a=it.add(pool);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
   const y0=pool.yeop||0;pool.yeop=y0+yeInc();
+  const r0=pool.rgaho||0;pool.rgaho=r0+60; // 12-24 본인: 희귀 가호 정수는 얻기 아주 쉬움 → 모자라도 계획에 넣고 '몇 개 더 모으면'만 표시. 희귀는 돌파가 ★3까지(깨비지지 등급별 최대: 일반 1·희귀 3·영웅 5·전설 10)
   const gk=Math.min(Math.max(0,pool.geum||0),geumokKeep());pool.geum=(pool.geum||0)-gk;
   const W={};for(const k in NAME)W[k]=1/Math.max(pool[k]||0,1);W.cheon=1/Math.max((pool.cheon||0)+pool.dosa,1);W.dosa=0;if(WADJ)for(const k in WADJ)W[k]*=WADJ[k];
   // 금전은 천요석(상점 1,000·거래소 중 싼 값)으로 바뀌는 만큼만 값을 침. 거래소에서 살 수 있는 건 그 값보다 비싸게 치지 않음
@@ -670,7 +671,8 @@ function plan1(){
     let goal=null,gs=null,best=null;
     T.forEach(t=>{const st=t.next(lv[t.key]);if(!st||st.noauto||half(t)||idle(t,st))return;const sc=score(t);if(fits(st.c)){if(better(sc,best))best=sc}else if(near(st.c)&&better(sc,gs)){gs=sc;goal={t,st}}});
     const base={...left};hold=null;lastBase=base;
-    if(goal&&better(gs,best)){const r=adj(goal.st.c).c;for(const k in r)base[k]=(base[k]||0)-r[k];
+    if(goal&&better(gs,best)){const r=adj(goal.st.c).c;for(const k in r)base[k]=(base[k]||0)-r[k];base.yeop=Math.max(base.yeop||0,Math.min(left.yeop||0,.05*(r.yeop||0))); // 엽전은 계속 들어오니 목표 엽전의 5%까지는 다른 작은 강화(가호 등)에 써도 됨
+     
       hold={need:r,x:{key:goal.t.key,from:lv[goal.t.key],cp:goal.st.cp,atk:goal.st.atk,dps:dpsOf(goal.t.key,lv[goal.t.key],goal.st)},n:stepName(goal.t,lv[goal.t.key]),lack:Object.fromEntries(Object.keys(r).filter(k=>(left[k]||0)<r[k]-1e-6).map(k=>[k,r[k]-(left[k]||0)])),miss:Object.keys(r).filter(k=>(left[k]||0)<r[k]-1e-6).map(k=>NAME[k]+' '+fmt(r[k]-(left[k]||0)))}}
     let pick=null,ps=null,fc=i===0?(plan1.f=(FORCE||[]).slice()):plan1.f;
     while(fc.length){const [k,fr]=fc.shift(),t=T.find(t=>t.key===k);if(!t||lv[k]!==fr)continue;const st=t.next(fr);if(!st||st.noauto||!fits(st.c)||idle(t,st))continue;pick={t,st};break}
@@ -686,7 +688,7 @@ function plan1(){
     return {key:t.key,from:lv[t.key],n:stepName(t,lv[t.key]),...st,dps:dpsOf(t.key,lv[t.key],st),miss,need:a,lack:Object.fromEntries(Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>[k,a[k]-(left[k]||0)])),sc:score(t)}}).filter(Boolean).sort((a,b)=>better(a.sc,b.sc)?-1:better(b.sc,a.sc)?1:0).slice(0,5);
   const nodata=T.filter(t=>!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
   const bundles=[...DECK.aoe,...(S.view==='dps'?BOSSONLY.filter(n=>!bossFree(n)):[])].filter(n=>!(fsPend()&&fsSkill(n))).map(n=>{const B=bundleW(n,S.lv[n+'|돌파']||0);if(!B)return null;const w=wcost(adj(B.c,pool0).c);return {n,...B,e:(S.view==='cp'?B.cp:B.g)/w,fit:fits(B.c,pool0)}}).filter(Boolean).sort((a,b)=>b.e-a.e);
-  return {gk,y0,steps,hs:steps,goals,nodata,bonus,hold,left:lastBase||left,end:left,pool0,bundles};
+  return {gk,y0,r0,steps,hs:steps,goals,nodata,bonus,hold,left:lastBase||left,end:left,pool0,bundles};
 }
 
 // 모자란 재료가 매일·매주 상점만으로 언제 모이는지(사냥·이벤트로 얻는 건 안 셈, 다른 데 안 쓴다고 봄)
@@ -739,8 +741,10 @@ function draw(){drawSw();
   // 12-24: 같은 것(기운 레벨 등)이 3줄 넘게 이어지면 첫 줄만 두고 나머지는 한 줄로 합침. runLen: 그 자리에서 이어지는 수, -1이면 이미 합쳐진 줄
   const buyTx=(R)=>{const g=R.reduce((a,x)=>a+(x.c.geum||0),0),n={};R.forEach(x=>{for(const k in x.buy||{})n[k]=(n[k]||0)+x.buy[k]});const t=Object.keys(n).filter(k=>MKT[k]||k==='ebox'||k.startsWith('cf_')&&CFT[k.slice(3)]).map(k=>k==='ebox'?`기운 선택 상자 ${n[k]}개 열기`:`거래소에서 ${MKT[k]?MKT[k][0]:'파랑 '+CFT[k.slice(3)][0]} ${n[k].toLocaleString()}개`);return g>0?`<span class="gbuy">금전 ${Math.round(g).toLocaleString()} 듦${t.length?' · '+t.join(' · '):''}</span>`:''};
   // 엽전이 아직 모자란 줄: 얼마나 더 사냥해야 하는지
-  {let run=P.y0,owe=0;P.steps.forEach(x=>{const y=x.c.yeop||0;if(y<=run+1){run-=y;x.ye=0}else{owe+=y-run;run=0;x.ye=owe}})}
-  const yeTx=x=>x.ye>0?`<span class="gbuy">엽전 ${fmt(x.ye)} 더 모이면 · 사냥 약 ${Math.max(1,Math.round(x.ye/(yeH()||4e5)))}시간</span>`:'';
+{let run=P.y0,rr=P.r0,owe=0;const bad={};P.steps.forEach(x=>{const y=x.c.yeop||0,g=x.c.rgaho||0;x.rg=g>rr?Math.min(Math.ceil(g),Math.ceil(g-rr)):0;rr=Math.max(0,rr-g);x.ye=0;x.no=bad[x.key]||y>run+1;if(x.no)bad[x.key]=1;else run-=y});
+    P.steps.filter(x=>x.no).forEach(x=>{const y=x.c.yeop||0;owe+=Math.max(0,y-run);run=Math.max(0,run-y);x.ye=owe});
+    P.steps.forEach(x=>{if(x.rg)bad[x.key]=1});P.steps.sort((p,q)=>!!(p.no||bad[p.key])-!!(q.no||bad[q.key]))} // 지금 바로 되는 것을 위로(그 안에서는 효율 순 그대로)
+  const yeTx=x=>(x.rg>0?`<span class="gbuy">희귀 가호 정수 ${x.rg}개 더 모으면</span>`:'')+(x.ye>0?`<span class="gbuy">엽전 ${fmt(x.ye)} 더 모이면 · 사냥 약 ${Math.max(1,Math.round(x.ye/(yeH()||4e5)))}시간</span>`:'');
   const runLen=(L,i)=>{const k=L[i].key;let h=i;while(h&&L[h-1].key===k)h--;let e=i;while(e+1<L.length&&L[e+1].key===k)e++;const n=e-h+1;return n<4||i===h?1:i===h+1?n-1:-1};
   const runRow=(L,i)=>{const R=[];for(let j=i;j<L.length&&L[j].key===L[i].key;j++)R.push(L[j]);const z=R[R.length-1],c={},sm=f=>R.reduce((a,x)=>a+f(x),0);R.forEach(x=>{for(const k in x.c)c[k]=(c[k]||0)+x.c[k]});
     return `<div class="it run"><b>↳ 이어서 ${R.length}번 더: ${z.n}까지</b>${gain({...z,note:'',cp:sm(x=>x.cp),atk:sm(x=>x.atk||0),crit:sm(x=>x.crit||0),dps:R.some(x=>x.dps)?mixD(sm(x=>x.dps?x.dps.hu:0),sm(x=>x.dps?x.dps.bo:0),z.dps?z.dps.m:0):null})}${yeTx(z)}${buyTx(R)}<span class="cost">평균 ${costText(c)}</span></div>`};
