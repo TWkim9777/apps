@@ -95,7 +95,7 @@ ol.st{list-style:none;padding:0;margin:0}ol.st li{padding:6px 0;border-bottom:1p
         국물이 많은 크림·헝가리식(FL의 w)은 0.7배이고 500ml 상한이 없다(원문은 1배쯤인데 양배추가 많으면 물이 2L를 넘어서 줄임).
         기록에서 국물이 '많았음'·'되직했음'을 누르면 다음 번 물이 20%씩 바뀐다(S.wa).
         날아가는 물은 재료 양과 상관없이 시간·냄비 크기로 정함(뚜껑 덮고 약 3ml/분, 5L 냄비 기준, 물 끓이는 동안 50ml)
-   소금 = 완성 무게의 0.7%에서 카레가루·치킨스톡·간장이 내는 짠맛을 뺀 나머지. 처음엔 절반만 넣고 맛을 본다.
+   소금 = 완성 무게의 0.5%(SALT, 태운식은 0.45%)에서 카레가루·치킨스톡·간장이 내는 짠맛을 뺀 나머지. 처음엔 절반만 넣고 맛을 본다.
    양파 = 채소의 15%가 추천량. 고른 양파가 그보다 많으면 추천량만, 적으면 있는 만큼 쓴다. 안 골랐으면 추천량을 보여 준다(두 번 더하지 않음).
    비율 = 적은 양은 최대치. CAP보다 많은 재료만 줄인다(balance). '다 쓰기'(S.all)를 켠 재료는 줄이지 않고, 냄비·그릇 수를 맞출 때도 맨 나중에 줄인다.
    그릇 수(S.bw): 0이면 비율에 맞는 만큼 다 넣고, 정하면 그 그릇 수가 될 때까지 재료를 같은 비율로 줄인다. 1그릇 = 400g.
@@ -109,7 +109,7 @@ const VEG=[['양파',400,.25,'o'],['양배추',1200,.3,'h'],['당근',200,.05,'h
 // 보통 범위 위쪽에 맞춤. 레시피마다의 최댓값을 모으면 전부 최대로 들어간 이상한 비율이 되므로 쓰지 않음.
 // 양배추 14~67%(가운데 37%) → 50, 당근 4~32%(17%) → 20, 감자 5~61% → 35, 토마토 19~48% → 35, 셀러리 5~21% → 12, 파프리카 12~26% → 20, 대파 8~15% → 12, 브로콜리 10% → 12, 버섯 11~15% → 15.
 // 고구마·사과·청경채·직접 넣은 채소는 자료가 적어 어림값. 양파는 따로: 나머지 채소의 15%(8개의 가운데 값)만 쓰고 다른 재료 양을 늘리는 데 끼지 않음.
-const CAP={'양배추':.5,'당근':.2,'셀러리':.12,'토마토':.35,'감자':.35,'파프리카':.2,'브로콜리':.12,'대파':.12,'고구마':.3,'사과':.12,'양송이':.15,'표고':.15,'청경채':.15,'팽이':.15},CAP0=.2;
+const CAP={'양배추':.5,'당근':.2,'셀러리':.12,'토마토':.35,'감자':.35,'파프리카':.2,'브로콜리':.12,'대파':.12,'고구마':.2,'사과':.12,'양송이':.15,'표고':.15,'청경채':.15,'팽이':.15},CAP0=.2;
 // 단백질: [이름, 단위, 기본 수, 1단위 g, 빠져나오는 물, 넣는 때 f=처음에 볶기 m=마지막 채소와 e=불 끄기 직전, 짠맛 비율, 써는 말]
 // 소시지 짠맛 .019 = 비엔나 소시지 어림값. 실제 레시피에 0번 나온 참치·두부·계란은 뺌.
 const PRO=[['소고기','g',300,1,.2,'f',0,'한입 크기로 썬 소고기'],['닭가슴살','g',400,1,.2,'m',0,'1.5cm로 작게 썬 닭가슴살'],['소시지','g',300,1,.05,'f',.019,'한입 크기로 썬 소시지'],['콩 통조림','캔',1,240,0,'m',.003,'물기 뺀 콩'],['돼지고기','g',300,1,.2,'f',0,'한입 크기로 썬 돼지고기']];
@@ -194,6 +194,8 @@ function nearest(){const me=mine();if(!me.size)return null;
 // 토마토 = Natasha's Kitchen Cabbage Soup(별점 4.99, 350여 명): 카레 없이 육수·토마토캔·흑설탕 2큰술(토마토 신맛 잡기)·월계수잎, 식초 없음.
 //   흑설탕 2큰술(25g)/토마토 약 1.2kg → 400g 캔 1개당 8g.
 // 모드: k=완성 1kg당 g, s=소금 목표 중 몫, c=캔 1개당 g. 넣는 때: f 볶기, p 물과 함께, m 중간, r 마지막(고형 카레), e 끝.
+// 태운식 = 2026-12-24 사용자가 끓여 간이 딱 맞았던 것: 퓨레 1+캔 1, 소금 1큰술, 다시다 2큰술, 미원 2꼬집, 페페론치노 가루 두 바퀴, 월계수 1장, 고구마 600g(카레 없음, 완성 약 5.5kg).
+//   쇠고기 다시다 짠맛 .44 = 100g당 나트륨 17,420mg.
 // 매콤 = 만개의레시피 최다 조회 토마토스튜(6988067, 36만 회: 치킨스톡·청양고추·토마토소스, 카레 없음). 고추 양은 7077174(페페론치노 2개/약 1.5kg)에서.
 // 크림 = Spend With Pennies(5점·138명)와 Simply Stacie(4.47점·354명) 사이 값. 완성 1kg당 우유 100·생크림 80ml, 밀가루·버터로 걸쭉하게. 토마토 없음. 그만큼 물을 줄임.
 // 헝가리식 = cupofyum(4.6점: 파프리카 가루 1큰술·오레가노 1큰술/약 2.4kg), Daily Herald(2큰술/약 3.5kg). 토마토 없음.
@@ -203,6 +205,7 @@ function nearest(){const me=mine();if(!me.size)return null;
 const SUGAR=['흑설탕(없으면 설탕)','c',8,0,'p',12];
 const FL=[
  {id:'curry',n:'기본',d:'버터와 고형 카레. 만개의레시피 35만 회',t:1,x:[['고형 카레','k',20,.111,'r',0,'블록']]},
+ {id:'mine',n:'태운식',d:'12월 24일에 간이 딱 맞았던 조합. 토마토 퓨레도 캔 개수로 세요',t:2,sr:.0045,x:[['다시다','k',3.7,.44,'p',10],['미원','k',.15,0,'p',0,'꼬집'],['페페론치노 가루','k',.37,0,'p',0,'바퀴']]},
  {id:'stock',n:'치킨스톡',d:'기본에 치킨스톡을 더해 감칠맛이 세요',t:1,x:[['고형 카레','k',20,.111,'r',0,'블록'],['치킨스톡 가루','s',.35,.45,'p',10]]},
  {id:'cream',n:'크림',d:'우유·생크림으로 부드럽게, 신맛 없음. 미국 5점(138명)',t:0,w:.7,x:[['치킨스톡 가루','s',.5,.45,'p',10],['버터(크림용)','k',12,0,'w'],['밀가루','k',10,0,'w',8],['우유','k',100,0,'w',0,'ml'],['생크림','k',80,0,'w',0,'ml']]},
  {id:'paprika',n:'헝가리식',d:'파프리카 가루로 달큰하게, 신맛 없음. 4.6점',t:0,w:.7,x:[['치킨스톡 가루','s',.5,.45,'p',10],['파프리카 가루','k',3,0,'p',7],['오레가노','k',1.2,0,'p',3]]},
@@ -210,11 +213,11 @@ const FL=[
  {id:'tomato',n:'토마토',d:'카레 없이 토마토를 진하게. 미국 4.99점',t:2,cr:600,x:[['치킨스톡 가루','s',.55,.45,'p',10],SUGAR]},
  {id:'herb',n:'허브',d:'바질·오레가노 향. 소시지·감자와 잘 맞아요. 미국 4.89점',t:2,x:[['치킨스톡 가루','s',.55,.45,'p',10],['이탈리안 시즈닝','k',1.7,0,'p',3],SUGAR]}
 ];
-const ALT={'페페론치노':'없으면 청양고추','이탈리안 시즈닝':'없으면 바질·오레가노','오레가노':'없으면 빼도 됨'};
+const ALT={'치킨스톡 가루':'없으면 다시다 같은 양','페페론치노':'없으면 청양고추','이탈리안 시즈닝':'없으면 바질·오레가노','오레가노':'없으면 빼도 됨'};
 const BLOCK=110;// 고형 카레 한 블록(골든커리 220g = 2블록)
-// 남은 수프 한 그릇(400ml)에 더하는 것: [이름, 수, 단위]
+// 남은 수프 한 그릇(400ml)에 더하는 것: [이름, 수, 단위]. 카레 8g = 1kg당 20g(이미 간이 된 수프라 15g이면 짬)
 const BOWL=[
- {n:'카레',x:[['고형 카레',15,'g']],s:'수프가 끓으면 불을 끄고 고형 카레를 넣어 녹인 뒤 약불에서 2분 저어 가며 끓인다.'},
+ {n:'카레',x:[['고형 카레',8,'g']],s:'수프가 끓으면 불을 끄고 고형 카레를 넣어 녹인 뒤 약불에서 2분 저어 가며 끓인다.'},
  {n:'치즈',x:[['슬라이스 치즈',2,'장']],s:'그릇에 수프를 담고 슬라이스 치즈를 찢어 올려 전자레인지에 1분 돌린다. 모짜렐라가 있으면 40g.'},
  {n:'계란',x:[['계란',1,'개']],s:'수프가 끓으면 계란을 깨 올리고 뚜껑을 덮어 3분 익힌다.'},
  {n:'순두부',x:[['순두부',175,'g'],['파마산 치즈가루',1,'작은술']],s:'수프에 순두부를 숟가락으로 떠 넣고 2분 끓인 뒤 치즈가루를 뿌린다.'}
@@ -223,9 +226,10 @@ const BOWL=[
 const UNIT={'양파':[200,'개'],'양배추':[1200,'통'],'브로콜리':[300,'개'],'당근':[200,'개'],'고구마':[200,'개'],'감자':[200,'개'],'토마토':[200,'개'],'셀러리':[70,'대'],'대파':[100,'대'],'팽이':[150,'봉']};
 const HINT={};for(const n in UNIT)HINT[n]='1'+UNIT[n][1]+'≈'+(UNIT[n][0]>=1000?UNIT[n][0]/1000+'kg':UNIT[n][0]+'g');
 const about=(n,g)=>{const u=UNIT[n];if(!u||g<u[0]*.4)return'';return'약 '+half(g/u[0],u[1])};
-const MIN_VEG=500,MIN_PRO=100,PRO_RATIO=.35,SALT=.007,SALT_STEP=.0005,FILL=.85;
+const MIN_VEG=500,MIN_PRO=100,PRO_RATIO=.35,SALT=.005,SALT_STEP=.0005,FILL=.85;
 // 간 맞추기: 끓인 뒤 '짰음'은 -1, '싱거움'은 +1. 한 번에 0.05%씩, 0.55~0.85%.
-const saltRate=()=>SALT+SALT_STEP*Math.max(-3,Math.min(3,S.sa||0)),pct=r=>(r*100).toFixed(2).replace(/0$/,'')+'%';
+// 0.7%였는데 2026-12-24 사용자가 약 0.45%(소금 1큰술+다시다 2큰술/약 5.5kg)를 딱 맞다고 해서 낮춤
+const saltRate=fl=>(fl&&fl.sr||SALT)+SALT_STEP*Math.max(-3,Math.min(3,S.sa||0)),pct=r=>(r*100).toFixed(2).replace(/0$/,'')+'%';
 const FB=[[-1,'짰음'],[0,'딱 맞음'],[1,'싱거움']];
 const WB=[[-1,'많았음'],[0,'딱 맞음'],[1,'되직했음']];
 const KEY='soup.v2',$=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -265,7 +269,8 @@ const qb=g=>Math.max(.25,Math.round(g/BLOCK*4)/4),blkG=g=>Math.round(qb(g)*BLOCK
 const blk=g=>{const n=qb(g);return n===.5?'반 블록':n===.25?'4분의 1블록':n===.75?'4분의 3블록':n+'블록'};
 function spoon(g,per,u){
   if(u==='블록')return blkG(g)+'g('+blk(g)+')';
-  if(u==='개')return Math.max(1,Math.round(g))+'개';
+  if(u==='개'||u==='바퀴')return Math.max(1,Math.round(g))+u;
+  if(u==='꼬집')return Math.max(1,Math.round(g/.4))+u;
   if(!per){const s=g>=100?10:5;return Math.round(g/s)*s+(u||'g')}
   const ml=g/per*15;
   if(ml>=11)return num(Math.round(ml/15*2)/2)+'큰술';
@@ -277,16 +282,19 @@ const cup=ml=>'종이컵 '+num(Math.round(ml/180*2)/2)+'컵';
 // 레시피 계산. vs = 채소를 얼마나 쓸지(1 = 전부), ms = 고기도 같이 줄일지
 const bowls=c=>Math.max(1,Math.round(c.Fw/400));
 // 비율보다 많은 재료의 쓸 양(lim)을 정함(양파는 build에서). 100g 미만으로 남으면 그냥 다 씀
+// 기준량 T = '다 쓰기' 재료 전부 + 나머지는 보통 한 번 사는 양(VEG 기본값)까지만 + 양배추. 한 재료를 많이 적어도 다른 재료가 따라 늘지 않게 함
 function balance(all){
   const vs=all.filter(x=>x.st!=='o'),have=sum(vs.map(x=>x.have)),cap=x=>CAP[x.n]||CAP0,floor=Math.min(have,1000);
   all.forEach(x=>x.lim=x.have);if(!vs.length)return;
+  const ref=x=>x.n==='양배추'?x.have:Math.min(x.have,(VEG.find(v=>v[0]===x.n)||[0,200])[1]);
   // 종류가 적어 채소가 1kg도 안 되면 상한을 조금씩 늘림
-  let f=1,T;
+  let f=1,T,lim;
   for(;;f*=1.05){
-    T=have;for(let i=0;i<300;i++)T=sum(vs.map(x=>x.all?x.have:Math.min(x.have,cap(x)*f*T)));
-    if(T>=floor*.98)break;
+    T=have;for(let i=0;i<300;i++)T=sum(vs.map(x=>x.all?x.have:Math.min(ref(x),cap(x)*f*T)));
+    lim=x=>x.all?x.have:Math.min(x.have,cap(x)*f*T);
+    if(sum(vs.map(lim))>=floor*.98||f>60)break;
   }
-  vs.forEach(x=>{const l=x.all?x.have:Math.min(x.have,Math.max(50,r50(cap(x)*f*T)));x.lim=x.have-l<100?x.have:l});
+  vs.forEach(x=>{const l=x.all||f>60?x.have:Math.min(x.have,Math.max(50,r50(lim(x))));x.lim=x.have-l<100?x.have:l});
 }
 // vf = '다 쓰기' 재료를 얼마나 쓸지
 function build(vs,vf,ms,fl,vegIn,proIn){
@@ -311,7 +319,7 @@ function build(vs,vf,ms,fl,vegIn,proIn){
   const solid=sum(parts.map(([g,r])=>g*(1-r))),out=sum(parts.map(([g,r])=>g*r));
   const wet=1+.2*Math.max(-3,Math.min(3,S.wa||0)),w1=(fl.w||.44)*solid-out+E;
   const W0=Math.max(fl.w?300:200*wet,r50((fl.w?w1:Math.max(200,Math.min(500,w1)))*wet)),Fw=sum(parts.map(x=>x[0]))+W0-E;
-  const tgt=saltRate()*Fw;let fromS=sum(pro.map(x=>x.g*x.d[6]));
+  const tgt=saltRate(fl)*Fw;let fromS=sum(pro.map(x=>x.g*x.d[6]));
   // 소시지처럼 재료가 이미 짜면 치킨스톡도 그만큼 줄임
   const free=Math.max(0,1-fromS/tgt);
   const seas=fl.x.map(s=>{const g=s[6]==='블록'?qb(s[2]*Fw/1000)*BLOCK:s[1]==='k'?s[2]*Fw/1000:s[1]==='c'?s[2]*cans:s[2]*tgt*free/s[3];fromS+=g*s[3];return{n:s[0],g,when:s[4],per:s[5],u:s[6]}}).filter(s=>s.g>=.5);
@@ -319,7 +327,7 @@ function build(vs,vf,ms,fl,vegIn,proIn){
   const W=Math.max(100,r50(W0-sum(seas.filter(s=>s.u==='ml').map(s=>s.g))));
   const salt=Math.max(0,tgt-fromS);
   // 볶는 버터: 완성 1kg당 6g, 최소 20g. 소고기·고형 카레에도 기름이 있어 사용자 요청으로 12g에서 줄임(2026-12-24)
-  const butter=Math.max(20,Math.round(6*Fw/10000)*10),bay=Math.min(4,Math.max(2,Math.round(Fw/1000)));
+  const butter=Math.max(20,Math.round(6*Fw/10000)*10),bay=fl.id==='mine'||Fw<3000?1:2;
   return{fl,veg,pro,on,V,need,onion,garlic,cans,T2,T3,TR,TW,E,W,Fw,seas,salt,butter,bay};
 }
 function calc(){
@@ -386,7 +394,7 @@ function drawCook(){
   '<section class="card" id="rcp">'+drawRecipe(calc())+'</section>';
 }
 function drawRecipe(c){
-  const info='<details class="info"><summary aria-label="계산 기준">ⓘ</summary><div><p>물: 캔과 채소에서 나오는 물로 끓이고 모자란 만큼만 더해요(많아야 500ml). 크림·헝가리식은 원래 국물이 많아요. 끓인 기록에서 국물이 어땠는지 누르면 다음 번 물이 20%씩 바뀌어요.</p><p>간: 완성 무게의 0.7%. 고형 카레·치킨스톡·소시지의 짠맛을 먼저 빼고 남은 만큼만 소금이에요. 끓인 기록에서 \'짰음\'·\'싱거움\'을 누르면 다음 번부터 0.05%씩 바뀌어요.</p><p>비율: 적은 양은 최대치로 보고, 실제 레시피보다 많은 재료만 줄여요(양배추는 채소의 절반, 양파는 15%쯤까지). \'다 쓰기\'를 켠 재료는 줄이지 않아요.</p><p>고형 카레는 한 블록 110g(골든커리 220g 한 상자 = 2블록) 기준이에요.</p><p>토마토 캔이 꼭 들어가는 맛은 신맛을 잡으려고 설탕을 조금 넣어요.</p><p>상한: 냄비의 85%, 고기는 채소의 35%까지. 최소: 채소 합계 500g, 고기 100g.</p></div></details>';
+  const info='<details class="info"><summary aria-label="계산 기준">ⓘ</summary><div><p>물: 캔과 채소에서 나오는 물로 끓이고 모자란 만큼만 더해요(많아야 500ml). 크림·헝가리식은 원래 국물이 많아요. 끓인 기록에서 국물이 어땠는지 누르면 다음 번 물이 20%씩 바뀌어요.</p><p>간: 완성 무게의 0.5%. 고형 카레·치킨스톡·소시지의 짠맛을 먼저 빼고 남은 만큼만 소금이에요. 끓인 기록에서 \'짰음\'·\'싱거움\'을 누르면 다음 번부터 0.05%씩 바뀌어요.</p><p>비율: 적은 양은 최대치로 보고, 실제 레시피보다 많은 재료만 줄여요(양배추는 채소의 절반, 양파는 15%쯤까지). \'다 쓰기\'를 켠 재료는 줄이지 않아요.</p><p>고형 카레는 한 블록 110g(골든커리 220g 한 상자 = 2블록) 기준이에요.</p><p>토마토 캔이 꼭 들어가는 맛은 신맛을 잡으려고 설탕을 조금 넣어요.</p><p>상한: 냄비의 85%, 고기는 채소의 35%까지. 최소: 채소 합계 500g, 고기 100g.</p></div></details>';
   const nr=nearest();
   const head='<div class="top"><h2>레시피</h2>'+info+'</div>'+(nr?'<p class="near">재료가 가장 비슷한 실제 레시피: '+esc(nr.na+' · '+nr.name)+'</p>':'');
   if(c.short!=null)return head+'<p class="note">'+(c.haveV?'채소가 합쳐서 최소 '+MIN_VEG+'g은 있어야 국물 맛이 나요. '+c.short+'g 모자라요.':'있는 채소를 골라 주세요.')+'</p>';
