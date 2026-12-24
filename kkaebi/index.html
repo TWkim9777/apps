@@ -20,7 +20,7 @@ button,input,textarea{font:inherit;color:inherit}
 .mats label.auto{box-shadow:inset 0 0 0 1px var(--warn,#d9a441)}.mats label.auto::before{content:'자동';float:right;font-size:11px;color:var(--warn,#d9a441)}.sync{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);margin:-4px 0 8px}.sync button{min-height:32px;padding:2px 10px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--text);font-size:13px;font-weight:700}.sync.old{color:var(--warn,#d9a441)}
 .mats input{display:block;width:100%;margin-top:2px;border:0;background:none;font-size:20px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
 .seg{display:flex;gap:6px;margin-bottom:10px}
-.it.run b{font-weight:600;opacity:.8;font-size:14px}.tg{display:inline-block;margin-left:5px;padding:0 6px;border-radius:6px;font-style:normal;font-size:11px;font-weight:800;vertical-align:2px;border:1px solid var(--line)}.tg.b{background:var(--accent);border-color:var(--accent);color:#1b0d08}.tg.a{background:var(--card2)}
+.gbuy{grid-column:1/-1;font-size:12px;color:var(--warn);font-weight:700}.it.run b{font-weight:600;opacity:.8;font-size:14px}.tg{display:inline-block;margin-left:5px;padding:0 6px;border-radius:6px;font-style:normal;font-size:11px;font-weight:800;vertical-align:2px;border:1px solid var(--line)}.tg.b{background:var(--accent);border-color:var(--accent);color:#1b0d08}.tg.a{background:var(--card2)}
 .seg button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:none;font-size:14px;font-weight:700}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:#1b0d08}
 .it{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -591,6 +591,8 @@ function plan(){WADJ=null;FORCE=null;const a=plan1(),A={};for(const k of ['yeop'
   // 고른 순서를 그대로 두고 남는 재료로 더 할 수 있는 것 채우기
   const id=S.view+S.hd;if(KEEP&&KEEP.id===id&&KEEP.L.length){const K=run(KEEP.L,A);if(K.val>=best.val*.97)best=K}
   return best}
+// 12-24 본인 질문(생명의 정수를 금전으로 사라는 거냐)에서 발견: 12/29까지는 금전 1만 = 요혼석 400(금옥이 상자)이라 정수·재료를 금전으로 사면 손해. 내일부터 남은 날 몫을 계획에서 뺌(오늘 몫은 상점 체크로 이미 셈)
+function geumokKeep(){const U=Date.UTC(2026,11,29,20),d=t=>Math.floor((t+3*36e5)/864e5);return Date.now()<U?1e4*Math.max(0,d(U-1)-d(Date.now())):0}
 function plan1(){
   resetCheck();
   const own={};MATS.forEach(([k])=>own[k]=(parseFloat(S.m[k])||0)*(UNIT[k]||1));
@@ -599,6 +601,7 @@ function plan1(){
   pool.dosa=Math.max(0,100-(S.ck.dosa||0)); // 12-24 바로잡음: 요혼석 10 + 엽전 5만 → 천요석 1(성공 100%)은 상시 제작식(공식 공지 7762)이고 본인 게임 화면은 주 100개. 끝난 건 정기단으로 사는 '잠재된 천요석' 이벤트뿐. 이번 주 만든 수는 '했어요'로만 셈
   const bonus={};
   SHOP.d.concat(SHOP.w).filter(it=>!it.until||Date.now()<it.until).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add||enough(it.id,own))return;const a=it.add(pool);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
+  const gk=Math.min(Math.max(0,pool.geum||0),geumokKeep());pool.geum=(pool.geum||0)-gk;
   const W={};for(const k in NAME)W[k]=1/Math.max(pool[k]||0,1);W.cheon=1/Math.max((pool.cheon||0)+pool.dosa,1);W.dosa=0;if(WADJ)for(const k in WADJ)W[k]*=WADJ[k];
   // 금전은 천요석(상점 1,000·거래소 중 싼 값)으로 바뀌는 만큼만 값을 침. 거래소에서 살 수 있는 건 그 값보다 비싸게 치지 않음
   // 금전은 가진 양으로 값을 매기고(4만 남짓이면 교체 1번에 거의 다 씀), 천요석으로 바꿀 수 있으니 그보다 싸게는 안 침
@@ -655,7 +658,7 @@ function plan1(){
     if(!pick)break;
     const {t,st}=pick,a=adj(st.c);for(const k in a.c)left[k]-=a.c[k];
     const bn=Object.keys(a.buy).map(k=>k==='dosa'?`천요석 ${a.buy[k]}개 만들기(요혼석 ${a.buy[k]*10}·엽전 ${a.buy[k]*5}만)`:k==='heukd'?`단각 ${(a.buy[k]*12).toLocaleString()}개로 흑전 ${a.buy[k]}개 사기`:k==='ebox'?`기운 선택 상자 ${a.buy[k]}개를 정수로`:k==='box'?`보라 선택 상자 ${a.buy[k]}개 열기`:k==='bbox'?`파랑 선택 상자 ${a.buy[k]}개 열어 합성`:k.startsWith('cf_')?`거래소에서 파랑 ${CFT[k.slice(3)][0]} ${a.buy[k]}개 사서 합성`:`거래소에서 ${MKT[k][0]} ${a.buy[k]}개 사기`).join(' · ');
-    steps.push({w:wcost(a.c),key:t.key,n:stepName(t,lv[t.key]),from:lv[t.key],...st,raw:st.c,eb:a.eb,dps:dpsOf(t.key,lv[t.key],st),c:a.c,note:[st.note,bn].filter(Boolean).join(' · '),first:!steps.some(x=>x.key===t.key)});lv[t.key]++;
+    steps.push({buy:a.buy,w:wcost(a.c),key:t.key,n:stepName(t,lv[t.key]),from:lv[t.key],...st,raw:st.c,eb:a.eb,dps:dpsOf(t.key,lv[t.key],st),c:a.c,note:[st.note,bn].filter(Boolean).join(' · '),first:!steps.some(x=>x.key===t.key)});lv[t.key]++;
   }
   // 다음 목표: 지금은 못 하지만 효율 좋은 것
   const goals=T.map(t=>{const st=t.next(lv[t.key]);if(!st||half(t))return null;
@@ -663,7 +666,7 @@ function plan1(){
     return {key:t.key,from:lv[t.key],n:stepName(t,lv[t.key]),...st,dps:dpsOf(t.key,lv[t.key],st),miss,need:a,lack:Object.fromEntries(Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>[k,a[k]-(left[k]||0)])),sc:score(t)}}).filter(Boolean).sort((a,b)=>better(a.sc,b.sc)?-1:better(b.sc,a.sc)?1:0).slice(0,5);
   const nodata=T.filter(t=>!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
   const bundles=[...DECK.aoe,...(S.view==='dps'?BOSSONLY.filter(n=>!bossFree(n)):[])].filter(n=>!(fsPend()&&fsSkill(n))).map(n=>{const B=bundleW(n,S.lv[n+'|돌파']||0);if(!B)return null;const w=wcost(adj(B.c,pool0).c);return {n,...B,e:(S.view==='cp'?B.cp:B.g)/w,fit:fits(B.c,pool0)}}).filter(Boolean).sort((a,b)=>b.e-a.e);
-  return {steps,hs:steps,goals,nodata,bonus,hold,left:lastBase||left,end:left,pool0,bundles};
+  return {gk,steps,hs:steps,goals,nodata,bonus,hold,left:lastBase||left,end:left,pool0,bundles};
 }
 
 // 모자란 재료가 매일·매주 상점만으로 언제 모이는지(사냥·이벤트로 얻는 건 안 셈, 다른 데 안 쓴다고 봄)
@@ -714,17 +717,19 @@ function draw(){drawSw();
   const fs=Date.now()<FREESWAP.aoe.until&&FREESWAP[dk()],fsOn=!!fs&&fsPend(fs),fsDone=false;
   const fsHtml=fsOn?`<div class="it free top fsc"><b>${fs.t}</b><span class="eff"><span class="dps">51단계 36.2만/h</span><small>천벌 35.9만/h · 재료 0 · 1/13 점검 전까지</small></span><button class="done" id="fsdone">바꿨어요</button><span class="cost" style="display:block">★ 맞바꾸기 ${fs.pair.length}번: ${fs.pair.map(p=>p.join(' ↔ ')).join(' · ')}<br>순서: ${PMDECK.join(' › ')} · 궁극기 대폭발 <span class="i" id="fsinfo">i<span class="tip">· 깨비지지 유저 덱에서 연쇄 번개를 빼고 방패 밀기를 넣었어요. 원래 순서는 51단계에서 죽을 뻔했어요.<br>· 지금은 천벌과 거의 같고, 용맹의 기운 ★6이 되면 계산상 딜 +12%예요.<br>· 버티는 힘(회복+보호막)은 천벌의 84%예요. 더 높은 단계로 갈 땐 붕괴하는 대지 ★6과 방패 밀기 ★0을 맞바꾸면 딜 -1%로 천벌과 같아져요.<br>· 생명의 흐름은 체력 100%에 쓰게 두세요.</span></span></span></div>`:'';
   // 12-24: 같은 것(기운 레벨 등)이 3줄 넘게 이어지면 첫 줄만 두고 나머지는 한 줄로 합침. runLen: 그 자리에서 이어지는 수, -1이면 이미 합쳐진 줄
+  const buyTx=(R)=>{const g=R.reduce((a,x)=>a+(x.c.geum||0),0),n={};R.forEach(x=>{for(const k in x.buy||{})n[k]=(n[k]||0)+x.buy[k]});const t=Object.keys(n).filter(k=>MKT[k]||k==='ebox'||k.startsWith('cf_')&&CFT[k.slice(3)]).map(k=>k==='ebox'?`기운 선택 상자 ${n[k]}개 열기`:`거래소에서 ${MKT[k]?MKT[k][0]:'파랑 '+CFT[k.slice(3)][0]} ${n[k].toLocaleString()}개`);return g>0?`<span class="gbuy">금전 ${Math.round(g).toLocaleString()} 듦${t.length?' · '+t.join(' · '):''}</span>`:''};
   const runLen=(L,i)=>{const k=L[i].key;let h=i;while(h&&L[h-1].key===k)h--;let e=i;while(e+1<L.length&&L[e+1].key===k)e++;const n=e-h+1;return n<4||i===h?1:i===h+1?n-1:-1};
   const runRow=(L,i)=>{const R=[];for(let j=i;j<L.length&&L[j].key===L[i].key;j++)R.push(L[j]);const z=R[R.length-1],c={},sm=f=>R.reduce((a,x)=>a+f(x),0);R.forEach(x=>{for(const k in x.c)c[k]=(c[k]||0)+x.c[k]});
-    return `<div class="it run"><b>↳ 이어서 ${R.length}번 더: ${z.n}까지</b>${gain({...z,note:'',cp:sm(x=>x.cp),atk:sm(x=>x.atk||0),crit:sm(x=>x.crit||0),dps:R.some(x=>x.dps)?mixD(sm(x=>x.dps?x.dps.hu:0),sm(x=>x.dps?x.dps.bo:0),z.dps?z.dps.m:0):null})}<span class="cost">평균 ${costText(c)}</span></div>`};
+    return `<div class="it run"><b>↳ 이어서 ${R.length}번 더: ${z.n}까지</b>${gain({...z,note:'',cp:sm(x=>x.cp),atk:sm(x=>x.atk||0),crit:sm(x=>x.crit||0),dps:R.some(x=>x.dps)?mixD(sm(x=>x.dps?x.dps.hu:0),sm(x=>x.dps?x.dps.bo:0),z.dps?z.dps.m:0):null})}${buyTx(R)}<span class="cost">평균 ${costText(c)}</span></div>`};
   const askHtml='';
-  $('now').innerHTML=askHtml+fsHtml+(pr&&!fsDone?`<div class="it free top"><b>0. 게임 안 도술 우선순위 바꾸기</b><span class="eff"><span class="dps">딜 +${pr.gain}%</span><small>재료 0 · 허수아비 1마리 · 무기 추가 피해 0% 기준</small></span><span class="cost">${pr.order}${pr.six?`<br>전부 ★6이 되면: ${pr.six}`:''}<br>깨비지지 덱 빌더 '추천 우선순위' 값. 내 지금 순서는 받은 캡처 순서로 넣었어요.</span></div>`:'')+(P.steps.length?P.steps.map((x,i)=>runLen(P.steps,i)<0?'':runLen(P.steps,i)>2&&i&&P.steps[i-1].key===x.key?runRow(P.steps,i):`<div class="it${!pr&&i===0?' top':''}"><b>${i+1}. ${x.n}${tg(x.key)}</b>${gain(x)}${badge(x)}<span class="cost">${costText(x.c)?'평균 '+costText(x.c)+(extra(x)?' · ':''):''}${extra(x)}</span>${x.first?`<button class="done" data-i="${i}">했어요</button>`:''}</div>`).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요. 아래 다음 목표를 보세요.</div>');
+  $('now').innerHTML=askHtml+fsHtml+(pr&&!fsDone?`<div class="it free top"><b>0. 게임 안 도술 우선순위 바꾸기</b><span class="eff"><span class="dps">딜 +${pr.gain}%</span><small>재료 0 · 허수아비 1마리 · 무기 추가 피해 0% 기준</small></span><span class="cost">${pr.order}${pr.six?`<br>전부 ★6이 되면: ${pr.six}`:''}<br>깨비지지 덱 빌더 '추천 우선순위' 값. 내 지금 순서는 받은 캡처 순서로 넣었어요.</span></div>`:'')+(P.steps.length?P.steps.map((x,i)=>runLen(P.steps,i)<0?'':runLen(P.steps,i)>2&&i&&P.steps[i-1].key===x.key?runRow(P.steps,i):`<div class="it${!pr&&i===0?' top':''}"><b>${i+1}. ${x.n}${tg(x.key)}</b>${gain(x)}${badge(x)}${buyTx([x])}<span class="cost">${costText(x.c)?'평균 '+costText(x.c)+(extra(x)?' · ':''):''}${extra(x)}</span>${x.first?`<button class="done" data-i="${i}">했어요</button>`:''}</div>`).join(''):'<div class="empty">지금 재료로 할 수 있는 게 없어요. 아래 다음 목표를 보세요.</div>');
   if(P.hold)$('now').innerHTML+=`<div class="hold">그다음은 <b>${P.hold.n}</b> 하려고 재료를 남겨 둬요. 더 효율 좋아서 그 전에 다른 데 쓰지 않아요.${P.hold.miss.length?'<br>모자람: '+P.hold.miss.join(', ')+(etaText(P.hold.lack)?` · <b class="good">${etaText(P.hold.lack)}</b>`:''):''}</div>`;
   const tot=P.steps.reduce((a,x)=>a+x.cp,0),ta=P.steps.reduce((a,x)=>a+(x.atk||0),0);
   document.querySelectorAll('.seg.v button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   $('nowCnt').textContent=P.steps.length?`${P.steps.length}개 · 공격력 +${ta.toLocaleString()} · 전투력 +${tot.toLocaleString()}`:'';
   if(S.view==='cp'){const to=600000-S.cp;$('now').innerHTML+=`<div class="hold">지금 ${S.cp.toLocaleString()} → 이 계획까지 하면 <b>${(S.cp+tot).toLocaleString()}</b>${to>0?` · 60만(레이드 6단계)까지 ${Math.max(0,to-tot).toLocaleString()} 남음`:''}</div>`}
   const b=Object.keys(P.bonus);$('bonus').innerHTML=b.length?'아직 안 산 상점 몫까지 넣은 계획: '+b.map(k=>NAME[k]+' +'+fmt(P.bonus[k])).join(', ')+' <span class="i" id="binfo">i<span class="tip">· 위 매일·매주 살 것 중 체크 안 한 것을 이번 주 안에 산다고 치고 보유량에 더해 계획을 짰어요.<br>· 숫자는 그렇게 늘어나는 양이에요. 산 뒤 체크하면 이 줄에서 빠지고 재료 칸에 자동으로 더해져요.<br>· 엽전은 만 단위로 보여요(100만 = 칸에 100).</span></span>':'';
+  if(P.gk>0)$('bonus').insertAdjacentHTML('beforeend',`<div>금전 ${P.gk.toLocaleString()}은 금옥이 상자 몫으로 남겨 둠(12/29까지 하루 1만 = 요혼석 400)</div>`);
   const bi=$('binfo');if(bi)bi.onclick=e=>{e.stopPropagation();bi.classList.toggle('open')};
   $('later').innerHTML=P.goals.length?P.goals.map(x=>`<div class="it"><b>${x.n}${tg(x.key)}</b>${gain(x)}${badge(x)}<span class="cost">평균 ${costText(x.c)}</span>${x.miss.length?`<span class="miss">모자람: ${x.miss.join(', ')}${etaText(x.lack)?` · <span class="good">${etaText(x.lack)}</span>`:''}</span>`:''}</div>`).join(''):'<div class="empty">없어요.</div>';
   {const bl=P.bundles||[];$('bund').innerHTML=bl.length?bl.map((x,i)=>`<div class="it open${x.fit?'':' far'}"><b>${i+1}. ${x.n} ★${x.from}→6${tg(x.n+'|돌파')}</b><span class="eff"><span class="dps">${dd(x.gh,x.gb,1)}</span><small>전투력 +${x.cp.toLocaleString()}${dk()==='aoe'&&x.gh&&TGT[x.n]?' · 맞히는 수 '+TGT[x.n]:''}${dk()==='aoe'&&x.n==='요기 폭발'?' · 1마리 값, 몹 여럿이면 덜 올라요':''}${dk()==='aoe'&&x.n==='대검 강타'?' · 몹 10마리까지 1마리 값과 같음':''}${dk()==='aoe'&&x.n==='돌풍 강격'?' · 몹 10마리까지 1마리 값과 같음':''}</small></span><span class="cost">재료 총 ${costText(x.c)}${x.fit?'':' · 지금 재료로는 모자람'}</span></div>`).join(''):'<div class="empty">이 덱은 잰 묶음이 없어요.</div>'}
