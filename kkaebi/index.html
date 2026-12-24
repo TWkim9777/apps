@@ -584,7 +584,7 @@ function doneStep(x,n){const T=x.rate&&x.worst>1?expTries(x):0,f=T&&n?n/T:1,c={}
   if(x.c.dosa&&x.raw){for(const k in c)delete c[k];for(const k in x.raw)c[k]=x.raw[k]*f;const sh=Math.max(0,Math.ceil((c.cheon||0)-(+S.m.cheon||0)-1e-6));if(sh){c.cheon-=sh;c.yohon=(c.yohon||0)+10*sh;c.yeop=(c.yeop||0)+50000*sh;c.dosa=sh}} // 실제 시도 횟수만큼 쓰고, 모자란 천요석만 만든 것으로 침
   snap(x.n);{const n=x.key.replace(' 교체','');if(n!==x.key&&ACC.includes(n)&&x.c.geum===undefined&&accFree(n)&&boxN('ring')>0)S.bx={...S.bx,ring:String(boxN('ring')-1)}}if(x.back)c.yohon=(c.yohon||0)-x.back;const d=applyDelta(c,-1);S.lv[x.key]++;curAdd(x.key,1);S.cp=(+S.cp||0)+(x.cp||0);MSG=`${x.n}${n?` (${n}번 만에)`:''}: ${deltaText(d)||'뺀 재료 없음'}${x.back?` · 보라 장비 갈아서 나온 요혼석 ${x.back}개까지 넣은 값(실제 수는 재료 칸에서 고치기)`:''}`;save();fillInputs();draw();drawState()}
 // 12-24: 재료 값을 가진 양으로만 매기면 끝까지 남는 엽전·비법서·요령서도 아끼게 됨 → 한 번 짜 보고, 쓴 비율만큼만 값을 쳐서 다시 짬(요혼석·천요석·금전은 그대로)
-let WADJ=null,FORCE=null,KEEP=null;try{KEEP=JSON.parse(localStorage.getItem('kkaebi_pl')||'null')}catch(e){}
+let WADJ=null,FORCE=null,NOH=false,KEEP=null;try{KEEP=JSON.parse(localStorage.getItem('kkaebi_pl')||'null')}catch(e){}
 // 계획 하나의 값: 기준(딜·공격력·전투력)의 합 + 다음 목표에 모아 둔 만큼(90%만 침). 도술 ★은 ★6에 닿을 때 한꺼번에 셈
 function planVal(P){const one=(x,k)=>S.view==='cp'?x.cp:S.view==='atk'?(x.atk||0)+x.cp*1e-4:(x.dps?x.dps.v:0)+x.cp*1e-6;let v=0;
   const f0={};P.steps.forEach(x=>{if(!(x.key in f0))f0[x.key]=x.from;const B=S.view==='dps'&&x.key.endsWith('|돌파')?bundleW(x.key.slice(0,-3),f0[x.key]):null;v+=x.val=B?(x.from===5?B.g:0):one(x)});
@@ -593,10 +593,17 @@ function planVal(P){const one=(x,k)=>S.view==='cp'?x.cp:S.view==='atk'?(x.atk||0
 // 12-24 09:07 본인 지적(누를 때마다 계획이 휙휙 바뀜): 효율 1등만 차례로 고르다 1·2등이 비슷하면 뒤집혀 큰 것을 놓침(전투력 +9,073 → +1,522)
 // → ① 첫 줄을 하나씩 바꿔 가며 여러 계획을 짜서 합계가 가장 큰 것을 고르고(2% 넘게 나을 때만) ② 방금까지 보여 준 순서가 그 97% 이상이면 그대로 둠
 function plan(){WADJ=null;FORCE=null;const a=plan1(),A={};for(const k of ['yeop','legend','book']){const p=a.pool0[k]||0;A[k]=p>0?Math.min(1,Math.max(.2,1-Math.max(0,a.left[k]||0)/p)):1}
-  const run=(f,w)=>{WADJ=w;FORCE=f;try{const P=plan1();P.val=planVal(P);return P}finally{WADJ=null;FORCE=null}};
+  const run=(f,w,nh)=>{WADJ=w;FORCE=f;NOH=!!nh;try{const P=plan1();P.val=planVal(P);return P}finally{WADJ=null;FORCE=null;NOH=false}};
   let best=run(null,A);const tryP=P=>{if(P.val>best.val*1.02+1e-9)best=P};a.val=planVal(a);tryP(a);
+  // 목표 몫을 안 떼어 두는 계획, 희귀 가호(재료가 거의 안 듦)부터 하는 계획도 후보에 넣음
+  const RG=['가호 희귀 도깨비1','가호 희귀 나비2','가호 희귀 나비3'].map(k=>[k,S.lv[k]]);tryP(run(null,A,1));tryP(run(RG,A));tryP(run(RG,A,1));
   const ks=new Set([...['팔찌','갑옷','장갑','각반'].map(n=>({key:n+' 교체'})),...a.goals,...best.goals,...best.steps,...a.steps].map(x=>x.key));for(const k of [...ks].slice(0,14))tryP(run([[k,S.lv[k]]],A));
   const seq=P=>P.steps.map(x=>[x.key,x.from]);for(let z=0;z<2;z++){const P=run(seq(best),A);if(P.val>best.val+1e-9)best=P;else break}
+  // 고른 계획 앞에 다른 강화를 하나씩 끼워 보고 합계가 늘면 바꿈(더 안 늘 때까지, 최대 4바퀴)
+  const kc=[...new Set([...RG.map(x=>x[0]),...a.goals.map(x=>x.key),...best.goals.map(x=>x.key),...best.steps.map(x=>x.key),...a.steps.map(x=>x.key),...['전설 반지','전설 귀걸이','전설 팔찌','전설 허리띠','여명 돌파','돌풍 강격|돌파'].filter(k=>S.lv[k]!=null)])].slice(0,14);
+  const t0=performance.now(),climb=P=>{for(let z=0;z<3;z++){let up=false;for(const k of kc){if(performance.now()-t0>500)return P;const Q=run([[k,S.lv[k]],...seq(P)],A,1);if(Q.val>P.val*1.005+1e-9){P=Q;up=true}}if(!up)break}return P};
+  {const c0=best;best=climb(best);if(a!==c0){const Q=climb(a);if(Q.val>best.val*1.002)best=Q}const Q=climb(run(RG,A,1));if(Q.val>best.val*1.002)best=Q} // 출발점을 바꿔 세 번(한 곳에서만 찾으면 큰 것 하나에 묶여 못 벗어남)
+  {const P=run([...RG,...seq(best).filter(x=>!RG.some(g=>g[0]===x[0]))],A);if(P.val>=best.val*.98)best=P} // 희귀 가호를 앞에 넣어도 거의 안 줄면 넣음
   {const q={},o=[];best.steps.forEach(x=>(q[x.key]=q[x.key]||[]).push(x));for(;;){let bk=null,br=-1,bn=0;for(const k in q){let v=0,w=0;q[k].forEach((x,i)=>{v+=x.val;w+=x.w;if(v/w>br*(1+1e-9)){br=v/w;bk=k;bn=i+1}})}if(!bk)break;q[bk].splice(0,bn).forEach(x=>o.push([x.key,x.from]));if(!q[bk].length)delete q[bk]}
    const P=run(o,A);if(P.val>=best.val*.995)best=P} // 무엇을 할지 고른 뒤, 재료에 비해 많이 오르는 것부터 줄 세움(한 줄에서 이어지는 단계는 묶어서)
   // 고른 순서를 그대로 두고 남는 재료로 더 할 수 있는 것 채우기
@@ -605,6 +612,8 @@ function plan(){WADJ=null;FORCE=null;const a=plan1(),A={};for(const k of ['yeop'
 // 12-24 본인 질문(생명의 정수를 금전으로 사라는 거냐)에서 발견: 12/29까지는 금전 1만 = 요혼석 400(금옥이 상자)이라 정수·재료를 금전으로 사면 손해. 내일부터 남은 날 몫을 계획에서 뺌(오늘 몫은 상점 체크로 이미 셈)
 function geumokKeep(){const U=Date.UTC(2026,11,29,20),d=t=>Math.floor((t+3*36e5)/864e5);return Date.now()<U?1e4*Math.max(0,d(U-1)-d(Date.now())):0}
 // 12-24 10:11: 엽전은 사냥으로 시간당 40만쯤 계속 들어오는데 가진 것만 세서, 엽전 많이 드는 장비 강화(반지·귀걸이·허리띠)를 요혼석 900 드는 여명보다 뒤로 밀었음 → 가장 최근 사냥 기록의 하루치(16시간)를 더해 계획
+// 12-24 11:05: 요혼석도 내일 상점 몫(하루 100, 금옥이 상자 400, 수요일 300)까지 보고 짬. 오늘 것만 보면 900 드는 여명이 반지·희귀 가호(재료당 더 이득)를 하루 밀어냄
+const yoInc=g=>{const t=Date.now()+864e5,wed=new Date(t+3*36e5).getUTCDay()===3;return 100+(wed?300:0)+(t<Date.UTC(2026,11,29,20)&&g>=(S.ck.d.d_geumok?1e4:2e4)?400:0)};
 const yeH=()=>{const h=[...S.hunt].filter(h=>h.yeop>0&&h.sec>600).sort((a,b)=>b.t-a.t)[0];return h?h.yeop/h.sec*3600:0},yeInc=()=>16*yeH();
 function plan1(){
   resetCheck();
@@ -615,6 +624,7 @@ function plan1(){
   const bonus={};
   SHOP.d.concat(SHOP.w).filter(it=>!it.until||Date.now()<it.until).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add||enough(it.id,own))return;const a=it.add(pool);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
   const y0=pool.yeop||0;pool.yeop=y0+yeInc();
+  const h0=pool.yohon||0;pool.yohon=h0+yoInc(own.geum||0);
   const r0=pool.rgaho||0;pool.rgaho=r0+60; // 12-24 본인: 희귀 가호 정수는 얻기 아주 쉬움 → 모자라도 계획에 넣고 '몇 개 더 모으면'만 표시. 희귀는 돌파가 ★3까지(깨비지지 등급별 최대: 일반 1·희귀 3·영웅 5·전설 10)
   const gk=Math.min(Math.max(0,pool.geum||0),geumokKeep());pool.geum=(pool.geum||0)-gk;
   const W={};for(const k in NAME)W[k]=1/Math.max(pool[k]||0,1);W.cheon=1/Math.max((pool.cheon||0)+pool.dosa,1);W.dosa=0;if(WADJ)for(const k in WADJ)W[k]*=WADJ[k];
@@ -671,7 +681,7 @@ function plan1(){
     let goal=null,gs=null,best=null;
     T.forEach(t=>{const st=t.next(lv[t.key]);if(!st||st.noauto||half(t)||idle(t,st))return;const sc=score(t);if(fits(st.c)){if(better(sc,best))best=sc}else if(near(st.c)&&better(sc,gs)){gs=sc;goal={t,st}}});
     const base={...left};hold=null;lastBase=base;
-    if(goal&&better(gs,best)){const r=adj(goal.st.c).c;for(const k in r)base[k]=(base[k]||0)-r[k];base.yeop=Math.max(base.yeop||0,Math.min(left.yeop||0,.05*(r.yeop||0))); // 엽전은 계속 들어오니 목표 엽전의 5%까지는 다른 작은 강화(가호 등)에 써도 됨
+    if(!NOH&&goal&&better(gs,best)){const r=adj(goal.st.c).c;for(const k in r)base[k]=(base[k]||0)-r[k];base.yeop=Math.max(base.yeop||0,Math.min(left.yeop||0,.05*(r.yeop||0))); // 엽전은 계속 들어오니 목표 엽전의 5%까지는 다른 작은 강화(가호 등)에 써도 됨
      
       hold={need:r,x:{key:goal.t.key,from:lv[goal.t.key],cp:goal.st.cp,atk:goal.st.atk,dps:dpsOf(goal.t.key,lv[goal.t.key],goal.st)},n:stepName(goal.t,lv[goal.t.key]),lack:Object.fromEntries(Object.keys(r).filter(k=>(left[k]||0)<r[k]-1e-6).map(k=>[k,r[k]-(left[k]||0)])),miss:Object.keys(r).filter(k=>(left[k]||0)<r[k]-1e-6).map(k=>NAME[k]+' '+fmt(r[k]-(left[k]||0)))}}
     let pick=null,ps=null,fc=i===0?(plan1.f=(FORCE||[]).slice()):plan1.f;
@@ -688,7 +698,7 @@ function plan1(){
     return {key:t.key,from:lv[t.key],n:stepName(t,lv[t.key]),...st,dps:dpsOf(t.key,lv[t.key],st),miss,need:a,lack:Object.fromEntries(Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>[k,a[k]-(left[k]||0)])),sc:score(t)}}).filter(Boolean).sort((a,b)=>better(a.sc,b.sc)?-1:better(b.sc,a.sc)?1:0).slice(0,5);
   const nodata=T.filter(t=>!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
   const bundles=[...DECK.aoe,...(S.view==='dps'?BOSSONLY.filter(n=>!bossFree(n)):[])].filter(n=>!(fsPend()&&fsSkill(n))).map(n=>{const B=bundleW(n,S.lv[n+'|돌파']||0);if(!B)return null;const w=wcost(adj(B.c,pool0).c);return {n,...B,e:(S.view==='cp'?B.cp:B.g)/w,fit:fits(B.c,pool0)}}).filter(Boolean).sort((a,b)=>b.e-a.e);
-  return {gk,y0,r0,steps,hs:steps,goals,nodata,bonus,hold,left:lastBase||left,end:left,pool0,bundles};
+  return {gk,y0,r0,h0,steps,hs:steps,goals,nodata,bonus,hold,left:lastBase||left,end:left,pool0,bundles};
 }
 
 // 모자란 재료가 매일·매주 상점만으로 언제 모이는지(사냥·이벤트로 얻는 건 안 셈, 다른 데 안 쓴다고 봄)
@@ -696,7 +706,7 @@ function etaText(lack){const D=864e5,base=Math.floor((Date.now()+3*36e5)/D),know
   if(!Object.keys(need).length||Object.keys(need).some(k=>!known.includes(k)))return '';
   // 12-24: 천요석 제작(요혼석 10 → 1개, 주 100개)도 셈. 요혼석은 모자란 몫부터 채우고 남는 걸로 만듦
   let ny=need.yohon||0,nc=need.cheon||0,nk=need.gok||0,bank=0,dosa=Math.max(0,100-(S.ck.dosa||0));
-  for(let i=1;i<=120;i++){const t=(base+i)*D,wed=new Date(t).getUTCDay()===3;let y=100+(wed?300:0);if(t-3*36e5<Date.UTC(2026,11,29,20)&&g>=10000){y+=400;g-=10000}
+  for(let i=2;i<=120;i++){const t=(base+i)*D,wed=new Date(t).getUTCDay()===3;let y=100+(wed?300:0);if(t-3*36e5<Date.UTC(2026,11,29,20)&&g>=10000){y+=400;g-=10000}
     bank+=y;if(wed){nc-=30;dosa=100}if(i%3===0)nk-=50;
     const k=Math.max(0,Math.min(dosa,Math.ceil(nc-1e-6),Math.floor((bank-ny)/10)));nc-=k;dosa-=k;bank-=10*k;
     if(bank>=ny-1e-6&&nc<=1e-6&&nk<=1e-6){const d=new Date(t);return i===1?'내일 가능':`${d.getUTCMonth()+1}/${d.getUTCDate()}쯤 가능`}}return ''}
@@ -726,9 +736,11 @@ function drawSw(){const ks=Object.keys(SETS).filter(k=>!SETS[k].until||Date.now(
   document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{swK=b.dataset.sw;drawSw()});
   $('swI').onclick=e=>{e.stopPropagation();$('swI').classList.toggle('open')};
   const g=$('swGo');if(g)g.onclick=()=>{S.cur=st;S.now=swK;save();drawSw()};const q=$('swSk');if(q)q.onclick=()=>{S.now=swK;save();drawSw()}}
+// 재료·단계·기준이 그대로면 앞 계획을 다시 씀(폰에서 버벅이지 않게)
+let PK='',PP=null;function planC(){const k=JSON.stringify([S.m,S.lv,S.cf,S.ck,S.bx,S.view,S.hd,S.mk,S.price,S.st,S.paste,S.cur,S.hunt.length,Math.floor(Date.now()/36e5)]);if(k!==PK||!PP){PP=plan();PK=k}return PP}
 function draw(){drawSw();
   {const fr=BOSSONLY.filter(bossFree);$('mixT').innerHTML=`· 사냥 덱(${S.hd==='pm'?'파멸':'천벌'})과 보스 덱(정조준)을 한 목록으로 봐요. 재료를 같이 쓰니까 순서도 하나예요. 사냥을 훨씬 오래 해서 보스 딜은 ${BW*100}%만 쳐서 줄 세워요. 화면에 나오는 %는 깎기 전 값이에요.<br>· 둘 다 = 공격력·치명타처럼 두 덱 모두 세지는 것.<br>· 보스 도술은 총 딜량 기준에서만 나와요. 전투력은 낀 도술만 오르는데 두 덱을 한꺼번에 못 껴요.${fr.length?`<br>· ${fr.join('·')}: 1/13 점검 전까지는 '덱 바꾸기'에서 ★만 옮기면 ★6이라 재료를 안 쓰게 뺐어요.`:''}`}
-  const P=plan();LASTP=P;KEEP={id:S.view+S.hd,L:P.steps.map(x=>[x.key,x.from])};try{localStorage.setItem('kkaebi_pl',JSON.stringify(KEEP))}catch(e){}
+  const P=planC();LASTP=P;KEEP={id:S.view+S.hd,L:P.steps.map(x=>[x.key,x.from])};try{localStorage.setItem('kkaebi_pl',JSON.stringify(KEEP))}catch(e){}
   const badge=x=>x.est?'<span class="est">추정</span>':x.chk?`<span class="est">${x.chk}</span>`:'';
   const tg=k=>{if(S.view!=='dps')return '';const [c,t]=tagOf(k);return `<em class="tg ${c}">${t}</em>`},d1=v=>v<.1?v.toFixed(2):v.toFixed(1),dd=(h,b,m)=>h>0&&b>0&&Math.abs(h-b)>.05?`사냥 +${d1(h)}% · 보스 +${d1(b)}%`:`딜 ${m?'':'≈ '}+${d1(h||b)}%`;
   const inB=x=>{if(!x.key||!x.key.endsWith('|돌파')||(x.dps&&!x.dps.h&&x.dps.v>0)||x.from>=6)return null;const B=bundleW(x.key.slice(0,-3),x.from);return B?(x.from===5?`<span class="dps">${dd(B.gh,B.gb,1)}</span>`:`<span class="dps">★6까지 올릴 것</span><small>★6까지 가면 ${dd(B.gh,B.gb,1)}</small>`):null};
@@ -741,10 +753,12 @@ function draw(){drawSw();
   // 12-24: 같은 것(기운 레벨 등)이 3줄 넘게 이어지면 첫 줄만 두고 나머지는 한 줄로 합침. runLen: 그 자리에서 이어지는 수, -1이면 이미 합쳐진 줄
   const buyTx=(R)=>{const g=R.reduce((a,x)=>a+(x.c.geum||0),0),n={};R.forEach(x=>{for(const k in x.buy||{})n[k]=(n[k]||0)+x.buy[k]});const t=Object.keys(n).filter(k=>MKT[k]||k==='ebox'||k.startsWith('cf_')&&CFT[k.slice(3)]).map(k=>k==='ebox'?`기운 선택 상자 ${n[k]}개 열기`:`거래소에서 ${MKT[k]?MKT[k][0]:'파랑 '+CFT[k.slice(3)][0]} ${n[k].toLocaleString()}개`);return g>0?`<span class="gbuy">금전 ${Math.round(g).toLocaleString()} 듦${t.length?' · '+t.join(' · '):''}</span>`:''};
   // 엽전이 아직 모자란 줄: 얼마나 더 사냥해야 하는지
-{let run=P.y0,rr=P.r0,owe=0;const bad={};P.steps.forEach(x=>{const y=x.c.yeop||0,g=x.c.rgaho||0;x.rg=g>rr?Math.min(Math.ceil(g),Math.ceil(g-rr)):0;rr=Math.max(0,rr-g);x.ye=0;x.no=bad[x.key]||y>run+1;if(x.no)bad[x.key]=1;else run-=y});
-    P.steps.filter(x=>x.no).forEach(x=>{const y=x.c.yeop||0;owe+=Math.max(0,y-run);run=Math.max(0,run-y);x.ye=owe});
+{let run=P.y0,rr=P.r0,ho=P.h0,owe=0,oh=0;const bad={};P.steps.forEach(x=>{const y=x.c.yeop||0,g=x.c.rgaho||0,q=x.c.yohon||0;x.rg=g>rr?Math.min(Math.ceil(g),Math.ceil(g-rr)):0;rr=Math.max(0,rr-g);x.ye=x.yo=x.tr=0;x.no=bad[x.key]||y>run+1||q>ho+.5;
+      if(x.no&&!bad[x.key]&&x.rate&&x.worst>1){const T=expTries(x),k=Math.floor(Math.min(q?ho/(q/T):99,y?run/(y/T):99)+.05);if(k>=1){x.no=false;x.tr=k;x.av=T}} // 확률 돌파: 한 번이라도 시도할 수 있으면 지금 할 것(실패해도 쌓임)
+      if(x.no)bad[x.key]=1;else{run=Math.max(0,run-y);ho=Math.max(0,ho+(x.back||0)-q)}});
+    P.steps.filter(x=>x.no).forEach(x=>{const y=x.c.yeop||0,q=x.c.yohon||0;owe+=Math.max(0,y-run);run=Math.max(0,run-y);oh+=Math.max(0,q-ho);ho=Math.max(0,ho-q);x.ye=y?owe:0;x.yo=q?Math.ceil(oh):0});
     P.steps.forEach(x=>{if(x.rg)bad[x.key]=1});P.steps.sort((p,q)=>!!(p.no||bad[p.key])-!!(q.no||bad[q.key]))} // 지금 바로 되는 것을 위로(그 안에서는 효율 순 그대로)
-  const yeTx=x=>(x.rg>0?`<span class="gbuy">희귀 가호 정수 ${x.rg}개 더 모으면</span>`:'')+(x.ye>0?`<span class="gbuy">엽전 ${fmt(x.ye)} 더 모이면 · 사냥 약 ${Math.max(1,Math.round(x.ye/(yeH()||4e5)))}시간</span>`:'');
+  const yeTx=x=>(x.tr?`<span class="gbuy">지금 ${x.tr}번쯤 시도 가능(평균 ${Math.round(x.av*10)/10}번) · 안 되면 내일 이어서, 실패도 쌓여요</span>`:'')+(x.yo>0?`<span class="gbuy">요혼석 ${x.yo}개 더 모이면 · 내일</span>`:'')+(x.rg>0?`<span class="gbuy">희귀 가호 정수 ${x.rg}개 더 모으면</span>`:'')+(x.ye>0?`<span class="gbuy">엽전 ${fmt(x.ye)} 더 모이면 · 사냥 약 ${Math.max(1,Math.round(x.ye/(yeH()||4e5)))}시간</span>`:'');
   const runLen=(L,i)=>{const k=L[i].key;let h=i;while(h&&L[h-1].key===k)h--;let e=i;while(e+1<L.length&&L[e+1].key===k)e++;const n=e-h+1;return n<4||i===h?1:i===h+1?n-1:-1};
   const runRow=(L,i)=>{const R=[];for(let j=i;j<L.length&&L[j].key===L[i].key;j++)R.push(L[j]);const z=R[R.length-1],c={},sm=f=>R.reduce((a,x)=>a+f(x),0);R.forEach(x=>{for(const k in x.c)c[k]=(c[k]||0)+x.c[k]});
     return `<div class="it run"><b>↳ 이어서 ${R.length}번 더: ${z.n}까지</b>${gain({...z,note:'',cp:sm(x=>x.cp),atk:sm(x=>x.atk||0),crit:sm(x=>x.crit||0),dps:R.some(x=>x.dps)?mixD(sm(x=>x.dps?x.dps.hu:0),sm(x=>x.dps?x.dps.bo:0),z.dps?z.dps.m:0):null})}${yeTx(z)}${buyTx(R)}<span class="cost">평균 ${costText(c)}</span></div>`};
