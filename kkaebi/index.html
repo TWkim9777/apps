@@ -64,7 +64,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border:1px solid var(--line)
 .ck{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .ck:last-child{border-bottom:0}.ck input{width:20px;height:20px;margin-top:2px;accent-color:var(--ok)}
 .ck b{display:block;font-size:14.5px}.ck small{color:var(--muted);font-size:12.5px}
-.sg{margin-top:10px}.sgh{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--accent);padding-bottom:2px}.sgh span{color:var(--muted);font-weight:400}.ck .sr{flex:1;display:flex;gap:8px;align-items:baseline;min-width:0}.ck .sr em{font-style:normal;color:var(--muted);font-size:13px;width:10px;flex:none}.ck .sr b{flex:1;min-width:0}.ck .sr strong{font-size:15px;white-space:nowrap}.ck .sr small{white-space:nowrap;min-width:52px;text-align:right}.cui{width:64px;padding:1px 6px!important;font-size:13px;text-align:right;color:inherit}.nob{font-size:12.5px;color:var(--muted);margin-top:10px}
+.sg{margin-top:10px}.sgh{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--accent);padding-bottom:2px}.sgh span{color:var(--muted);font-weight:400}.ck .sr{flex:1;display:flex;gap:8px;align-items:baseline;min-width:0}.ck .sr em{font-style:normal;color:var(--muted);font-size:13px;width:10px;flex:none}.ck .sr b{flex:1;min-width:0}.ck .sr strong{font-size:15px;white-space:nowrap}.ck .sr small{white-space:nowrap;min-width:52px;text-align:right}.cui{width:64px;padding:1px 6px!important;font-size:13px;text-align:right;color:inherit}.hr.bi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.hr.bi small{display:block;color:var(--muted);font-size:12.5px}.hr.bi.best b{color:var(--ok)}.bia{display:flex;gap:8px;align-items:center;min-height:36px;font-size:13.5px}.nob{font-size:12.5px;color:var(--muted);margin-top:10px}
 .ck input:checked+span{opacity:.45;text-decoration:line-through}
 h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 .st{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:14.5px}
@@ -138,6 +138,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <label class="btn capb">절전 화면 올리기<input type="file" id="hF" accept="image/*" multiple hidden></label>
     <div id="hForm"></div>
     <div id="hList"></div>
+    <h3>지원 비경 기록</h3><div id="biL"></div>
   </details>
   </div>
 
@@ -417,6 +418,10 @@ for(const n in SWLV){const C=UPC[ACC.includes(n)?'장':'방'],L=[19,29,39,49,50]
 // 도안: 각반·허리띠는 가지고 있음, 장갑은 거래소 890. 장신구(귀걸이·팔찌·반지) 제작 재료는 캡처 없음 → 사기만
 const CFT={pi:['피혁',14],bo:['보석',12],ot:['옷감',10],cheol:['철',10]}; // 파랑 1개 거래소 값(12-22)
 const CRAFT={'갑옷':{d:890,m:['ot','cheol']},'장갑':{d:890,m:['pi','ot']},'각반':{d:0,m:['pi','ot']},'허리띠':{d:0,m:['ot','cheol']},'팔찌':{d:0,m:['bo','pi']},'귀걸이':{d:0,m:['bo','pi']},'반지':{d:0,m:['bo','pi']}}; // 12-23 본인 확인: 가방에 전설 장신구 도안 선택 상자 2개 → 반지 도안 0금전. 장신구(12-22 본인 캡처): 최고급 보석 20 + 연마된 강화 피혁 20, 나머지는 방어구와 같음. 반지 도안 1,449(거래소)
+// 지원 비경(하루 1시간). BIR: 단계별 [입장 전투력, 깨비지지 1시간 요혼석(없으면 0)]. S.bi = 본인 측정. 첫 기록은 12-24 19:31 캡처(9단계, 9분 47초, 517마리, 요혼석 23, 엽전 15,218)
+const BIR={8:[490000,110.2],9:[590000,0]},biL=()=>S.bi||[{t:Date.UTC(2026,11,24,10,31),st:9,min:9.78,yo:23}];
+const biS=()=>Object.keys(BIR).map(k=>{const R=biL().filter(x=>x.st===+k),m=R.reduce((a,x)=>a+x.min,0),y=R.reduce((a,x)=>a+x.yo,0);return {st:+k,min:m,n:R.length,mine:m>0,r:m>0?y/m*60:BIR[k][1],ok:(+S.cp||0)>=BIR[k][0]}}).filter(x=>x.r>0);
+const biB=()=>biS().filter(x=>x.ok).sort((a,b)=>b.r-a.r)[0]||{st:8,r:0};
 let CTX=null;
 // 거래소 최저가(금전): [이름, 거래소, 상점]. 모자라면 계획이 금전으로 사서 채움
 const WPRICE=()=>+(S.price['무기']??45000)||0; // 칠흑의 마력봉 거래소 최저가
@@ -428,7 +433,7 @@ const SELL=[{id:'danbox',n:'단 상자',p:3,o:750,how:'box'},{id:'luck',n:'행�
  {id:'e_hong',n:'홍염의 정수',p:4,mat:'hong',how:'pvp'},{id:'e_sun',n:'태양의 정수',mat:'sun',how:'sun'}];
 // 매일: 단각 상점(위에서부터 먼저 사요. 단각이 모자라면 아래 것은 계획에 안 넣음)
 const dan=(id,t,s,need,get)=>({id,t,s,add:m=>m.dan>=need?{...get,dan:-need}:null,buy:()=>({...get,dan:-need})});
-const SHOP={d:[dan('d_yohon','단각 상점 요혼석 100개','단각 1,000(10씩 100번)',1000,{yohon:100}),
+const SHOP={d:[{id:'d_bi',t:'지원 비경 1시간'},dan('d_yohon','단각 상점 요혼석 100개','단각 1,000(10씩 100번)',1000,{yohon:100}),
   {id:'d_geumok',t:'잡화 금전 상점 금옥이의 겨울 지원 상자 ×2',s:'금전 5,000씩 하루 2번 · 1개에 요혼석 200·가호 주머니 20·재조율권 선택 상자 5·영기 수련 가속권 6 · 12/30 04:59까지',until:Date.UTC(2026,11,29,20),add:m=>m.geum>=10000?{yohon:400,geum:-10000}:null,buy:()=>({yohon:400,geum:-10000})}, // 12-23 공식 업데이트 안내: 요혼석 1개 = 25금전(단 상자 경로보다 쌈)
   dan('d_legend','단각 상점 전설 비법서 10개','단각 1,000(100씩 10번)',1000,{legend:10}),
   dan('d_book','단각 상점 도술 요령서 30개','단각 3,000(100씩 30번)',3000,{book:30}),
@@ -469,7 +474,7 @@ const gokNeed=()=>{let g=0;for(const t of tracks()){const k=S.lv[t.key]||0;if(!/
 // 12-24 21:19 본인: '최대 몇 개, 무슨 순서로 사라'가 바로 보이게(설명 글·i에 숨기지 말 것). [재화, 이름, 최대, 값] 순서 = 화면 순서
 const joQ=x=>Math.min(100,x[3]-joN(x)),joBuy=(id,t,d)=>{S.jo={...(S.jo||{})};S.jb={...(S.jb||{})};if(d>0){const x=joC(t);if(!x)return;const q=joQ(x);S.jb[id]=[x[0],q];S.jo[x[0]]=joN(x)+q}else{const b=S.jb[id];if(!b)return;const x=JO.find(z=>z[0]===b[0]);S.jo[b[0]]=Math.max(0,joN(x)-b[1]);delete S.jb[id]}};
 const joRow=(id,t)=>{const b=S.ck.w[id]&&(S.jb||{})[id],x=b?JO.find(z=>z[0]===b[0]):joC(t);if(!x)return null;const q=b?b[1]:joQ(x);return [id,x[2]+' 조각',q+'개',(q*x[5]).toLocaleString()]};
-const BUY={d:[['금전',['d_geumok','금옥이 상자','2개','10,000']],['단각',['d_yohon','요혼석','100개','1,000'],['d_yeop','엽전','100만','1,000'],['d_legend','전설 비법서','10개','1,000'],['d_gaho','전설 가호 정수','10개','1,000'],['d_heuk','흑전','500개','6,000'],['d_book','도술 요령서','30개','3,000']],['낙화의 증표',['d_nak','엽전 랜덤 상자','5개','1,500']]],
+const BUY={d:[['비경',()=>{const b=biB();return b.r?['d_bi',`지원 ${b.st}단계 1시간`,`요혼석 약 ${Math.round(b.r/5)*5}개`,'']:null}],['금전',['d_geumok','금옥이 상자','2개','10,000']],['단각',['d_yohon','요혼석','100개','1,000'],['d_yeop','엽전','100만','1,000'],['d_legend','전설 비법서','10개','1,000'],['d_gaho','전설 가호 정수','10개','1,000'],['d_heuk','흑전','500개','6,000'],['d_book','도술 요령서','30개','3,000']],['낙화의 증표',['d_nak','엽전 랜덤 상자','5개','1,500']]],
  w:[['정제된 화금석',['w_yeonyo2','요혼석','50개','100'],['w_yeongok','초승달 곡옥','50개','1,500'],['w_yeonbi','전설 비법서','50개','500'],['w_yeondo','무기 도안 상자(지팡이)','1개','1,500']],['혼탁한 화금석',['w_yeonyo','요혼석','50개','500'],['w_yeongo','하급 연단고','280개','2,800']],
   ['흑전',['w_heuk','요혼석','300개','300'],['w_heukye','엽전','300만','300'],['w_gok','초승달 곡옥','50개','1,500']],['엽전',['w_cheon1','천요석(10만짜리만)','20개','200만'],['w_book','도술 요령서','30개','150만']],['단각',['w_jeong','기운 정수','10번','100']],
   ['낙화의 증표',()=>joRow('w_nakil','n'),()=>joRow('w_naksp','s')],['성탄 주화 (1/6까지)',['w_xmas','기운 선택 상자','150개','30']],['문파 증표',()=>['w_sangun',(+S.wd||0)<2||S.sgw?'무기 도안 상자(지팡이)':'산군 장신구 도안 상자','1개','11,500']]]};
@@ -636,7 +641,7 @@ function applyDelta(d,sign){const out={};
     const u=UNIT[k]||1,cur=parseFloat(S.m[k])||0,nv=Math.max(0,cur+v/u);S.m[k]=String(u>1?Math.round(nv*10)/10:Math.round(nv));S.autoK[k]=1;out[k]=v}
   return out}
 function deltaText(d){return Object.keys(d).filter(k=>d[k]&&k!=='dosa').map(k=>(k==='cf_box'?'보라 선택 상자':k==='cf_bbox'?'파랑 선택 상자':k.startsWith('cf_')?'노랑 '+CFT[k.slice(3)][0]:NAME[k]||k)+' '+(d[k]>0?'+':'−')+(k==='cf_box'||k==='cf_bbox'?Math.round(Math.abs(d[k])):fmt(Math.abs(d[k])))).join(', ')}
-function snap(label){S.undo.push({label,keep:KEEP,ex:JSON.parse(JSON.stringify({jo:S.jo||{},jb:S.jb||{},cu:S.cu||{},wd:S.wd||'',sgw:S.sgw||0})),rt:JSON.parse(JSON.stringify(S.rt||{})),bx:{...(S.bx||{})},cur:{...(S.cur||{})},now:S.now,hd:S.hd,cp:S.cp,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},fl:JSON.parse(JSON.stringify(S.fl||{})),ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
+function snap(label){S.undo.push({label,keep:KEEP,ex:JSON.parse(JSON.stringify({bi:biL(),jo:S.jo||{},jb:S.jb||{},cu:S.cu||{},wd:S.wd||'',sgw:S.sgw||0})),rt:JSON.parse(JSON.stringify(S.rt||{})),bx:{...(S.bx||{})},cur:{...(S.cur||{})},now:S.now,hd:S.hd,cp:S.cp,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},fl:JSON.parse(JSON.stringify(S.fl||{})),ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
 function fillInputs(){document.querySelectorAll('#mats input').forEach(i=>{i.value=S.m[i.dataset.k]??'';i.parentNode.classList.toggle('auto',!!S.autoK[i.dataset.k])});drawSync();document.querySelectorAll('.cf').forEach(i=>{const t=i.dataset.t;i.value=t==='box'||t==='bbox'?(S.cf[t]??''):((S.cf[t]||[])[+i.dataset.i]??'')})}
 {let F={};try{F=JSON.parse(localStorage.getItem('kkaebi_fold')||'{}')}catch(e){}
 document.querySelectorAll('details').forEach((d,i)=>{const k=d.dataset.f||(d.querySelector('summary').firstChild.textContent.trim().slice(0,12));if(k in F)d.open=F[k];d.addEventListener('toggle',()=>{F[k]=d.open;try{localStorage.setItem('kkaebi_fold',JSON.stringify(F))}catch(e){}})})}
@@ -695,7 +700,7 @@ function plan0(ext){WADJ=null;FORCE=null;const a=plan1(),A={};for(const k of ['y
 function geumokKeep(){const U=Date.UTC(2026,11,29,20),d=t=>Math.floor((t+4*36e5)/864e5);return Date.now()<U?1e4*Math.max(0,d(U-1)-d(Date.now())):0}
 // 12-24 10:11: 엽전은 사냥으로 시간당 40만쯤 계속 들어오는데 가진 것만 세서, 엽전 많이 드는 장비 강화(반지·귀걸이·허리띠)를 요혼석 900 드는 여명보다 뒤로 밀었음 → 가장 최근 사냥 기록의 하루치(16시간)를 더해 계획
 // 12-24 11:05: 요혼석도 내일 상점 몫(하루 100, 금옥이 상자 400, 수요일 300)까지 보고 짬. 오늘 것만 보면 900 드는 여명이 반지·희귀 가호(재료당 더 이득)를 하루 밀어냄
-const yoInc=g=>{const t=Date.now()+864e5,wed=new Date(t+4*36e5).getUTCDay()===3;return 100+(wed?300:0)+(t<Date.UTC(2026,11,29,20)&&g>=(S.ck.d.d_geumok?1e4:2e4)?400:0)};
+const yoInc=g=>{const t=Date.now()+864e5,wed=new Date(t+4*36e5).getUTCDay()===3;return 100+Math.round(biB().r)+(wed?300:0)+(t<Date.UTC(2026,11,29,20)&&g>=(S.ck.d.d_geumok?1e4:2e4)?400:0)};
 const yeH=()=>{const h=[...S.hunt].filter(h=>h.yeop>0&&h.sec>600).sort((a,b)=>b.t-a.t)[0];return h?h.yeop/h.sec*3600:0},yeInc=()=>16*yeH();
 function plan1(){
   resetCheck();
@@ -824,7 +829,7 @@ function drawSw(){const ks=Object.keys(SETS).filter(k=>!SETS[k].until||Date.now(
 // 재료·단계·기준이 그대로면 앞 계획을 다시 씀(폰에서 버벅이지 않게)
 let PK='',PP=null;function planC(){const k=JSON.stringify([S.m,S.lv,S.cf,S.ck,S.bx,S.view,S.hd,S.mk,S.price,S.st,S.paste,S.cur,S.hunt.length,Math.floor(Date.now()/36e5)]);if(k!==PK||!PP){PP=plan();PK=k}return PP}
 // 12-24 13:20 본인: '지금 가장 필요한 것'. 재료마다 하루치를 더 줘 보고 계획이 제일 많이 좋아지는 것을 고름(급하지 않은 걸 모으라고 하지 않게)
-const NEEDS={yohon:{n:'요혼석',d:()=>Math.max(100,yoInc(+S.m.geum||0)),s:()=>`단각 상점 하루 100${Date.now()<Date.UTC(2026,11,29,20)?' · 금옥이 상자 하루 400(12/29까지)':''} · 연단·흑전 상점 주 400 · 지원 비경 1시간(8단계 110, 9단계 140쯤) · 보라 장비 분해 310~450`},
+const NEEDS={yohon:{n:'요혼석',d:()=>Math.max(100,yoInc(+S.m.geum||0)),s:()=>`단각 상점 하루 100${Date.now()<Date.UTC(2026,11,29,20)?' · 금옥이 상자 하루 400(12/29까지)':''} · 연단·흑전 상점 주 400 · 지원 비경 하루 1시간 ${Math.round(biB().r)}쯤 · 보라 장비 분해 310~450`},
  yeop:{n:'엽전',d:()=>yeInc()||6e6,s:()=>`사냥 1시간 ${Math.round((yeH()||4e5)/1e4)}만 · 엽전 비경 1시간 160만`},
  cheon:{n:'천요석',d:()=>15,s:()=>'요혼석 10 + 엽전 5만으로 1개 제작(주 100개) · 잡화·원격 상점 10만짜리 주 20개'},
  legend:{n:'전설 비법서',d:()=>60,s:()=>'연단 상점 주 50 · 단각 상점 하루 10 · 강화 비경 1시간 26쯤 · 사냥'},
@@ -992,7 +997,11 @@ function drawPrice(){
 // 이면 단계별 [한 마리 엽전, 한 마리 종합 값(엽전 환산)]: 12-23 깨비지지 수익 계산기. 최소 전투력 = 사냥터 전투력 ÷ 1.3(보상 감소표와 같음)
 const HV={44:[64,171],45:[65.5,173],46:[67.5,177],47:[72,185],48:[76,193],49:[79.5,201],50:[83.5,209],51:[88,217],52:[91.5,223],53:[93,226],54:[95,230],55:[96.5,233],56:[99,238],57:[103,245],58:[107.5,252],59:[110,256],60:[113,261]};
 const hCp=s=>s<=46?450+(s-41)*10:s<=71?500+(s-46)*20:1000+(s-71)*50,hMin=s=>Math.ceil(hCp(s)*1000/1.3),HN={cb:'천벌',pm:'파멸'};
-function drawHunt(){const cp=+S.cp||0,el=$('hCp');if(document.activeElement!==el)el.value=cp.toLocaleString();let mx=41;while(hMin(mx+1)<=cp)mx++;
+let BIO=0;function drawBi(){const L=biS().sort((a,b)=>(b.ok-a.ok)||b.r-a.r);$('biL').innerHTML=L.map((x,i)=>`<div class="hr bi${i||!x.ok?'':' best'}"><span><b>${x.st}단계</b><small>${x.mine?`내 기록 ${x.n}번 · ${Math.round(x.min)}분`:'깨비지지 값'}${x.ok?'':` · 전투력 ${BIR[x.st][0].toLocaleString()}부터`}</small></span><span>1시간 요혼석 <b>${Math.round(x.r)}개</b></span></div>`).join('')
+   +(BIO?`<div class="hf"><label>단계<select id="biS">${Object.keys(BIR).map(k=>`<option ${+k===biB().st?'selected':''}>${k}</option>`).join('')}</select></label><label>돈 시간(분)<input id="biM" inputmode="decimal" placeholder="60"></label><label>나온 요혼석<input id="biY" inputmode="numeric"></label></div><label class="bia"><input type="checkbox" id="biA" checked> 요혼석을 재료 칸에도 더하기</label><div class="crb"><button class="btn" id="biX">취소</button><button class="btn go" id="biG">기록하기</button></div>`:`<div class="crb"><button class="btn" id="biN">비경 기록 넣기</button>${biL().length?'<button class="btn" id="biD">마지막 기록 지우기</button>':''}</div>`);
+  const c=(k,f)=>{if($(k))$(k).onclick=f};c('biN',()=>{BIO=1;drawBi()});c('biX',()=>{BIO=0;drawBi()});c('biD',()=>{if(!confirm('마지막 비경 기록을 지울까요?'))return;snap('비경 기록 지우기');S.bi=biL().slice(0,-1);MSG='';save();draw()});
+  c('biG',()=>{const m=parseFloat($('biM').value),y=rtNum($('biY').value);if(!(m>0)||!(y>=0)||$('biY').value===''){alert('돈 시간과 나온 요혼석을 넣어 주세요.');return}const st=+$('biS').value,ad=$('biA').checked;snap('비경 기록');S.bi=[...biL(),{t:Date.now(),st,min:m,yo:y}].slice(-30);if(ad){applyDelta({yohon:y},1);S.ck.d.d_bi=true}BIO=0;MSG=`지원 비경 ${st}단계 ${m}분: 요혼석 ${y}개(1시간 ${Math.round(y/m*60)}개)${ad?' · 재료 칸에 더함':''}`;save();fillInputs();draw()})}
+function drawHunt(){drawBi();const cp=+S.cp||0,el=$('hCp');if(document.activeElement!==el)el.value=cp.toLocaleString();let mx=41;while(hMin(mx+1)<=cp)mx++;
   $('hMax').innerHTML=`<b class="good">${mx}단계</b>까지 보상이 안 깎여요 · ${mx+1}단계까지 ${(hMin(mx+1)-cp).toLocaleString()} 모자람`;
   const L=S.hunt.map((h,i)=>{const kpm=h.kill/h.sec*60,pen=cp<hMin(h.st)?.2:1;return {...h,i,kpm,val:kpm*60*(HV[h.st]||[0,0])[1]*pen,ye:h.yeop?h.yeop/h.sec*3600:kpm*60*(HV[h.st]||[0])[0]}}).sort((a,b)=>(a.bad||0)-(b.bad||0)||b.val-a.val),B=L[0],nw=h=>!S.hunt.some(z=>z.st===h.st&&z.hd===h.hd&&z.t>h.t),bd=Math.min(99,...L.filter(h=>h.bad&&nw(h)).map(h=>h.st)),AF=L.filter(h=>!h.bad&&!h.q&&h.st<bd)[0];
   const nx=B?[B.st+1,B.st+2,mx].filter((s,i,a)=>s<=mx&&s>B.st&&s<bd&&HV[s]&&a.indexOf(s)===i):[];

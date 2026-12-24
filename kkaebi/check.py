@@ -14,7 +14,7 @@ JS=r"""()=>{const bad=[],W={'요혼석':'yohon','엽전':'yeop','전설 비법�
    const d=it.buy&&it.buy(big);const qn=num(q);
    if(W[n]&&id!=='d_nak'){if(!d)bad.push(n+' 체크해도 재료 칸이 안 늘어남 '+id);else if(d[W[n]]!==qn)bad.push(`개수 다름 ${id}: 화면 ${qn}, 계산 ${d[W[n]]}`)}
    if(CK[cur]&&d&&-(d[CK[cur]]||0)!==num(c)&&!(id==='w_heuk'))bad.push(`값 다름 ${id}: 화면 ${c}, 계산 ${d[CK[cur]]}`)}
-  for(const id in by)if(!ids.includes(id)&&!id.startsWith('w_nak'))bad.push('상점 자료에 있는데 화면에 없음 '+id);
+  for(const id in by)if(!ids.includes(id)&&!id.startsWith('w_nak')&&!(id==='d_bi'&&!biB().r))bad.push('상점 자료에 있는데 화면에 없음 '+id);
   if(new Set(ids).size!==ids.length)bad.push('같은 줄이 두 번 나옴')}
  // 안 사도 된다는 재료를 상자에서 고르라고 하면 모순
  const no=[...document.querySelectorAll('.nob')].map(x=>x.innerText).join(' '),bx=$('bxs').innerText;
@@ -24,16 +24,23 @@ JS=r"""()=>{const bad=[],W={'요혼석':'yohon','엽전':'yeop','전설 비법�
  // 계획: 가진 것(상점 몫 포함)보다 많이 쓰면 안 됨
  const P=LASTP,o={...P.o0};for(const x of P.steps){if(x.no||x.tr||x.rg)continue;for(const k of ['legend','book','gaho','hgaho','gok'])if(x.c[k])o[k]=(o[k]||0)-x.c[k]}
  for(const k of ['legend','book','gaho','hgaho','gok'])if(o[k]<-3)bad.push('가진 것보다 많이 씀 '+k+' '+o[k]);
- if($('pmark'))0;return bad}"""
+ const B=biB(),dl=$('shop_d').innerText;if(B.r&&!dl.includes('지원 '+B.st+'단계'))bad.push('비경 추천 단계가 기록과 다름');if(B.r&&(+S.cp||0)<BIR[B.st][0])bad.push('전투력이 모자란 비경을 추천함');
+ return bad}"""
+# 본인이 보내 준 자료가 앱에 들어 있는지(누락 검사). 새 자료를 받으면 여기에 한 줄 추가하고, 못 넣은 건 받은자료.md '아직 안 넣음'에 적을 것
+GOT=[('19:31 비경 9단계 10분 요혼석 23',"biL().some(x=>x.st===9&&x.yo===23)"),('19:26 돌풍 강격 실패 2번',"S.lv['돌풍 강격|돌파']>5||flOf('돌풍 강격|돌파',5)>=2"),('19:15 혼탁 5,323·정제 4,037',"CU['혼탁한 화금석'][1]===5323&&CU['정제된 화금석'][1]===4037"),
+ ('17:28 도술 조각 수',"JO.find(x=>x[2]==='약점 베기')[4]===438&&JO.find(x=>x[2]==='요혼격')[4]===404"),('17:29 장비 추가 효과 6부위',"RT.map(x=>x[3]).join()==='371,958,1415,416,517,584'"),('재조율 상자 131개',"boxN('rejo')===131"),
+ ('52단계 229분 사냥',"S.hunt.some(h=>h.st===52&&h.kill===16649)"),('53단계 물약 없이 못 버팀',"S.hunt.some(h=>h.st===53&&h.bad)"),('초기화 오전 5시',"/05시|오전 5시|4\\*36e5/.test(document.documentElement.innerHTML)"),('무기 각성 1단계',"S.lv['무기 각성']===1")]
 SNAP="()=>JSON.stringify([S.m,S.jo||{},S.cu||{},+S.wd||0,S.cf,(S.ck.on||{})])"
 random.seed(int(sys.argv[1]) if len(sys.argv)>1 else 7);fail=[]
 with sync_playwright() as w:
     b=w.chromium.launch();pg=b.new_context(viewport={'width':1440,'height':1000},timezone_id='Asia/Seoul').new_page();pg.on('pageerror',lambda e:fail.append('오류 '+str(e)))
     pg.clock.install(time=dt.datetime.now(dt.timezone.utc));pg.goto(URL);pg.wait_for_timeout(500);pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+    for n,e in GOT:
+        if not pg.evaluate('()=>!!('+e+')'):fail.append('받은 자료가 앱에 없음: '+n)
     for r in range(24):
         m=dict(yohon=random.choice([20,300,2000]),cheon=random.choice([0,60]),yeop=random.choice([50,700,4000]),book=random.choice([20,199,417]),legend=random.choice([10,120,600]),gaho=random.choice([20,237]),heuk=random.choice([0,400,1317,3500]),gok=random.choice([0,13,120]),dan=random.choice([500,5000,20000]),geum=random.choice([0,30000]))
         lv={'귀걸이 교체':random.randint(0,1),'반지 교체':random.randint(0,1),'무기 강화':random.choice([50,52,55]),'무기 각성':random.choice([1,1,2])}
-        pg.evaluate("([m,lv,v,wd])=>{for(const k in m)S.m[k]=String(m[k]);Object.assign(S.lv,lv);S.view=v;S.wd=String(wd);S.ck.d={};S.ck.w={};S.ck.on={};S.ckd={};S.jb={};S.sgw=0;S.bx={...(S.bx||{}),ring:'2',tbox:'11'};KEEP=null;save();fillInputs();draw()}",[m,lv,random.choice(['dps','atk','cp']),random.choice([0,1,2])]);pg.wait_for_timeout(120)
+        pg.evaluate("([m,lv,v,wd])=>{for(const k in m)S.m[k]=String(m[k]);Object.assign(S.lv,lv);S.view=v;S.cp=[480000,585000,594000][Math.floor(Math.random()*3)];S.wd=String(wd);S.ck.d={};S.ck.w={};S.ck.on={};S.ckd={};S.jb={};S.sgw=0;S.bx={...(S.bx||{}),ring:'2',tbox:'11'};KEEP=null;save();fillInputs();draw()}",[m,lv,random.choice(['dps','atk','cp']),random.choice([0,1,2])]);pg.wait_for_timeout(120)
         fail+=[f'{r}: {x}' for x in pg.evaluate(JS)]
         ids=pg.evaluate("[...document.querySelectorAll('.ck input')].map(x=>x.dataset.id)")
         for i in random.sample(ids,min(5,len(ids))):   # 체크했다 풀면 원래대로 돌아와야 함(모자란 재화는 0에서 멈추니 뺌)
@@ -41,7 +48,7 @@ with sync_playwright() as w:
             a=pg.evaluate(SNAP);s=f'.ck input[data-id="{i}"]';pg.click(s);pg.wait_for_timeout(40);c=pg.evaluate(SNAP)
             if pg.locator(s).count()==0:fail.append(f'{r}: 체크하니 줄이 사라짐 {i}');continue
             pg.click(s);pg.wait_for_timeout(40);z=pg.evaluate(SNAP)
-            if a==c and i not in('d_nak','w_jeong','w_sangun'):fail.append(f'{r}: 체크해도 아무것도 안 바뀜 {i}')
+            if a==c and i not in('d_nak','d_bi','w_jeong','w_sangun'):fail.append(f'{r}: 체크해도 아무것도 안 바뀜 {i}')
             import json
             def nz(t):
                 L=json.loads(t);return json.dumps([{k:float(v or 0) for k,v in L[0].items()},{k:v for k,v in L[1].items() if k!='done'} if L[1] else {},L[3]],sort_keys=True)
