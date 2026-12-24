@@ -518,6 +518,9 @@ function fixCap2(o){if(o.cap0947)return false;o.lv=o.lv||{};const up={'가호 �
   o.so={...(o.so||{}),danbox:'11',luck:'45'};o.cap0947=1;o.capY902=1;return true}
 function fixY902(o){if(!o.cap0947||o.capY902)return false;o.m.yohon=String(Math.max(0,(+o.m.yohon||0)-138));o.capY902=1;return true} // V91에서 1,040으로 들어간 기록만 138개 뺌
 if(!S.cap0947){snap('12-24 09:47 캡처 맞춤');fixCap2(S);save()}else if(!S.capY902){snap('12-24 09:47 요혼석 바로잡기');fixY902(S);save()}
+// 12-24 12:01 본인 PC 캡처: 52단계 57분 9초 4,144마리 엽전 380,311. 물약 수는 안 보여서 q = 물약 줄었는지 확인 전
+function fixCap3(o){if(o.cap1201)return false;o.hunt=o.hunt||[];if(!o.hunt.some(h=>h.kill===4144))o.hunt.push({t:Date.UTC(2026,11,24,3,1),st:52,sec:3429,kill:4144,yeop:380311,hd:o.hd||'cb',q:1});o.cap1201=1;return true}
+if(!S.cap1201){fixCap3(S);save()}
 // 트랙: 지금 단계에서 다음 단계 값을 돌려주는 것들
 function tracks(){
   const T=[],mix=S.view==='dps';
@@ -842,11 +845,12 @@ const HV={44:[64,171],45:[65.5,173],46:[67.5,177],47:[72,185],48:[76,193],49:[79
 const hCp=s=>s<=46?450+(s-41)*10:s<=71?500+(s-46)*20:1000+(s-71)*50,hMin=s=>Math.ceil(hCp(s)*1000/1.3),HN={cb:'천벌',pm:'파멸'};
 function drawHunt(){const cp=+S.cp||0,el=$('hCp');if(document.activeElement!==el)el.value=cp.toLocaleString();let mx=41;while(hMin(mx+1)<=cp)mx++;
   $('hMax').innerHTML=`<b class="good">${mx}단계</b>까지 보상이 안 깎여요 · ${mx+1}단계까지 ${(hMin(mx+1)-cp).toLocaleString()} 모자람`;
-  const L=S.hunt.map((h,i)=>{const kpm=h.kill/h.sec*60,pen=cp<hMin(h.st)?.2:1;return {...h,i,kpm,val:kpm*60*(HV[h.st]||[0,0])[1]*pen,ye:h.yeop?h.yeop/h.sec*3600:kpm*60*(HV[h.st]||[0])[0]}}).sort((a,b)=>(a.bad||0)-(b.bad||0)||b.val-a.val),B=L[0],bd=Math.min(99,...L.filter(h=>h.bad).map(h=>h.st));
+  const L=S.hunt.map((h,i)=>{const kpm=h.kill/h.sec*60,pen=cp<hMin(h.st)?.2:1;return {...h,i,kpm,val:kpm*60*(HV[h.st]||[0,0])[1]*pen,ye:h.yeop?h.yeop/h.sec*3600:kpm*60*(HV[h.st]||[0])[0]}}).sort((a,b)=>(a.bad||0)-(b.bad||0)||b.val-a.val),B=L[0],nw=h=>!S.hunt.some(z=>z.st===h.st&&z.hd===h.hd&&z.t>h.t),bd=Math.min(99,...L.filter(h=>h.bad&&nw(h)).map(h=>h.st)),AF=L.filter(h=>!h.bad&&!h.q&&h.st<bd)[0];
   const nx=B?[B.st+1,B.st+2,mx].filter((s,i,a)=>s<=mx&&s>B.st&&s<bd&&HV[s]&&a.indexOf(s)===i):[];
   $('cnt_h').textContent=B?`1등 ${B.st}단계 ${HN[B.hd]}`:'';
-  $('hList').innerHTML=L.map((h,i)=>{const d=new Date(h.t+9*36e5);return `<div class="hr${i?'':' best'}"><span><b>${h.st}단계</b> ${HN[h.hd]} 덱<small>${d.getUTCMonth()+1}/${d.getUTCDate()} · ${Math.round(h.sec/60)}분${h.bad?' · <span style="color:var(--warn)">물약 없이 못 버팀</span>':''}</small></span><span>분당 <b>${h.kpm.toFixed(1)}</b><small>시간당 엽전 ${Math.round(h.ye/10000)}만</small></span><span>종합 ${Math.round(h.val/B.val*100)}</span><button class="gr" data-h="${h.i}">삭제</button></div>`}).join('')
-   +(nx.length?`<div class="hold">이만큼 잡으면 이득: ${nx.map(s=>`${s}단계 분당 ${(B.kpm*HV[B.st][1]/HV[s][1]).toFixed(1)}`).join(' · ')}</div>`:'')+(bd<99?`<div class="hold">자리 비울 땐 <b>${B.bad?bd-1:B.st}단계</b>. ${bd}단계부터는 물약이 떨어지면 죽어요.</div>`:'');
+  $('hList').innerHTML=L.map((h,i)=>{const d=new Date(h.t+9*36e5);return `<div class="hr${i?'':' best'}"><span><b>${h.st}단계</b> ${HN[h.hd]} 덱<small>${d.getUTCMonth()+1}/${d.getUTCDate()} · ${Math.round(h.sec/60)}분${h.q?` · <span style="color:var(--warn)">물약 줄었나요?</span> <button class="gr" data-hq="${h.i}" data-v="0">안 줄었음</button> <button class="gr" data-hq="${h.i}" data-v="1">줄었음</button>`:h.bad?' · <span style="color:var(--warn)">물약 없이 못 버팀</span>':''}</small></span><span>분당 <b>${h.kpm.toFixed(1)}</b><small>시간당 엽전 ${Math.round(h.ye/10000)}만</small></span><span>종합 ${Math.round(h.val/B.val*100)}</span><button class="gr" data-h="${h.i}">삭제</button></div>`}).join('')
+   +(nx.length?`<div class="hold">이만큼 잡으면 이득: ${nx.map(s=>`${s}단계 분당 ${(B.kpm*HV[B.st][1]/HV[s][1]).toFixed(1)}`).join(' · ')}</div>`:'')+(B&&(bd<99||B.q)?`<div class="hold">자리 비울 땐 <b>${AF?AF.st:bd-1}단계</b>.${bd<99?` ${bd}단계부터는 물약이 떨어지면 죽어요.`:''}${B.q?` ${B.st}단계는 물약이 안 줄었으면 자리 비워도 돼요.`:''}</div>`:'');
+  document.querySelectorAll('[data-hq]').forEach(b=>b.onclick=()=>{const h=S.hunt[+b.dataset.hq];delete h.q;if(b.dataset.v==='1')h.bad=1;save();drawHunt()});
   document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{if(!confirm('이 기록을 지울까요?'))return;S.hunt.splice(+b.dataset.h,1);save();drawHunt()})}
 function huntForm(q){const f=q[0],el=$('hForm');if(!f){el.innerHTML='';drawHunt();return}
   el.innerHTML=`<div class="hf"><label>이면 단계<select id="hSt">${f.st?'':'<option value="">고르기</option>'}${Object.keys(HV).map(s=>`<option ${+s===f.st?'selected':''}>${s}</option>`).join('')}</select></label><label>덱<select id="hHd">${Object.keys(HN).map(k=>`<option value="${k}" ${k===(S.hd||'cb')?'selected':''}>${HN[k]}</option>`).join('')}</select></label><label>사냥 시간(분)<input id="hM" inputmode="decimal" value="${(f.sec/60).toFixed(1)}"></label><label>잡은 수<input id="hK" inputmode="numeric" value="${f.kill}"></label></div><label style="display:flex;gap:8px;align-items:center;margin:8px 0;min-height:40px"><input type="checkbox" id="hBad" style="width:20px;height:20px">물약을 계속 썼거나 죽었어요</label>${f.ok?'':'<div class="msg"><span class="est">확인</span> 숫자가 캡처와 맞는지 봐 주세요.</div>'}${f.sec<300?'<div class="msg">5분이 안 되면 들쭉날쭉해요. 10분쯤이 좋아요.</div>':''}<div class="crb"><button class="btn" id="hX">취소</button><button class="btn go" id="hGo">기록하기</button></div>`;
@@ -1030,7 +1034,7 @@ function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 �
 // 12-24 본인 요청: 고를 때 이 기기 시각·어느 쪽이 최신인지·무엇이 다른지 보이게. 이 기기 시각 = 이 기기에서 마지막으로 고친 때(Y.mod, V80부터 남음), 시트 시각 = 저장된 때(고치고 2초 뒤)
 const yTs=a=>{const m=/(\d+)\/(\d+) (\d+):(\d+)/.exec(a||'');if(!m)return 0;const y=new Date(Date.now()+9*36e5).getUTCFullYear(),f=y=>Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);return f(y)>Date.now()+864e5?f(y-1):f(y)};
 const yWhen=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0'),m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}<small>${m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}</small>`};
-function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
+function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
   ad('전투력',a.cp,b.cp);for(const [k,n] of [['atk','공격력'],['crit','치명타 적중'],['cd','치명타 피해']])ad(n,(a.st||{})[k]||ST0[k],stv(k));for(const [k,n] of MATS)ad(n,a.m[k]??'',b.m[k]??'');
   for(const k in b.lv)if(k!=='무기 변경'&&k!=='무기 각성')ad(k.endsWith('|돌파')?k.slice(0,-3)+' ★':k.replace('|',' ')+(ENH[k]?' +':''),(a.lv||{})[k],b.lv[k]);
   const bought=q=>SHOP[q].forEach(it=>{const x=!!((a.ck||{})[q]||{})[it.id],y=!!b.ck[q][it.id];if(x!==y)o.push([it.t,x?'샀음':'안 샀음',y?'샀음':'안 샀음'])});
@@ -1038,7 +1042,7 @@ function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902
   ad('사냥 기록 수',(a.hunt||[]).length,b.hunt.length);ad('지금 맞춰 둔 덱',(SETS[a.now]||{}).n||a.now,SETS[b.now].n);ad('사냥 덱',HN[a.hd||'cb'],HN[b.hd||'cb']);
   const J=x=>JSON.stringify(x||{});if(J(a.cf)!==J(b.cf))o.push(['제작 재료','다름','다름']);if(J(a.bx)!==J(b.bx)||J(a.so)!==J(b.so))o.push(['상자 수','다름','다름']);
   if(J([a.price,a.mk,a.sp,a.fee||0])!==J([b.price,b.mk,b.sp,b.fee||0]))o.push(['거래소 시세','다름','다름']);if(J(a.cur)!==J(b.cur)&&!o.some(x=>/★/.test(x[0])))o.push(['★ 배치','다름','다름']);
-  if(J(a.hunt)!==J(b.hunt)&&!o.some(x=>x[0]==='사냥 기록 수'))o.push(['사냥 기록','다름','다름']);if(J(a.paste)!==J(b.paste))o.push(['붙여 넣은 순위','다름','다름']);return o}
+  const hs=x=>J([...(x||[])].sort((p,q)=>p.t-q.t));if(hs(a.hunt)!==hs(b.hunt)&&!o.some(x=>x[0]==='사냥 기록 수'))o.push(['사냥 기록','다름','다름']);if(J(a.paste)!==J(b.paste))o.push(['붙여 넣은 순위','다름','다름']);return o}
 const yBak=(data,who)=>{try{localStorage.setItem('kkaebi_bak',JSON.stringify({t:Date.now(),who,data}))}catch(e){}};
 function yAskHtml(){let df=[];try{df=yDiff(JSON.parse(yAsk.data),S)}catch(e){}
   const ts=yTs(yAsk.at),tl=Y.mod||0,ac=S.undo.map(u=>u.label).filter(l=>!/^\d\d-\d\d \d\d:\d\d /.test(l)).pop(),nw=tl?(Math.abs(ts-tl)<6e4?'':ts>tl?'s':'l'):ac?'':'s';
