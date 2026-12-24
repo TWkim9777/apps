@@ -64,7 +64,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border:1px solid var(--line)
 .ck{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .ck:last-child{border-bottom:0}.ck input{width:20px;height:20px;margin-top:2px;accent-color:var(--ok)}
 .ck b{display:block;font-size:14.5px}.ck small{color:var(--muted);font-size:12.5px}
-.sg{margin-top:10px}.sgh{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--accent);padding-bottom:2px}.sgh span{color:var(--muted);font-weight:400}.ck .sr{flex:1;display:flex;gap:8px;align-items:baseline;min-width:0}.ck .sr em{font-style:normal;color:var(--muted);font-size:13px;width:10px;flex:none}.ck .sr b{flex:1;min-width:0}.ck .sr strong{font-size:15px;white-space:nowrap}.ck .sr small{white-space:nowrap;min-width:52px;text-align:right}.nob{font-size:12.5px;color:var(--muted);margin-top:10px}
+.sg{margin-top:10px}.sgh{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--accent);padding-bottom:2px}.sgh span{color:var(--muted);font-weight:400}.ck .sr{flex:1;display:flex;gap:8px;align-items:baseline;min-width:0}.ck .sr em{font-style:normal;color:var(--muted);font-size:13px;width:10px;flex:none}.ck .sr b{flex:1;min-width:0}.ck .sr strong{font-size:15px;white-space:nowrap}.ck .sr small{white-space:nowrap;min-width:52px;text-align:right}.cui{width:64px;padding:1px 6px!important;font-size:13px;text-align:right;color:inherit}.nob{font-size:12.5px;color:var(--muted);margin-top:10px}
 .ck input:checked+span{opacity:.45;text-decoration:line-through}
 h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 .st{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:14.5px}
@@ -107,6 +107,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
     <div class="seg v"><button data-v="dps">총 딜량 기준</button><button data-v="atk">공격력 기준</button><button data-v="cp">전투력 기준</button> <span class="i" id="vinfo">i<span class="tip">· 전투력 기준: 재료 대비 전투력. 비슷하면 공격력 오르는 쪽 먼저예요.<br>· 총 딜량 기준: 재료 대비 딜(깨비지지 덱 빌더 값, 허수아비 1마리).<br>· '딜량 안 잼'은 아직 값이 없는 거예요. 장비·기운의 딜(≈)은 어림값이에요.</span></span></div>
     <h2>지금 할 것 <span class="i" id="mixI">i<span class="tip" id="mixT"></span></span> <span class="cnt" id="nowCnt"></span></h2>
     <div class="bonus" id="bonus"></div>
+    <div id="upd"></div>
     <div id="need"></div>
     <div id="prun"></div>
     <div class="undo" id="undo"></div>
@@ -122,7 +123,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   <div class="card">
     <h2>그다음 할 것 <span class="i" id="ltI">i<span class="tip">위 '지금 할 것'을 다 한 뒤에 재료 대비 가장 이득인 순서예요. 재료가 모자라거나, 위에 있는 것보다 이득이 적어서 밀린 거예요. 제일 세지는 순서는 아니에요.</span></span></h2>
     <div id="later"></div>
-    <div id="wgoal"></div>
+    <div id="wgoal"></div><div id="jgoal"></div>
   </div>
 
   <div class="card">
@@ -165,7 +166,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   </div>
 
   <details class="card">
-    <summary>제작 재료(수호자 방어구 만들기)</summary>
+    <summary>제작 재료</summary>
     <div id="craft"></div>
     <div class="msg">보라 선택 상자는 레이드로 하루 1개 생겨서 10일마다 노랑 1개 몫이에요. 만든 장비는 귀속이라 못 팔아요.</div>
   </details>
@@ -437,20 +438,20 @@ const SHOP={d:[dan('d_yohon','단각 상점 요혼석 100개','단각 1,000(10�
   {id:'d_nak',t:'낙화의 증표 상점 엽전 랜덤 상자 5개',s:'낙화의 증표 1,500(300씩 5번) · 1개에 엽전 1만~20만'}],
  // 12-24 연단 상점(깨비지지 상점 도감): 요혼석은 혼탁 10·정제 2로 각각 주 50, 초승달 곡옥은 무결 3(정제 30)에 주 50. 화금석 수는 앱에 안 둠
  w:[{id:'w_yeonyo',t:'연단 상점 요혼석 50개(혼탁)',add:()=>({yohon:50}),buy:()=>({yohon:50})},{id:'w_yeonyo2',t:'연단 상점 요혼석 50개(정제)',add:()=>({yohon:50}),buy:()=>({yohon:50})},
-  {id:'w_yeonbi',t:'연단 상점 전설 비법서 50개',add:()=>({legend:50}),buy:()=>({legend:50})},{id:'w_yeondo',t:'연단 상점 무기 도안 상자'},{id:'w_yeongo',t:'연단 상점 하급 연단고 280개',once:1},
+  {id:'w_yeonbi',t:'연단 상점 전설 비법서 50개',add:()=>({legend:50}),buy:()=>({legend:50})},{id:'w_yeondo',t:'연단 상점 무기 도안 상자',fx:d=>S.wd=String(Math.max(0,(+S.wd||0)+d))},{id:'w_yeongo',t:'연단 상점 하급 연단고 280개',once:1},
   {id:'w_yeongok',t:'연단 상점 초승달 곡옥 50개',s:'정제된 화금석 1,500 → 무결 150 → 곡옥 50 · 거래소보다 훨씬 쌈',add:()=>({gok:50}),buy:()=>({gok:50})},
   {id:'w_cheon1',t:'잡화·원격 상점 천요석 20개',s:'엽전 200만 · 잡화 10만×10, 원격 10만×10 · 30만짜리는 사지 말기(요혼석 10+엽전 5만으로 만드는 게 쌈)',add:m=>m.yeop>=2000000?{cheon:20,yeop:-2000000}:null,buy:()=>({cheon:20,yeop:-2000000})},
   {id:'w_book',t:'잡화 상점 도술 요령서 30개',s:'엽전 150만(5만씩 30번)',add:m=>m.yeop>=1500000?{book:30,yeop:-1500000}:null,buy:()=>({book:30,yeop:-1500000})},
-  {id:'w_xmas',once:1,t:'성탄 주화 상점(1/6까지)',s:'기운 선택 상자 150개(주화 30)부터 · 요령서·전설 가호 정수는 지금 넉넉해서 주화가 남을 때만',until:Date.UTC(2027,0,5,20)},
+  {id:'w_xmas',once:1,t:'성탄 주화 상점 기운 선택 상자 150개',buy:()=>({box:150}),until:Date.UTC(2027,0,5,20)},
   {id:'w_heuk',t:'흑전 상점 요혼석 ×10 묶음',s:'10흑전씩 주 30번 · 모자란 흑전은 단각 상점에서 단각 12개에 1개(하루 500개)',add:m=>{const h=Math.min(300,Math.max(m.heuk||0,0)),need=300-h;if((m.dan||0)<need*12){const k=Math.floor((h+Math.floor(Math.max(m.dan||0,0)/12))/10);if(!k)return null;const uh=Math.min(h,k*10),ud=(k*10-uh)*12;return {yohon:k*10,heuk:-uh,dan:-ud}}return {yohon:300,heuk:-h,dan:-need*12}},buy:m=>{const h=Math.min(300,Math.max(m.heuk||0,0));return {yohon:300,heuk:-h,dan:-(300-h)*12}}}, // 12-23: 흑전 = 단각 12개(정기단 경로 삭제)
   {id:'w_heukye',t:'흑전 상점 엽전 300만',s:'10흑전에 10만씩 주 30번(흑전 300)',add:m=>m.heuk>=300?{yeop:3000000,heuk:-300}:null,buy:()=>({yeop:3000000,heuk:-300})},
   {id:'w_gok',t:'흑전 상점 초승달 곡옥 50개',s:'흑전 1,500 · 요혼석·엽전을 먼저 사고 남을 때 1묶음만. 연단 상점 곡옥 50개로 모자랄 때',add:m=>m.heuk>=1500?{gok:50,heuk:-1500}:null,buy:()=>({gok:50,heuk:-1500})},
-  {id:'w_sangun',t:'문파 개인상점 도안 상자(증표 11,500 모이면)',s:'활 도안이 2개가 안 되면 무기 도안(활)부터 → 활 2개로 무기 각성 1→2(공격력 +812, 딜 약 +1.7%) · 있으면 산군 장신구 도안(4세트 피해 +2.22%)'},
+  {id:'w_sangun',t:'문파 개인상점 도안 상자',fx:d=>{if(d<0?S.sgw:(+S.wd||0)<2){S.wd=String(Math.max(0,(+S.wd||0)+d));S.sgw=d>0?1:0}}},
   // 12-23 깨비지지 도술 각성 표 1단계: 일반 조각 100개+엽전 5만 = 공격력 17·방어력 17·체력 89 / 특별 100개+25만 = 공격력 32·방어력 35·체력 176. 낙화 상점 물건은 전부 귀속이라 되팔기 안 됨
   // 12-24 19:43 본인: 일반 도술 45개 전부 2각성 → 다음은 600개(3각성: 공 +18·방 +18·체 +89·회복 +8·치명 +1, 엽전 15만). 300개까지 채우라던 안내는 틀림. 조각 수는 17:28 캡처
-  {id:'w_nakil',t:'낙화의 증표 상점 약점 베기 조각 100개(주 100개까지)',s:'1개 150 · 600개면 3각성(공격력 +18, 전투력 약 +240) · 지금 438개 · 다음은 요혼격 404 → 화염구 381'},
+  {id:'w_nakil',t:'낙화의 증표 상점 일반 도술 조각',fx:d=>joBuy('w_nakil','n',d)},
   // 12-24 19:48 본인: 특별 도술은 전부 0각성. 17:28 조각 캡처에 특별은 연타 금색 주먹 20개(저울 표시 = 귀속 아님)만 있었음
-  {id:'w_naksp',t:'낙화의 증표 상점 특별 도술 조각 80개(연타 금색 주먹)',s:'1개 450(주 100개까지) · 이미 20개 있어서 80개면 1각성(공격력 +32, 전투력 약 +365, 엽전 25만) · 약점 베기 조각을 먼저 사고'},
+  {id:'w_naksp',t:'낙화의 증표 상점 특별 도술 조각',fx:d=>joBuy('w_naksp','s',d)},
   {id:'w_jeong',t:'단각 상점 기운 정수 ×4',s:'단각 10씩 주 10번(종류 확인 필요)'}]};
 
 // 12-23: 쌓아 둔 게 앞으로 쓸 양보다 많으면 '지금은 안 사도 돼요'로 내리고 계획에도 안 넣음. 비법서는 사냥으로도 하루 85개쯤(51단계 분당 67마리 기준), 가호 정수는 전설 가호 1개 +29→+49에 198개, 요령서는 아래
@@ -466,10 +467,12 @@ const W0=id=>!S.ck.w[id],enough=(id,m)=>{if(S.ck[id[0]]&&S.ck[id[0]][id])return 
 // 이번 주 쓸 곡옥: 장비마다 다음 강화 1번 몫. 무기는 +53부터 비법서·엽전이 2배라 뺌
 const gokNeed=()=>{let g=0;for(const t of tracks()){const k=S.lv[t.key]||0;if(!/강화$|^전설 /.test(t.key)||t.key.startsWith('무기')&&k>=53)continue;const x=t.next(k);if(x&&x.c&&x.c.gok)g+=x.c.gok}return g};
 // 12-24 21:19 본인: '최대 몇 개, 무슨 순서로 사라'가 바로 보이게(설명 글·i에 숨기지 말 것). [재화, 이름, 최대, 값] 순서 = 화면 순서
+const joQ=x=>Math.min(100,x[3]-joN(x)),joBuy=(id,t,d)=>{S.jo={...(S.jo||{})};S.jb={...(S.jb||{})};if(d>0){const x=joC(t);if(!x)return;const q=joQ(x);S.jb[id]=[x[0],q];S.jo[x[0]]=joN(x)+q}else{const b=S.jb[id];if(!b)return;const x=JO.find(z=>z[0]===b[0]);S.jo[b[0]]=Math.max(0,joN(x)-b[1]);delete S.jb[id]}};
+const joRow=(id,t)=>{const b=S.ck.w[id]&&(S.jb||{})[id],x=b?JO.find(z=>z[0]===b[0]):joC(t);if(!x)return null;const q=b?b[1]:joQ(x);return [id,x[2]+' 조각',q+'개',(q*x[5]).toLocaleString()]};
 const BUY={d:[['금전',['d_geumok','금옥이 상자','2개','10,000']],['단각',['d_yohon','요혼석','100개','1,000'],['d_yeop','엽전','100만','1,000'],['d_legend','전설 비법서','10개','1,000'],['d_gaho','전설 가호 정수','10개','1,000'],['d_heuk','흑전','500개','6,000'],['d_book','도술 요령서','30개','3,000']],['낙화의 증표',['d_nak','엽전 랜덤 상자','5개','1,500']]],
  w:[['정제된 화금석',['w_yeonyo2','요혼석','50개','100'],['w_yeongok','초승달 곡옥','50개','1,500'],['w_yeonbi','전설 비법서','50개','500'],['w_yeondo','무기 도안 상자(지팡이)','1개','1,500']],['혼탁한 화금석',['w_yeonyo','요혼석','50개','500'],['w_yeongo','하급 연단고','280개','2,800']],
   ['흑전',['w_heuk','요혼석','300개','300'],['w_heukye','엽전','300만','300'],['w_gok','초승달 곡옥','50개','1,500']],['엽전',['w_cheon1','천요석(10만짜리만)','20개','200만'],['w_book','도술 요령서','30개','150만']],['단각',['w_jeong','기운 정수','10번','100']],
-  ['낙화의 증표',['w_nakil','약점 베기 조각','100개','15,000'],['w_naksp','연타 금색 주먹','80개','36,000']],['성탄 주화 (1/6까지)',['w_xmas','기운 선택 상자','150개','30']],['문파 증표',['w_sangun','무기 도안 상자','1개','11,500']]]};
+  ['낙화의 증표',()=>joRow('w_nakil','n'),()=>joRow('w_naksp','s')],['성탄 주화 (1/6까지)',['w_xmas','기운 선택 상자','150개','30']],['문파 증표',()=>['w_sangun',(+S.wd||0)<2||S.sgw?'무기 도안 상자(지팡이)':'산군 장신구 도안 상자','1개','11,500']]]};
 // 스타일 강화 한 칸 [요령서, 엽전, 요혼석](12-24 깨비지지 '도술 강화 필요재화표'): s → s+1, 49까지. 0→49 = 요령서 360·요혼석 1,000, 29→49 = 225·700
 const STYC=s=>{const d=Math.floor(s/10),i=s%10;if(i===9)return [0,[2e5,6e5,12e5,2e6][d],100*(d+1)];const b=3*d+1+Math.floor(i/3);return [b,b*[1e4,15e3,2e4,25e3,3e4][d],0]};
 // 무료 교체가 끝난 뒤 ★·강화를 안 옮기고 사냥·레이드 덱을 다 쓰려면 더 드는 평균 재료(두 덱 도술 전부 ★6, 스타일 6개 +49)
@@ -633,7 +636,7 @@ function applyDelta(d,sign){const out={};
     const u=UNIT[k]||1,cur=parseFloat(S.m[k])||0,nv=Math.max(0,cur+v/u);S.m[k]=String(u>1?Math.round(nv*10)/10:Math.round(nv));S.autoK[k]=1;out[k]=v}
   return out}
 function deltaText(d){return Object.keys(d).filter(k=>d[k]&&k!=='dosa').map(k=>(k==='cf_box'?'보라 선택 상자':k==='cf_bbox'?'파랑 선택 상자':k.startsWith('cf_')?'노랑 '+CFT[k.slice(3)][0]:NAME[k]||k)+' '+(d[k]>0?'+':'−')+(k==='cf_box'||k==='cf_bbox'?Math.round(Math.abs(d[k])):fmt(Math.abs(d[k])))).join(', ')}
-function snap(label){S.undo.push({label,keep:KEEP,rt:JSON.parse(JSON.stringify(S.rt||{})),bx:{...(S.bx||{})},cur:{...(S.cur||{})},now:S.now,hd:S.hd,cp:S.cp,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},fl:JSON.parse(JSON.stringify(S.fl||{})),ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
+function snap(label){S.undo.push({label,keep:KEEP,ex:JSON.parse(JSON.stringify({jo:S.jo||{},jb:S.jb||{},cu:S.cu||{},wd:S.wd||'',sgw:S.sgw||0})),rt:JSON.parse(JSON.stringify(S.rt||{})),bx:{...(S.bx||{})},cur:{...(S.cur||{})},now:S.now,hd:S.hd,cp:S.cp,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},fl:JSON.parse(JSON.stringify(S.fl||{})),ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
 function fillInputs(){document.querySelectorAll('#mats input').forEach(i=>{i.value=S.m[i.dataset.k]??'';i.parentNode.classList.toggle('auto',!!S.autoK[i.dataset.k])});drawSync();document.querySelectorAll('.cf').forEach(i=>{const t=i.dataset.t;i.value=t==='box'||t==='bbox'?(S.cf[t]??''):((S.cf[t]||[])[+i.dataset.i]??'')})}
 {let F={};try{F=JSON.parse(localStorage.getItem('kkaebi_fold')||'{}')}catch(e){}
 document.querySelectorAll('details').forEach((d,i)=>{const k=d.dataset.f||(d.querySelector('summary').firstChild.textContent.trim().slice(0,12));if(k in F)d.open=F[k];d.addEventListener('toggle',()=>{F[k]=d.open;try{localStorage.setItem('kkaebi_fold',JSON.stringify(F))}catch(e){}})})}
@@ -821,12 +824,12 @@ function drawSw(){const ks=Object.keys(SETS).filter(k=>!SETS[k].until||Date.now(
 // 재료·단계·기준이 그대로면 앞 계획을 다시 씀(폰에서 버벅이지 않게)
 let PK='',PP=null;function planC(){const k=JSON.stringify([S.m,S.lv,S.cf,S.ck,S.bx,S.view,S.hd,S.mk,S.price,S.st,S.paste,S.cur,S.hunt.length,Math.floor(Date.now()/36e5)]);if(k!==PK||!PP){PP=plan();PK=k}return PP}
 // 12-24 13:20 본인: '지금 가장 필요한 것'. 재료마다 하루치를 더 줘 보고 계획이 제일 많이 좋아지는 것을 고름(급하지 않은 걸 모으라고 하지 않게)
-const NEEDS={yohon:{n:'요혼석',d:()=>Math.max(100,yoInc(+S.m.geum||0)),s:()=>`단각 상점 하루 100${Date.now()<Date.UTC(2026,11,29,20)?' · 금옥이 상자 하루 400(12/29까지)':''} · 지원 비경 1시간 110쯤 · 보라 장비 분해 310~450`},
+const NEEDS={yohon:{n:'요혼석',d:()=>Math.max(100,yoInc(+S.m.geum||0)),s:()=>`단각 상점 하루 100${Date.now()<Date.UTC(2026,11,29,20)?' · 금옥이 상자 하루 400(12/29까지)':''} · 연단·흑전 상점 주 400 · 지원 비경 1시간(8단계 110, 9단계 140쯤) · 보라 장비 분해 310~450`},
  yeop:{n:'엽전',d:()=>yeInc()||6e6,s:()=>`사냥 1시간 ${Math.round((yeH()||4e5)/1e4)}만 · 엽전 비경 1시간 160만`},
- cheon:{n:'천요석',d:()=>15,s:()=>'요혼석 10 + 엽전 5만으로 1개 제작(주 100개)'},
- legend:{n:'전설 비법서',d:()=>60,s:()=>'강화 비경 1시간 26쯤 · 단각 상점 하루 10 · 사냥'},
+ cheon:{n:'천요석',d:()=>15,s:()=>'요혼석 10 + 엽전 5만으로 1개 제작(주 100개) · 잡화·원격 상점 10만짜리 주 20개'},
+ legend:{n:'전설 비법서',d:()=>60,s:()=>'연단 상점 주 50 · 단각 상점 하루 10 · 강화 비경 1시간 26쯤 · 사냥'},
  book:{n:'도술 요령서',d:()=>38,s:()=>'단각 상점 하루 30 · 강화 비경 1시간 8쯤'},
- gok:{n:'초승달 곡옥',d:()=>17,s:()=>'흑전 상점(단각 상점 흑전 500개로 삼)'},
+ gok:{n:'초승달 곡옥',d:()=>17,s:()=>'연단 상점 주 50(정제 1,500) · 흑전 상점 50개 1,500'},
  cf_box:{n:'노랑 제작 재료',d:()=>10,s:()=>'보라 선택 상자(레이드 하루 1개) · 파랑 선택 상자(이벤트 비경)'}};
 function shortOf(P,k){let cu=0;const o=P.o0;if(k==='cf_box'){for(const x of P.steps){const c=x.raw||{};let q=0;for(const m in c)if(m.startsWith('cf_'))q+=Math.max(0,c[m]-(o[m]||0));q-=(o.cf_box||0)+(o.cf_bbox||0);if(q>.5)return {q:Math.ceil(q),x}}return null}
   for(const x of P.steps){cu+=(k==='cheon'?(x.raw||{}).cheon:x.c[k])||0;if(k==='yohon'&&x.back)cu-=x.back;const q=cu-(o[k]||0);if(q>(k==='yeop'?3e4:3))return {q,x}}return null}
@@ -842,7 +845,7 @@ function showNeed(el,L){{const ow=ownRaw(),x=pinSt()[0];if(x){const c=craft(tryO
   el.innerHTML=L.length?`<div class="ndw"><div>${L.map(one).join('')}</div><span class="i" id="ndI">i<span class="tip">얻는 곳<br>${L.map(z=>`· <b>${NEEDS[z.k].n}</b>: ${NEEDS[z.k].s()}`).join('<br>')}</span></span></div>`:'';
   const i=$('ndI');if(i)i.onclick=e=>{e.stopPropagation();i.classList.toggle('open')}}
 document.addEventListener('click',()=>{for(const q of ['ndI','ltI']){const i=$(q);if(i)i.classList.remove('open')}});$('ltI').onclick=e=>{e.stopPropagation();$('ltI').classList.toggle('open')};
-function draw(){drawSw();
+function draw(){drawSw();$('upd').innerHTML=Date.now()>=Date.UTC(2027,0,5,20)?'<div class="hold"><b class="wn">1/6 업데이트 전 숫자예요.</b> 도술 강화·곡옥·비경이 바뀌었으니 새 값으로 맞추기 전에는 큰 재료를 쓰지 마세요.</div>':'';
   {const fr=BOSSONLY.filter(bossFree);$('mixT').innerHTML=`· 사냥 덱(${S.hd==='pm'?'파멸':'천벌'})과 보스 덱(정조준)을 같이 봐요. 사냥을 더 오래 하니까 보스 딜은 ${BW*100}%만 쳐요.<br>· 보스 도술은 총 딜량 기준에서만 나와요.${fr.length?`<br>· ${fr.join('·')}: 1/13 점검 전까진 ★만 옮기면 돼서 뺐어요.`:''}`}
   const P=planC();LASTP=P;save();drawNeed(P);KEEP={id:S.view+S.hd,L:P.steps.map(x=>[x.key,x.from])};try{localStorage.setItem('kkaebi_pl',JSON.stringify(KEEP))}catch(e){}
   const badge=x=>x.est?'<span class="est">추정</span>':x.chk?`<span class="est">${x.chk}</span>`:'';
@@ -895,17 +898,20 @@ function draw(){drawSw();
    document.querySelectorAll('[data-po]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.po];S.fl[x.key]={...S.fl[x.key],off:1};MSG=`${x.n}: 실패 ${x.fl}번은 기억해 뒀어요. 순서가 되면 다시 나와요`;save();draw()});
    document.querySelectorAll('.pfl').forEach(b=>b.onchange=()=>{const x=L[+b.dataset.p],n=Math.max(0,Math.min((x.w0||x.worst)-1,parseInt(b.value)||0));if(n)S.fl[x.key]={s:x.from,n};else delete S.fl[x.key];save();draw()})}
   const u=S.undo[S.undo.length-1];$('undo').innerHTML=MSG?`<span>${MSG}</span>${u&&!MSG.startsWith('되돌렸')?'<button class="uB">되돌리기</button>':''}`:'';$('undo2').innerHTML=u?`<span>마지막: ${u.label}</span><button class="uB">되돌리기</button>`:'';
-  document.querySelectorAll('.uB').forEach(b=>b.onclick=()=>{const v=S.undo.pop();if(!v)return;S.m=v.m;S.cf=v.cf;S.lv=v.lv;S.ck=v.ck;S.ckd=v.ckd;S.autoK=v.autoK||{};if(v.so)S.so=v.so;if(v.fl)S.fl=v.fl;if(v.rt)S.rt=v.rt;if(v.bx)S.bx=v.bx;if(v.keep)KEEP=v.keep;if(v.cur)S.cur=v.cur;if('now' in v)S.now=v.now;if('hd' in v){S.hd=v.hd;S.cp=v.cp;setRaid()}MSG=`되돌렸어요: ${v.label}`;save();fillInputs();draw();drawState()});
+  document.querySelectorAll('.uB').forEach(b=>b.onclick=()=>{const v=S.undo.pop();if(!v)return;S.m=v.m;S.cf=v.cf;S.lv=v.lv;S.ck=v.ck;S.ckd=v.ckd;S.autoK=v.autoK||{};if(v.so)S.so=v.so;if(v.fl)S.fl=v.fl;if(v.ex)Object.assign(S,v.ex);if(v.rt)S.rt=v.rt;if(v.bx)S.bx=v.bx;if(v.keep)KEEP=v.keep;if(v.cur)S.cur=v.cur;if('now' in v)S.now=v.now;if('hd' in v){S.hd=v.hd;S.cp=v.cp;setRaid()}MSG=`되돌렸어요: ${v.label}`;save();fillInputs();draw();drawState()});
   document.querySelectorAll('.it b').forEach(b=>b.onclick=()=>b.parentNode.classList.toggle('open'));
   {const n=+S.m.box||0,L=P.hs.filter(x=>x.eb&&Object.keys(x.eb).length),q={};L.forEach(x=>{for(const k in x.eb)q[k]=(q[k]||0)+x.eb[k]});const ks=Object.keys(q);
     $('boxP').style.display=n?'':'none';$('boxP').innerHTML=ks.length?`기운 선택 상자 ${n}개 → <b>${ks.map(k=>NAME[k]+' '+q[k]+'개').join(' · ')}</b><br>'${L[0].n}' 할 때 여세요.`:`기운 선택 상자 ${n}개 → <b>아직 열지 말고 두기</b>`}
-  drawShop();drawTrade();drawPrice();drawHunt();drawRt();drawWg();
+  drawShop();drawTrade();drawPrice();drawHunt();drawRt();drawWg();drawJo();
 }
 // 12-24 본인 가방 캡처에서 앱에 없던 상자. 이름은 깨비지지 아이템 도감 아이콘과 대조. chk = 아이콘이 비슷한 게 여럿이라 이름 확인 필요
-const BXS=[['tbox','특별 등급 강화 재료 선택 상자',11,'<b class="good">전설 비법서로</b> · 요령서·전설 비법서·전설 가호 정수 중 하나를 골라요. 요령서와 가호 정수는 넉넉해요'],
- ['sksp','특별 도술 조각 선택 상자',11,'<b class="good">연타 금색 주먹으로</b> · 특별 중 유일하게 20개가 있어요(100개면 1각성, 공격력 +32)',1],['sknm','일반 도술 조각 선택 상자',5,'<b class="good">약점 베기로</b> · 600개에 제일 가까워요(3각성 공격력 +18)',1],
- ['skr','도술 조각 랜덤 상자',47,'<b class="good">열기</b> · 일반 도술은 600개가 차면 3각성(안 껴도 공격력이 올라요)',1],
- ['ring','전설 장신구 도안 선택 상자',1,'<b>귀걸이로</b> · 팔찌보다 먼저(치명타 적중 +145)',1],['rejo','전설 재조율권 선택 상자',10,'<b class="good">위 재조율 카드에서</b> · 무기는 돌리지 말기',1]];
+// 추천 글은 지금 상태를 보고 정함(고정 글로 두면 상태가 바뀐 뒤 틀린 말이 됨)
+const BXS=[['tbox','특별 등급 강화 재료 선택 상자',11,()=>{const k=[['legend','전설 비법서',300],['book','도술 요령서',200],['gaho','전설 가호 정수',200]].sort((a,b)=>(+S.m[a[0]]||0)/a[2]-(+S.m[b[0]]||0)/b[2])[0];if((+S.m[k[0]]||0)>=k[2])return '<b>두기</b> · 셋 다 넉넉해요';return `<b class="good">${k[1]}로</b> · 지금 ${(+S.m[k[0]]||0).toLocaleString()}개로 제일 모자라요`}],
+ ['sksp','특별 도술 조각 선택 상자',11,()=>joT('s'),1],['sknm','일반 도술 조각 선택 상자',5,()=>joT('n'),1],['skr','도술 조각 랜덤 상자',47,()=>'<b class="good">열기</b>',1],
+ ['ring','전설 장신구 도안 선택 상자',1,()=>{const n=['귀걸이','반지','팔찌'].find(x=>!S.lv[x+' 교체']);return n?`<b class="good">${n}로</b> · 아직 전설이 아닌 장신구예요`:'<b>두기</b>'},1],['rejo','전설 재조율권 선택 상자',10,()=>'<b class="good">위 재조율 카드에서</b>',1]];
+// 도술 조각(12-24 17:28 캡처 수, 19:43 일반 전부 2각성·특별 0각성). 상점 체크·각성 버튼으로 수가 바뀜
+const JO=[['yak','n','약점 베기',600,438,150,235,18],['yoh','n','요혼격',600,404,150,235,18],['hwa','n','화염구',600,381,150,235,18],['gum','s','연타 금색 주먹',100,20,450,365,32]];
+const joN=x=>+((S.jo||{})[x[0]]??x[4])||0,joL=t=>JO.filter(x=>x[1]===t&&!((S.jo||{}).done||{})[x[0]]),joC=t=>joL(t).find(x=>joN(x)<x[3]),joT=t=>{const x=joC(t);return x?`<b class="good">${x[2]}로</b> · ${joN(x)}/${x[3]}`:'<b>두기</b>'};
 // 재조율(12-24 20:17 본인 '종류만 보고 점수 매기면 곤란, 뜬 수치도 봐야'): 뜬 숫자 그대로 점수로 바꿈. 방어구는 전투력 환산(체력 .77·방어력 1.9·치명타 저항 11.7·도술 막기 4.7·자연 회복 2.5), 장신구는 공격력 환산(일반 요귀 피해 1% = 390, 치명타 적중 1 = .8)
 // 확률·수치 단계는 깨비지지 추옵 시뮬레이터(전설, 줄당 확률 / 최소값, 17단계로 최소의 2배까지). 부위 순서는 '1장 썼을 때 기대되는 전투력'이 큰 쪽(횟수 고정보다 131장에 전투력 +1,000쯤 더 나옴, 모의 1,500번)
 const RSP=[22.3,17.4,13.6,10.6,8.3,6.5,5,3.9,3.1,2.4,1.9,1.45,1.1,.88,.69,.54,.42];
@@ -921,6 +927,9 @@ const rtO=()=>{S.rt=S.rt||{};if(!S.rt.v2){RT.forEach(([k,,t,c0,old])=>{const o=S
 const rtNum=v=>String(v).replace(/,/g,'').split(/[+\s]+/).reduce((a,x)=>a+(parseFloat(x)||0),0); // 같은 옵션이 두 줄이면 850+900
 let RSEL='',RIN={};
 // 무기 각성은 재료가 멀어서 위 순서에 안 보임 → 모인 만큼을 따로 보여 줌(노랑 = 보라 10 = 파랑 100, 선택 상자 포함)
+function drawJo(){const L=[joL('n')[0],joL('s')[0]].filter(Boolean);$('jgoal').innerHTML=L.length?`<div class="hold">모으는 중 <b>도술 조각</b>${L.map(x=>{const f=joN(x)>=x[3];return `<br>${x[2]} <input class="so" data-jo="${x[0]}" inputmode="numeric" value="${joN(x)}"> / ${x[3]} → 공격력 +${x[7]} · 전투력 약 +${x[6]}${f?` <button class="gr" data-jd="${x[0]}">각성했어요</button>`:''}`}).join('')}</div>`:'';
+  document.querySelectorAll('[data-jo]').forEach(i=>i.onchange=()=>{S.jo={...(S.jo||{}),[i.dataset.jo]:parseInt(i.value)||0};save();draw()});
+  document.querySelectorAll('[data-jd]').forEach(b=>b.onclick=()=>{const x=JO.find(z=>z[0]===b.dataset.jd);snap(x[2]+' 각성');S.jo={...(S.jo||{}),[x[0]]:joN(x)-x[3],done:{...((S.jo||{}).done||{}),[x[0]]:1}};S.cp=(+S.cp||0)+x[6];const d=applyDelta({yeop:x[1]==='n'?150000:250000},-1);MSG=`${x[2]} 각성: 조각 −${x[3]}, ${deltaText(d)}`;save();fillInputs();draw()})}
 function drawWg(){const el=$('wgoal');if((S.lv['무기 각성']||0)!==1){el.innerHTML='';return}const f=t=>{const v=S.cf[t]||[];return (+v[0]||0)+(+v[1]||0)/10+(+v[2]||0)/100},y=Math.floor(f('cheol')+f('bo')+(+S.cf.box||0)/10+(+S.cf.bbox||0)/100+1e-6),d=+S.wd||0;
   el.innerHTML=`<div class="hold">모으는 중 <b>무기 각성 1→2</b> 공격력 +812 · 전투력 +4,141<br>노랑 철·보석 <b>${y} / 80</b> · 같은 무기 도안 <input class="so" id="wdI" inputmode="numeric" value="${d}"> / 2</div>`;$('wdI').onchange=e=>{S.wd=String(parseInt(e.target.value)||0);save();drawWg()}}
 function drawRt(){const L=rtO(),left=boxN('rejo'),by=[...L].sort((a,b)=>b.g-a.g),z=L.find(x=>x.k===RSEL)||by[0],nx=by.find(x=>x.k!==z.k);$('rtN').textContent=`상자 ${left.toLocaleString()}개`;
@@ -937,7 +946,7 @@ function drawRt(){const L=rtO(),left=boxN('rejo'),by=[...L].sort((a,b)=>b.g-a.g)
   $('rtL').innerHTML=by.map(x=>`<div class="rtr${x.k===z.k?' cur':''}"><b data-rs="${x.k}">${x.n}</b><span class="rtg">1장에 전투력 약 +${Math.round(x.g).toLocaleString()}${x.ask?' · <b class="wn">지금 점수를 넣어 주세요</b>':''}</span><span class="rtc">지금 <input class="rtv" data-k="${x.k}" inputmode="numeric" value="${x.c}">점</span><span class="rtu">${x.u}번 돌림</span></div>`).join('');
   document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{RSEL=b.dataset.rs===by[0].k?'':b.dataset.rs;RIN={};drawRt()});
   document.querySelectorAll('.rtv').forEach(i=>i.onchange=()=>{const v=rtNum(i.value);const o={...(S.rt[i.dataset.k]||{}),c:v};delete o.ask;S.rt={...S.rt,[i.dataset.k]:o};save();drawRt()})}
-function drawBx(){S.bx=S.bx||{};$('bxs').innerHTML=BXS.map(([k,n,o,t,c])=>`<div class="st sl"${+(S.bx[k]??o)?'':' style="opacity:.45"'}><span>${n}${c?' <span class="est">이름 확인</span>':''}</span><span><input class="bx" data-id="${k}" inputmode="numeric" value="${S.bx[k]??o}">개</span><span class="v">${t}</span></div>`).join('');
+let BXALL=0;function drawBx(){S.bx=S.bx||{};const Z=BXS.filter(x=>!(+(S.bx[x[0]]??x[2]))),V=BXALL?BXS:BXS.filter(x=>!Z.includes(x));$('bxs').innerHTML=V.map(([k,n,o,t,c])=>`<div class="st sl"><span>${n}${c?' <span class="est">이름 확인</span>':''}</span><span><input class="bx" data-id="${k}" inputmode="numeric" value="${S.bx[k]??o}">개</span><span class="v">${t()}</span></div>`).join('')+(Z.length&&!BXALL?`<div class="st"><button class="gr" id="bxA">0개인 상자 ${Z.length}종 보기</button></div>`:'');if($('bxA'))$('bxA').onclick=()=>{BXALL=1;drawBx()};
   document.querySelectorAll('.bx').forEach(i=>i.onchange=()=>{S.bx[i.dataset.id]=i.value.replace(/,/g,'');save();draw()})}
 function drawTrade(){drawBx();
   const cp=cheonP(),fee=(+S.fee||0)/100,ce=g=>Math.round(g/cp*10)/10;
@@ -954,7 +963,7 @@ function drawTrade(){drawBx();
     // 단 상자 1개 = 정기단 1개 21%·2개 50%·3개 25%·5개 3%·10개 1%(공식 확률표 9262) → 평균 2.21개
     if(it.how==='box'){const dg=1000/300,one=dg+(550*.304)/300+.3,dv=2.21*one;v=p*(1-fee)<dv?`<b class="good">열기</b> · 정기단이 평균 2.21개 나와 약 ${dv.toFixed(1)}금전(1개당 단각 1개 ≈ ${dg.toFixed(1)}금전 + 보상)이라 파는 값보다 커요`:`팔기 · 상자 값(약 ${dv.toFixed(1)}금전)보다 비싸게 팔려요`}
     else if(it.how==='yeop'){const b=Math.ceil(p*(1-fee)/(cp/300000));v=`열어서 엽전 ${b.toLocaleString()} 넘게 나오면 열기, 아니면 <b>팔기</b>`}
-    else if(it.how==='mat')v='<b>쓰기</b> · 수호자 방어구 제작에 들어가요(아래 제작 재료). 파는 값보다 다시 살 때 같은 값이 들어요';
+    else if(it.how==='mat')v=(it.id==='iron'||it.id==='gem')&&S.lv['무기 각성']===1?'<b>아끼기</b> · 무기 각성 1→2에 써요(공격력 +812)':'<b>쓰기</b> · 수호자 방어구 제작에 들어가요';
     else if(it.how==='life')v='<b>쓰기</b> · 생명 기운에 들어가요. 모자라면 거래소가 싸서 계획에 사는 걸로 넣었어요';
     else if(it.how==='pvp')v='<b class="good">팔기</b> · PvP용이라 안 써요';
     else if(it.how==='sun')v=`<b>쓰기</b> · 태양 기운 레벨업에 씀(1단계 Lv0→1 전투력 +${ETC['태양 레벨'].step(0).cp}, 2단계까지 계획에 들어감)`;
@@ -1003,17 +1012,21 @@ $('hF').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs
   for(const f of fs){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const h=capHunt(i);if(h)q.push({...h,t:f.lastModified||Date.now()});else bad++}catch(_){bad++}URL.revokeObjectURL(u)}
   if(!q.length){$('hForm').innerHTML='<div class="msg">절전 화면이 아니거나 줄어든 사진이에요. 갤러리 원본으로 골라 주세요.</div>';return}huntForm(q)};
 {const hi=$('hI');hi.onclick=e=>{e.stopPropagation();hi.classList.toggle('open')};document.addEventListener('click',()=>hi.classList.remove('open'))}
+// 앱 재료 칸에 없는 재화의 남은 수(12-24 본인: 혼탁 5,323·정제 4,037, 아침 캡처 증표 87,511). 체크하면 빠지고, 숫자를 눌러 고칠 수 있음
+const CU={'정제된 화금석':['jeong',4037],'혼탁한 화금석':['hon',5323],'낙화의 증표':['nak',87511]},cuN=k=>+((S.cu||{})[k]??Object.values(CU).find(x=>x[0]===k)[1])||0,num=t=>/만$/.test(t)?parseFloat(t)*1e4:parseFloat(String(t).replace(/,/g,''));
+const BR=p=>BUY[p].map(([cur,...R])=>[cur,R.map(x=>typeof x==='function'?x():x).filter(Boolean)]),CUOF=id=>{for(const [cur,R] of BR(id[0]))if(CU[cur]){const x=R.find(z=>z[0]===id);if(x)return [CU[cur][0],num(x[3])]}return null};
 function drawShop(){
   const HAVE={'단각':'dan','흑전':'heuk','금전':'geum','엽전':'yeop'};
   ['d','w'].forEach(p=>{const by={},no=[];SHOP[p].forEach(it=>{if(!it.until||Date.now()<it.until)by[it.id]=it});let a=0,b=0;
-    $('shop_'+p).innerHTML=BUY[p].map(([cur,...R])=>{const L=R.filter(x=>{if(!by[x[0]])return false;const e=enough(x[0],S.m);if(e&&!(S.ck.on||{})[x[0]]&&x[0]!=='w_yeondo')no.push(cur+' '+x[1]);return !e});if(!L.length)return '';const h=HAVE[cur];
-      return `<div class="sg"><div class="sgh">${cur}${h&&S.m[h]!=null?`<span>${(+S.m[h]||0).toLocaleString()}${h==='yeop'?'만':''} 있음</span>`:''}</div>${L.map(([id,n,q,c],i)=>{const on=S.ck[p][id],dl=on&&S.ckd[id]&&deltaText(S.ckd[id]);b++;if(on)a++;
-        return `<label class="ck"><input type="checkbox" data-p="${p}" data-id="${id}" ${on?'checked':''}><span class="sr"><em>${i+1}</em><b>${n}</b><strong>${q}</strong><small>${c}</small></span>${dl?`<span class="i" data-ci="${id}">i</span>`:''}</label>${dl?`<div class="ckd" id="ckd_${id}" hidden><span>재료 칸에 넣음: ${dl}</span><button data-rb="${id}">캡처에 이미 있던 거면 빼기</button></div>`:''}`}).join('')}</div>`}).join('')+(no.length?`<div class="nob"><b>안 사도 돼요</b> ${no.join(' · ')}</div>`:'');
+    $('shop_'+p).innerHTML=BR(p).map(([cur,R])=>{const L=R.filter(x=>{if(!by[x[0]])return false;const e=enough(x[0],S.m);if(e&&!(S.ck.on||{})[x[0]]&&x[0]!=='w_yeondo')no.push(cur+' '+x[1]);return !e});if(!L.length)return '';const h=HAVE[cur],ck=CU[cur];let lf=ck?cuN(ck[0]):h?(+S.m[h]||0)*(h==='yeop'?1e4:1):Infinity;
+      return `<div class="sg"><div class="sgh">${cur}${ck?`<span><input class="cui" data-cu="${ck[0]}" inputmode="numeric" value="${cuN(ck[0])}"> 있음</span>`:h&&S.m[h]!=null?`<span>${(+S.m[h]||0).toLocaleString()}${h==='yeop'?'만':''} 있음</span>`:''}</div>${L.map(([id,n,q,c],i)=>{const on=S.ck[p][id],dl=on&&S.ckd[id]&&deltaText(S.ckd[id]);b++;if(on)a++;const lack=!on&&num(c)>lf;if(!on&&!lack)lf-=num(c);
+        return `<label class="ck"><input type="checkbox" data-p="${p}" data-id="${id}" ${on?'checked':''}><span class="sr"><em>${i+1}</em><b>${n}</b><strong>${q}</strong><small${lack?' class="wn"':''}>${lack?'모자람':c}</small></span>${dl?`<span class="i" data-ci="${id}">i</span>`:''}</label>${dl?`<div class="ckd" id="ckd_${id}" hidden><span>재료 칸에 넣음: ${dl}</span><button data-rb="${id}">캡처에 이미 있던 거면 빼기</button></div>`:''}`}).join('')}</div>`}).join('')+(no.length?`<div class="nob"><b>안 사도 돼요</b> ${no.join(' · ')}</div>`:'');
     $('cnt_'+p).textContent=`${a}/${b}`});
+  document.querySelectorAll('.cui').forEach(i=>i.onchange=()=>{S.cu={...(S.cu||{}),[i.dataset.cu]:num(i.value)||0};save();drawShop()});
   document.querySelectorAll('[data-ci]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const d=$('ckd_'+b.dataset.ci);d.hidden=!d.hidden});
   document.querySelectorAll('[data-rb]').forEach(b=>b.onclick=()=>{const id=b.dataset.rb;snap('상점 몫 빼기');applyDelta(S.ckd[id],-1);delete S.ckd[id];MSG='';save();fillInputs();draw()});
   document.querySelectorAll('.ck input').forEach(c=>c.onchange=()=>{const p=c.dataset.p,id=c.dataset.id,it=SHOP[p].find(z=>z.id===id);
-    snap((c.checked?'체크 ':'체크 풀기 ')+it.t);S.ck[p][id]=c.checked;if(it.once){S.ck.on={...(S.ck.on||{})};if(c.checked)S.ck.on[id]=1;else delete S.ck.on[id]}
+    snap((c.checked?'체크 ':'체크 풀기 ')+it.t);S.ck[p][id]=c.checked;if(it.fx)it.fx(c.checked?1:-1);{const cu=CUOF(id);if(cu){S.cu={...(S.cu||{})};S.cu[cu[0]]=Math.max(0,cuN(cu[0])+(c.checked?-1:1)*cu[1])}}if(it.once){S.ck.on={...(S.ck.on||{})};if(c.checked)S.ck.on[id]=1;else delete S.ck.on[id]}
     if(c.checked){if(it.buy){const d=applyDelta(it.buy(ownRaw()),1);S.ckd[id]=d}MSG=''}
     else if(S.ckd[id]){applyDelta(S.ckd[id],-1);delete S.ckd[id];MSG=''}else MSG='';
     save();fillInputs();draw()});
@@ -1219,6 +1232,9 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 // 설명 창이 화면 밖으로 나가면 안으로 당김
 {const tipFit=e=>{const i=e.target.closest&&e.target.closest('.i');if(!i)return;requestAnimationFrame(()=>{const t=i.querySelector('.tip');if(!t||!t.offsetWidth)return;t.style.translate='';const r=t.getBoundingClientRect(),w=document.documentElement.clientWidth,d=r.left<8?8-r.left:r.right>w-8?w-8-r.right:0;if(d)t.style.translate=d+'px'})};
 document.addEventListener('mouseover',tipFit);document.addEventListener('click',tipFit,true)}
+// 설명 창이 화면 밖으로 나가면 안쪽으로 밀어 넣음
+{const fit=()=>document.querySelectorAll('.i .tip').forEach(t=>{t.style.transform='';const r=t.getBoundingClientRect();if(!r.width)return;const d=r.left<8?8-r.left:r.right>innerWidth-8?innerWidth-8-r.right:0;if(d)t.style.transform=`translateX(${Math.round(d)}px)`});
+document.addEventListener('click',()=>setTimeout(fit,0),true);document.addEventListener('mouseover',e=>{if(e.target.closest&&e.target.closest('.i'))fit()})}
 </script>
 </body>
 </html>
