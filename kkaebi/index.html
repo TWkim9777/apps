@@ -610,10 +610,11 @@ function plan1(){
   // 모자란 만큼만 adj가 상자(비싼 파랑 종류부터) → 파랑 구매(금전)로 바꿔 값을 매김
   for(const t in CFT)W['cf_'+t]=1e-9;W.cf_box=W.cf_bbox=1e-9;
   // 12-24 가호 정수는 가호 말고 쓸 데가 없어 가진 건 값 0. 천요석은 이번 주 제작 몫이 남아 있으면 만드는 값(요혼석 10·엽전 5만)보다 비싸게 안 침
-  W.gaho=W.hgaho=W.rgaho=1e-9;W.heuk=Math.min(W.heuk,12*W.dan);W.gok=Math.min(W.gok,30*W.heuk); // 곡옥 = 흑전 30 = 단각 360
+  // 12-24 생명·여명·몽환 정수도 기운 레벨 말고 쓸 데가 없어 가진 건 값 0(모자란 몫만 상자·거래소 금전으로 값을 침). 전에는 놀고 있는 여명 752개를 비싸게 쳐서 여명 돌파가 목표에 안 떴음
+  const WE=Math.max(W.life,W.yeo,W.mong);W.life=W.yeo=W.mong=1e-9;W.gaho=W.hgaho=W.rgaho=1e-9;W.heuk=Math.min(W.heuk,12*W.dan);W.gok=Math.min(W.gok,30*W.heuk); // 곡옥 = 흑전 30 = 단각 360
   if(pool.dosa>0)W.cheon=Math.min(W.cheon,10*W.yohon+50000*W.yeop);
   // 기운 선택 상자: 정수로만 바뀌니 바꿀 수 있는 정수 중 가장 비싼 값으로 침
-  W.box=Math.max(W.life,W.yeo,W.mong);
+  W.box=WE;
   const wcost=c=>Object.keys(c).reduce((a,k)=>a+c[k]*(W[k]||0),0)||1e-9;
   const T=tracks(),lv={};T.forEach(t=>lv[t.key]=S.lv[t.key]);
   const pool0={...pool};const left={...pool};
@@ -637,31 +638,34 @@ function plan1(){
   // 한 트랙에서 다음 1~3단계를 묶어 보고 가장 좋은 묶음의 효율을 그 트랙 점수로 씀(앞이 싸고 뒤가 큰 경우를 놓치지 않게)
   // 정렬 기준(본인 12-22): 깡공 1순위, 전투력 2순위 → 재화당 공격력이 큰 것 먼저, 같거나 둘 다 0이면 재화당 전투력
   const better=(x,y)=>{if(!y)return true;if(!x)return false;if(S.view==='cp'){if(Math.abs(x.c-y.c)>1e-9*Math.max(x.c,y.c))return x.c>y.c;return x.a>y.a}if(S.view==='dps'&&Math.abs(x.d-y.d)>1e-9*Math.max(x.d,y.d))return x.d>y.d;if(Math.abs(x.a-y.a)>1e-9*Math.max(x.a,y.a))return x.a>y.a;return x.c>y.c};
-  const score=t=>{let cp=0,at=0,dd=0,w=0,best=null;for(let k=0;k<3;k++){const st=t.next(lv[t.key]+k);if(!st)break;cp+=st.cp;at+=st.atk||0;const dv=dpsOf(t.key,lv[t.key]+k,st);dd+=dv?dv.v:0;w+=k?wcost(st.c):wcost(adj(st.c).c);const sc={d:dd/w,a:at/w,c:cp/w};if(better(sc,best))best=sc}
+  // 기운은 돌파 뒤 레벨 10번까지 묶어 봄(돌파만 비싸고 뒤는 정수만 듦). 비용은 묶음 전체에서 모자란 몫만 따짐
+  const score=t=>{let cp=0,at=0,dd=0,best=null;const cu={};for(let k=0,n=/^(생명 레벨|여명 돌파|몽환 돌파)$/.test(t.key)?11:3;k<n;k++){const st=t.next(lv[t.key]+k);if(!st)break;cp+=st.cp;at+=st.atk||0;const dv=dpsOf(t.key,lv[t.key]+k,st);dd+=dv?dv.v:0;for(const m in st.c)cu[m]=(cu[m]||0)+st.c[m];const w=wcost(adj(cu).c),sc={d:dd/w,a:at/w,c:cp/w};if(better(sc,best))best=sc}
     if(t.key.endsWith('|돌파')){const B=bundleW(t.key.slice(0,-3),lv[t.key]);if(B){const sc={d:B.g/wcost(adj(B.c).c),a:0,c:B.cp/wcost(adj(B.c).c)};if(better(sc,best))best=sc}}return best};
   // ★2~5는 재사용 대기시간만 조금 줄고 ★6에서 피해가 뛰므로(깨비지지 도감), ★6까지 갈 재료가 없으면 시작하지 않음
   const half=t=>{if(S.view==='cp'||!t.key.endsWith('|돌파'))return false; // 전투력은 ★ 하나마다 바로 오르므로 전투력 기준에선 안 막음
     if(lv[t.key]===5)return false;const B=bundleW(t.key.slice(0,-3),lv[t.key]);return !!B&&!fits(B.c)};
+  // 12-24 총 딜량 기준에서 딜이 안 오르는 것(생명 기운 등)은 남는 재료로만: 금전·기운 선택 상자는 안 쓰고 요혼석은 200개까지만
+  const idle=(t,st)=>{if(S.view!=='dps')return false;const k=t.key,f=lv[k],d=dpsOf(k,f,st);if((d&&(d.v>0||d.h))||(k.endsWith('|돌파')&&bundleW(k.slice(0,-3),f)))return false;const c=adj(st.c).c;return c.geum>0||c.box>0||c.yohon>200};
   // 재료가 절반도 안 모인 목표 때문에 다른 걸 막지 않음
   const near=c=>{const a=adj(c).c;return Object.keys(a).every(k=>(left[k]||0)>=a[k]*.5-1e-6)};
   const steps=[];let hold=null,lastBase=null;
   for(let i=0;i<40;i++){
     // 지금은 못 하지만 가장 효율 좋은 것(목표)이 할 수 있는 것보다 좋으면, 그 몫을 먼저 떼어 두고 남는 재료로만 고름
     let goal=null,gs=null,best=null;
-    T.forEach(t=>{const st=t.next(lv[t.key]);if(!st||st.noauto||half(t))return;const sc=score(t);if(fits(st.c)){if(better(sc,best))best=sc}else if(near(st.c)&&better(sc,gs)){gs=sc;goal={t,st}}});
+    T.forEach(t=>{const st=t.next(lv[t.key]);if(!st||st.noauto||half(t)||idle(t,st))return;const sc=score(t);if(fits(st.c)){if(better(sc,best))best=sc}else if(near(st.c)&&better(sc,gs)){gs=sc;goal={t,st}}});
     const base={...left};hold=null;lastBase=base;
     if(goal&&better(gs,best)){const r=adj(goal.st.c).c;for(const k in r)base[k]=(base[k]||0)-r[k];
       hold={need:r,x:{key:goal.t.key,from:lv[goal.t.key],cp:goal.st.cp,atk:goal.st.atk,dps:dpsOf(goal.t.key,lv[goal.t.key],goal.st)},n:stepName(goal.t,lv[goal.t.key]),lack:Object.fromEntries(Object.keys(r).filter(k=>(left[k]||0)<r[k]-1e-6).map(k=>[k,r[k]-(left[k]||0)])),miss:Object.keys(r).filter(k=>(left[k]||0)<r[k]-1e-6).map(k=>NAME[k]+' '+fmt(r[k]-(left[k]||0)))}}
     let pick=null,ps=null,fc=i===0?(plan1.f=(FORCE||[]).slice()):plan1.f;
-    while(fc.length){const [k,fr]=fc.shift(),t=T.find(t=>t.key===k);if(!t||lv[k]!==fr)continue;const st=t.next(fr);if(!st||st.noauto||!fits(st.c))continue;pick={t,st};break}
-    if(!pick)    T.forEach(t=>{if((goal&&t===goal.t)||half(t))return;const st=t.next(lv[t.key]);if(!st||st.noauto||!fits(st.c,base))return;const sc=score(t);if(better(sc,ps)){ps=sc;pick={t,st}}});
+    while(fc.length){const [k,fr]=fc.shift(),t=T.find(t=>t.key===k);if(!t||lv[k]!==fr)continue;const st=t.next(fr);if(!st||st.noauto||!fits(st.c)||idle(t,st))continue;pick={t,st};break}
+    if(!pick)    T.forEach(t=>{if((goal&&t===goal.t)||half(t))return;const st=t.next(lv[t.key]);if(!st||st.noauto||!fits(st.c,base)||idle(t,st))return;const sc=score(t);if(better(sc,ps)){ps=sc;pick={t,st}}});
     if(!pick)break;
     const {t,st}=pick,a=adj(st.c);for(const k in a.c)left[k]-=a.c[k];
     const bn=Object.keys(a.buy).map(k=>k==='dosa'?`천요석 ${a.buy[k]}개 만들기(요혼석 ${a.buy[k]*10}·엽전 ${a.buy[k]*5}만)`:k==='heukd'?`단각 ${(a.buy[k]*12).toLocaleString()}개로 흑전 ${a.buy[k]}개 사기`:k==='ebox'?`기운 선택 상자 ${a.buy[k]}개를 정수로`:k==='box'?`보라 선택 상자 ${a.buy[k]}개 열기`:k==='bbox'?`파랑 선택 상자 ${a.buy[k]}개 열어 합성`:k.startsWith('cf_')?`거래소에서 파랑 ${CFT[k.slice(3)][0]} ${a.buy[k]}개 사서 합성`:`거래소에서 ${MKT[k][0]} ${a.buy[k]}개 사기`).join(' · ');
     steps.push({buy:a.buy,w:wcost(a.c),key:t.key,n:stepName(t,lv[t.key]),from:lv[t.key],...st,raw:st.c,eb:a.eb,dps:dpsOf(t.key,lv[t.key],st),c:a.c,note:[st.note,bn].filter(Boolean).join(' · '),first:!steps.some(x=>x.key===t.key)});lv[t.key]++;
   }
   // 다음 목표: 지금은 못 하지만 효율 좋은 것
-  const goals=T.map(t=>{const st=t.next(lv[t.key]);if(!st||half(t))return null;
+  const goals=T.map(t=>{const st=t.next(lv[t.key]);if(!st||half(t)||idle(t,st))return null;
     const a=adj(st.c).c,miss=Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>NAME[k]+' '+fmt(a[k]-(left[k]||0)));if(st.noauto)miss.push(`제작 재료(금전으로 채우면 ${fmt(st.noauto)}, 모일 때까지 기다리기)`);
     return {key:t.key,from:lv[t.key],n:stepName(t,lv[t.key]),...st,dps:dpsOf(t.key,lv[t.key],st),miss,need:a,lack:Object.fromEntries(Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>[k,a[k]-(left[k]||0)])),sc:score(t)}}).filter(Boolean).sort((a,b)=>better(a.sc,b.sc)?-1:better(b.sc,a.sc)?1:0).slice(0,5);
   const nodata=T.filter(t=>!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10?null:stepName(t,s)}).filter(Boolean);
