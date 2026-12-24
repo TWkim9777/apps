@@ -507,6 +507,13 @@ function fixCap(o){if(o.cap0828)return false;o.lv=o.lv||{};o.ck=o.ck||{d:{},w:{}
     o.cf={cheol:['17','1','43'],ot:['28','3','40'],pi:['9','2','29'],bo:['0','0','43'],box:'305',bbox:'1103'};o.so.danbox='0';o.so.luck='43';o.autoK={};o.syncAt=Date.UTC(2026,11,23,23,28);if(o.ck.day==='2026-12-24')o.ck.d.d_geumok=true}
   o.bx={...(o.bx||{}),tbox:'0',rejo:'24',skr:'3'};o.cap0828=1;return true} // 12-24 08:28 본인 캡처 4장. 앱에서 이미 캡처로 채웠으면 재료는 안 건드림. 금옥이 상자는 재조율 상자 10→24로 보아 산 것으로 침
 if(!S.cap0828){snap('12-24 08:28 캡처 맞춤');fixCap(S);save()}
+// 12-24 09:47 본인 캡처(가방·장비창·상세 능력치·기운·53단계 사냥). 앱이 뺀 양과 대조: 비법서 315·천요석 16·희귀 20·영웅 10·요령서 10이 다 맞고, 요혼석만 +939(보라 장비 간 것 + 사냥)
+function fixCap2(o){if(o.cap0947)return false;o.lv=o.lv||{};const up={'가호 희귀 도깨비1':2,'가호 희귀 나비2':2,'가호 희귀 나비3':2,'가호 영웅 도깨비5':1,'귀걸이 교체':1,'전설 귀걸이':2,'허리띠 교체':1,'전설 허리띠':1,'생명 레벨':12};for(const k in up)o.lv[k]=Math.max(up[k],o.lv[k]||0);
+  if((o.syncAt||0)<Date.UTC(2026,11,24,0,47)){Object.assign(o.m,{yohon:'1040',cheon:'22',yeop:'606.8',geum:'47499',book:'395',legend:'258',gaho:'237',hgaho:'244',rgaho:'3',life:'20',yeo:'752',mong:'1047',hong:'500',box:'155',dan:'13331',heuk:'790',gok:'1'});
+    o.cf={cheol:['0','0','4'],ot:['8','7','1'],pi:['0','0','13'],bo:['0','0','6'],box:'0',bbox:'885'};o.autoK={};o.syncAt=Date.UTC(2026,11,24,0,47);o.cp=579105;o.st={...(o.st||{}),atk:47248,crit:3458,cd:23.19}}
+  o.bx={...(o.bx||{}),ring:'0',tbox:'0',rejo:'24',skr:'3'};o.hunt=o.hunt||[];if(!o.hunt.some(h=>h.kill===2024))o.hunt.push({t:Date.UTC(2026,11,24,0,46),st:53,sec:1702,kill:2024,yeop:187811,hd:o.hd||'cb',bad:1});
+  o.cap0947=1;return true}
+if(!S.cap0947){snap('12-24 09:47 캡처 맞춤');fixCap2(S);save()}
 // 트랙: 지금 단계에서 다음 단계 값을 돌려주는 것들
 function tracks(){
   const T=[],mix=S.view==='dps';
@@ -625,7 +632,7 @@ function plan1(){
       if(sh>0&&(10*W.yohon+50000*W.yeop<mp('cheon')*W.geum||NOGOLD.cheon||(base.geum||0)-(o.geum||0)<sh*mp('cheon'))){const k=Math.max(0,Math.min(sh,Math.floor(base.dosa||0),Math.floor((Math.max(base.yohon||0,0)-(o.yohon||0))/10),Math.floor((Math.max(base.yeop||0,0)-(o.yeop||0))/50000)));
         if(k>0){o.cheon-=k;o.yohon=(o.yohon||0)+10*k;o.yeop=(o.yeop||0)+50000*k;o.dosa=k;buy.dosa=k}}}
     {const sh=(o.heuk||0)-Math.max(base.heuk||0,0);if(sh>1e-6){const n=Math.ceil(sh-1e-6);o.heuk-=n;o.dan=(o.dan||0)+12*n;buy.heukd=n}} // 12-23: 흑전 = 단각 12개
-    {let bx=Math.max(base.box||0,0)-(o.box||0);for(const k of ['life','yeo','mong']){const sh=(o[k]||0)-Math.max(base[k]||0,0);if(sh>1e-6&&bx>0){const m=Math.min(Math.ceil(sh),Math.floor(bx));if(m>0){o[k]-=m;o.box=(o.box||0)+m;bx-=m;buy.ebox=(buy.ebox||0)+m;eb[k]=m}}}}
+    {let bx=Math.max(base.box||0,0)-(o.box||0);for(const k of (S.lv['여명 돌파']||0)<11?['yeo']:['life','yeo','mong']){const sh=(o[k]||0)-Math.max(base[k]||0,0);if(sh>1e-6&&bx>0){const m=Math.min(Math.ceil(sh),Math.floor(bx));if(m>0){o[k]-=m;o.box=(o.box||0)+m;bx-=m;buy.ebox=(buy.ebox||0)+m;eb[k]=m}}}}
     for(const k in MKT){if(NOGOLD[k])continue;const have=Math.max(base[k]||0,0);if(o[k]>have+1e-6&&mp(k)>0){const n=Math.ceil(o[k]-have);o[k]-=n;o.geum=(o.geum||0)+n*mp(k);buy[k]=n}}
     // 노랑 제작 재료: 가진 것 → 보라 선택 상자(모자란 종류 아무거나) → 모자란 만큼 파랑을 사서 합성
     let bx=Math.max(base.cf_box||0,0),bb=Math.max(base.cf_bbox||0,0);for(const t in CFT){const k='cf_'+t;if(!(o[k]>0))continue;let sh=o[k]-Math.max(base[k]||0,0);if(sh<=1e-6)continue;
@@ -993,7 +1000,7 @@ function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 �
 // 12-24 본인 요청: 고를 때 이 기기 시각·어느 쪽이 최신인지·무엇이 다른지 보이게. 이 기기 시각 = 이 기기에서 마지막으로 고친 때(Y.mod, V80부터 남음), 시트 시각 = 저장된 때(고치고 2초 뒤)
 const yTs=a=>{const m=/(\d+)\/(\d+) (\d+):(\d+)/.exec(a||'');if(!m)return 0;const y=new Date(Date.now()+9*36e5).getUTCFullYear(),f=y=>Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);return f(y)>Date.now()+864e5?f(y-1):f(y)};
 const yWhen=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0'),m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}<small>${m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}</small>`};
-function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
+function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
   ad('전투력',a.cp,b.cp);for(const [k,n] of [['atk','공격력'],['crit','치명타 적중'],['cd','치명타 피해']])ad(n,(a.st||{})[k]||ST0[k],stv(k));for(const [k,n] of MATS)ad(n,a.m[k]??'',b.m[k]??'');
   for(const k in b.lv)if(k!=='무기 변경'&&k!=='무기 각성')ad(k.endsWith('|돌파')?k.slice(0,-3)+' ★':k.replace('|',' ')+(ENH[k]?' +':''),(a.lv||{})[k],b.lv[k]);
   const bought=q=>SHOP[q].forEach(it=>{const x=!!((a.ck||{})[q]||{})[it.id],y=!!b.ck[q][it.id];if(x!==y)o.push([it.t,x?'샀음':'안 샀음',y?'샀음':'안 샀음'])});
@@ -1008,7 +1015,7 @@ function yAskHtml(){let df=[];try{df=yDiff(JSON.parse(yAsk.data),S)}catch(e){}
   const say=tl?(nw==='s'?'<b class="good">시트 기록이 최신</b>이에요. 이 기기 것은 이전 버전이에요.':nw==='l'?`<b class="good">이 ${yBy} 기록이 최신</b>이에요. 시트 것은 이전 버전이에요.`:'거의 같은 때 고쳤어요. 아래 다른 값을 보고 골라 주세요.')
     :ac?`이 ${yBy}에서 고친 시각은 안 남아 있어요(이번 업데이트부터 남아요). 마지막으로 누른 것: ${ac}. 아래 다른 값을 보고 골라 주세요.`:`이 ${yBy}에서 고친 시각은 안 남아 있어요(이번 업데이트부터 남아요). '했어요'나 체크를 누른 흔적이 없어서 <b class="good">시트 쪽이 최신으로 보여요</b>.`;
   const row=(a,b,c,h)=>`<div class="yr${h?' yh':''}"><span>${a}</span><span>${b}</span><span>${c}</span></div>`,R=df.map(x=>row(...x)),tag=k=>!tl?'':nw===k?' <em>최신</em>':nw?' <i>이전</i>':'';
-  return `<div class="box"><b>시트와 이 기기 기록이 달라요</b><div>${say}</div><div class="yt">${row('',`시트(${yAsk.by})${tag('s')}`,`이 ${yBy}${tag('l')}`,1)}${row('고친 때',ts?yWhen(ts):yAsk.at,tl?yWhen(tl):'모름')}${R.slice(0,6).join('')}</div>${R.length>6?`<details><summary>다른 값 ${R.length-6}개 더</summary><div class="yt">${R.slice(6).join('')}</div></details>`:''}<div class="crb"><button class="btn${nw==='s'?' go':''}" id="syG">시트 기록 쓰기</button><button class="btn${nw==='l'?' go':''}" id="syP">이 ${yBy} 기록 쓰기</button></div><div class="msg">잘못 골라도 '구글 시트' 칸에서 안 고른 쪽으로 되돌릴 수 있어요. 12-24 08:28 캡처 재료는 어느 쪽을 골라도 들어가요.</div></div>`}
+  return `<div class="box"><b>시트와 이 기기 기록이 달라요</b><div>${say}</div><div class="yt">${row('',`시트(${yAsk.by})${tag('s')}`,`이 ${yBy}${tag('l')}`,1)}${row('고친 때',ts?yWhen(ts):yAsk.at,tl?yWhen(tl):'모름')}${R.slice(0,6).join('')}</div>${R.length>6?`<details><summary>다른 값 ${R.length-6}개 더</summary><div class="yt">${R.slice(6).join('')}</div></details>`:''}<div class="crb"><button class="btn${nw==='s'?' go':''}" id="syG">시트 기록 쓰기</button><button class="btn${nw==='l'?' go':''}" id="syP">이 ${yBy} 기록 쓰기</button></div><div class="msg">잘못 골라도 '구글 시트' 칸에서 안 고른 쪽으로 되돌릴 수 있어요. 12-24 09:47 캡처 값은 어느 쪽을 골라도 들어가요.</div></div>`}
 function yApply(d,rev,at){const o=JSON.parse(d);if(!o||!o.m)throw 0;o.undo=[];localStorage.setItem('kkaebi',JSON.stringify(o));Y.rev=rev;Y.dirty=0;Y.at=at||'';Y.mod=yTs(at);ySave();location.reload()}
 async function yPush(force,keep){if(!Y.url||yBusy||(yAsk&&!force))return;clearTimeout(yT);yBusy=true;yDraw();let again=false,pull=false;const p=yPack();Y.sent=yHash(p);ySave();
   try{const r=await yCall({op:'put',base:Y.rev||'',force:!!force,data:p,view:yView()},keep);
