@@ -85,19 +85,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 <body>
 <div class="wrap">
   <div id="syTop"></div>
-  <div class="top"><h1>깨비 할 일</h1><span class="i" id="info">i<span class="tip">
-    · 가진 재료 안에서 효율 좋은 순서대로 계획을 짜요. 요혼석처럼 적게 가진 재료일수록 비싸게 쳐서 아끼고, 한 줄에서 다음 3단계까지 묶어 봐요.<br>
-    · 비용은 평균값이에요. 도술 돌파는 실패가 쌓이면 확정 성공이라 '최악 N번 시도'까지만 들어요.<br>
-    · 계산기나 공식에서 확인한 값만 계산에 써요. 값이 없는 단계는 계획에서 빼고 맨 아래 '값 필요'에 모아요. 계산기 순위를 붙여 넣으면 들어가요.<br>
-    · 줄 이름을 누르면 평균 비용이 펼쳐져요.<br>
-    · '했어요'를 누르면 그 줄 단계가 1 오르고 쓴 재료가 재료 칸에서 빠져요. 돌파는 몇 번 만에 됐는지 고르면 그만큼만 빼요. 사냥·이벤트로 늘어난 건 직접 고쳐 주세요.<br>
-    · 아직 안 산 매일·매주 상점 몫은 계획에 미리 더해요. 사고 나서 체크하면 산 만큼 재료 칸에 더해지고, 체크를 풀면 다시 빠져요.<br>· 잘못 눌렀으면 바로 위에 뜨는 '되돌리기'나 '내 상태'의 '되돌리기'를 누르세요(최근 10번까지).<br>· 앱이 자동으로 바꾼 재료 칸엔 '자동'이 붙어요. 수요일 초기화 뒤 게임 숫자로 고치고 '다 맞췄어요'를 누르면 지워져요. 직접 고친 칸은 바로 지워져요.<br>
-    · 넉넉히 있는 건 살 것에서 숨겨요. 전설 비법서 300·전설 가호 정수 200개 밑으로 내려가면 다시 나와요. 요령서는 1/13 뒤 두 덱을 따로 키울 양을 다 모으면 숨겨요.<br>
-    · 체크는 매일 오전 6시, 매주 수요일 오전 6시(한국 시간, 게임 초기화와 같음)에 풀려요.<br>
-    · 도술 등급·스타일은 깨비지지 도술 도감(12-23)에서 확인했어요. 궁극기(천벌·정조준)는 돌파가 없어 순서에 없어요.<br>
-    · 영웅 → 전설 교체는 깨비지지 '장비 교체' 값이에요. 지금 산척보다 세지는 데까지(반지 +39, 팔찌·귀걸이 +19, 방어구 +29) 키우는 비용이고, 바꾼 뒤 +50·★5까지는 바꾼 부위만 따로 나와요. 세트 효과는 계산기가 안 넣어서 빠져 있어요. 거래소 가격은 '내 상태'에서 고쳐요.<br>
-    · 내면의 길(영기 수련 55-1 필요)·영기 수련(시간 대기)·홍염(PvP)은 뺐어요. 영웅(산척) 장비도 뺐어요.<br>
-    · 입력한 값은 이 기기에만 저장돼요.</span></span></div>
+  <div class="top"><h1>깨비 할 일</h1><span class="i" id="info">i<span class="tip">· '했어요'를 누르면 단계가 오르고 쓴 재료가 빠져요. 잘못 눌렀으면 '되돌리기'.<br>· 상점에서 산 건 체크하면 재료 칸에 더해져요. 사냥으로 는 재료는 직접 고치거나 캡처로 채워요.<br>· 줄 이름을 누르면 드는 재료가 나와요(평균값).<br>· 체크는 매일 오전 6시, 주간은 수요일 오전 6시에 풀려요.</span></span></div>
 
   <div class="two">
     <details class="card" data-f="shop_d" open><summary class="h">매일 살 것 <span class="cnt" id="cnt_d"></span></summary><div id="shop_d"></div></details>
@@ -105,12 +93,12 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   </div>
 
   <div class="card" id="swC">
-    <h2>덱 바꾸기 <span class="i" id="swI">i<span class="tip">· 가려는 곳을 누르면 지금 덱에서 뭘 맞바꿔야 하는지 나와요. 게임에서 바꾼 뒤 '다 바꿨어요'를 누르면 다음엔 거기서부터 계산해요.<br>· ★은 특별은 특별끼리, 일반은 일반끼리만 바뀌어요. 1/13 점검 전까지 0금전.<br>· ★ 5·3짜리도 다 옮겨요. 내 일반 ★은 6·6·6·5·5·3이에요(12-23 캡처).<br>· 강화 계획은 늘 사냥 덱 ★로 짜니까 보스 덱으로 바꿔 놔도 안 바뀌어요.<br>· 보스 순서는 도술이 전부 ★6일 때 깨비지지 덱 빌더가 뽑은 순서예요. 이벤트 비경은 쿨타임·시전 시간·주술 쿨타임 감소까지 넣어 때리는 횟수로 골랐어요(6마리, 주술 구슬 3개일 때 초당 36번쯤). 그런데 12-23에 돌려 보니 세 덱이 모두 분당 38마리로 같았어요(부적 덱 38.4 · 유저 추천 덱 38.3 · 지금 덱 38.1). 덱을 더 바꿔도 거의 안 늘어요.</span></span></h2>
+    <h2>덱 바꾸기 <span class="i" id="swI">i<span class="tip">· 가려는 곳을 누르면 맞바꿀 ★이 나와요. 게임에서 바꾼 뒤 '다 바꿨어요'를 누르세요.<br>· ★은 특별끼리, 일반끼리만 바뀌어요. 1/13 점검 전까지 0금전.<br>· 덱을 바꿔 놔도 강화 계획은 안 바뀌어요.</span></span></h2>
     <div class="seg" id="swS"></div><div id="swB"></div>
   </div>
 
   <div class="card">
-    <div class="seg v"><button data-v="dps">총 딜량 기준</button><button data-v="atk">공격력 기준</button><button data-v="cp">전투력 기준</button> <span class="i" id="vinfo">i<span class="tip">· 전투력 기준: 재료에 비해 전투력이 많이 오르는 순이에요. 비슷하면 공격력도 오르는 쪽을 골라요. 딜은 안 봐요(장착한 도술 ★은 1개만 올려도 올라요).<br>· 총 딜량 기준: 깨비지지 덱 빌더(허수아비 1마리, 1분)에서 한 단계씩 올려 잰 딜 증가 ÷ 재료로 줄 세워요. 장비·기운은 '내 상태'의 공격력·치명타 적중에서 늘어나는 만큼 딜이 는다고 쳐요(≈ 표시, 이면 52단계 몹 기준). 정확도·관통 몫은 안 넣었어요.<br>· 덱 빌더는 허수아비 1마리라 여러 마리 잡는 사냥에선 광역 도술 몫이 더 클 수 있어요.<br>· 딜을 아직 안 잰 단계는 '딜량 안 잼'으로 맨 뒤에 공격력·전투력 순으로 와요.<br>· 무기 추가 피해는 0%로 잰 값이에요. 지금 무기는 [파멸] 칠흑의 마력봉(12-22 캡처).<br>· 한 단계만 올렸을 때 딜이 들쭉날쭉한 단계는 0으로 두지 않고 '판단 보류'로 둬요.<br>· 공격력 기준: 깡공 1순위, 전투력 2순위. 도술 ★는 공격력이 안 올라서 뒤로 밀려요.</span></span></div>
+    <div class="seg v"><button data-v="dps">총 딜량 기준</button><button data-v="atk">공격력 기준</button><button data-v="cp">전투력 기준</button> <span class="i" id="vinfo">i<span class="tip">· 전투력 기준: 재료 대비 전투력. 비슷하면 공격력 오르는 쪽 먼저예요.<br>· 총 딜량 기준: 재료 대비 딜(깨비지지 덱 빌더 값, 허수아비 1마리).<br>· '딜량 안 잼'은 아직 값이 없는 거예요. 장비·기운의 딜(≈)은 어림값이에요.</span></span></div>
     <h2>지금 할 것 <span class="i" id="mixI">i<span class="tip" id="mixT"></span></span> <span class="cnt" id="nowCnt"></span></h2>
     <div class="bonus" id="bonus"></div>
     <div id="need"></div>
@@ -124,7 +112,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   </div>
 
   <div class="card">
-    <h2>★6까지 한 번에 올리면 <span class="i" id="bdinfo">i<span class="tip">· 한 단계씩 재면 ★2~5에서 딜이 거의 안 늘거나 오히려 줄어 보이는데, ★6에서 크게 뛰어요. 그래서 ★6까지 한 번에 올린 딜 증가와 재료 합을 따로 재서, 재료당 딜 순으로 줄 세웠어요.<br>· 값: 깨비지지 덱 빌더 '추천 우선순위면' 예상 DPS(허수아비 1마리, 1분), 도술 하나만 ★6으로 바꿔 잼. 중간 ★는 못 재서, 이미 몇 단계 올렸으면 ★6 값 − 마지막으로 잰 값만 남은 몫으로 쳐요.<br>· 무기 추가 피해 0% 기준. 지금 무기는 [파멸] 칠흑의 마력봉. 깨비지지에서 무기 스타일 +10%: 사냥(천벌) 파멸 +2.2%·강타 +7.0%·저격 0, 보스(기습 덱) 저격 +5.9%·절명 +3.7%·파멸 0.<br>· 위 '지금 할 것'도 이 묶음 값을 보고 ★0→1 같은 첫 단계를 골라요.<br>· 재료 총합은 평균 시도 횟수 기준이에요.</span></span></h2>
+    <h2>★6까지 한 번에 올리면 <span class="i" id="bdinfo">i<span class="tip">· 도술 하나를 ★6까지 다 올렸을 때 딜 ÷ 재료 순서예요. ★2~5는 거의 안 늘고 ★6에서 크게 뛰어서 묶어서 봐요.<br>· 깨비지지 덱 빌더 값(허수아비 1마리)이에요.</span></span></h2>
     <div id="bund"></div>
   </div>
 
@@ -141,7 +129,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   <div class="card">
     <h2>지금 가진 재료</h2>
     <div class="sync" id="sync"></div>
-    <div class="capbar"><label class="btn capb">캡처로 채우기<input type="file" id="capF" accept="image/*" multiple hidden></label><span class="i" id="capI">i<span class="tip">· 폰·PC 화면 다 돼요. PC는 가방 부분만 잘라 낸 캡처도 돼요(엽전·금전은 전체 화면일 때만).<br>· 화면 위 재화 목록(▲)을 펼치고 가방을 연 채로 캡처해요. 가방을 내려 가며 상자·성장 재료·기타·제작 재료가 다 나오게 3장쯤 찍어요.<br>· 여러 장을 한 번에 골라요. 겹쳐 나와도 한 번만 세요. 귀속과 거래 가능은 더해요.<br>· 갤러리에 있는 원본으로 골라요. 카톡으로 받은 사진은 줄어들어서 못 읽어요.<br>· 사진은 이 폰 안에서만 읽고 어디로도 안 보내요.<br>· '확인'이 붙은 줄은 게임 숫자와 맞는지 보세요. 오른쪽 아래 '맨 위로' 버튼에 가린 칸도 여기에 떠요.</span></span></div>
+    <div class="capbar"><label class="btn capb">캡처로 채우기<input type="file" id="capF" accept="image/*" multiple hidden></label><span class="i" id="capI">i<span class="tip">· 재화 목록(▲)을 펼치고 가방을 내려 가며 3장쯤 찍어 한 번에 올려요.<br>· 원본만 돼요. 카톡으로 받은 사진은 못 읽어요.<br>· '확인'이 붙은 줄은 게임 숫자와 맞는지 보세요.</span></span></div>
     <div id="capOut"></div>
     <div class="mats" id="mats"></div>
     <div class="hold" id="boxP"></div>
@@ -183,7 +171,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 
   <details class="card" data-f="hunt">
     <summary class="h">사냥터 기록 <span class="cnt" id="cnt_h"></span></summary>
-    <div class="st"><span>내 전투력 <span class="i" id="hI">i<span class="tip">· 10분쯤 사냥한 뒤 절전 화면(사냥 시간·엽전·잡은 수가 보이는 검은 화면)을 캡처해 원본으로 올리세요. 단계는 한 마리당 엽전으로 맞혀요.<br>· 종합: 엽전에 단·상자·전설 비법서·정수·제작 재료를 엽전으로 바꿔 더한 시간당 값이에요(깨비지지 드랍 확률, 단각 상점·거래소 값). 제일 좋은 기록을 100으로 봐요.<br>· 단계를 올리면 한 마리 보상은 늘지만 체력도 늘어요. '이만큼 잡으면 이득'은 제일 좋은 기록과 같아지는 분당 마릿수예요.<br>· 전투력이 그 단계 최소값보다 낮으면 보상이 80% 깎여요.</span></span></span><span><input class="hin" id="hCp" inputmode="numeric"></span></div>
+    <div class="st"><span>내 전투력 <span class="i" id="hI">i<span class="tip">· 10분쯤 사냥하고 절전 화면을 캡처해 원본으로 올려요.<br>· 종합: 엽전과 나온 재료를 다 엽전으로 바꾼 시간당 값. 제일 좋은 기록이 100이에요.<br>· 전투력이 그 단계 최소값보다 낮으면 보상이 80% 깎여요.</span></span></span><span><input class="hin" id="hCp" inputmode="numeric"></span></div>
     <div class="msg" id="hMax"></div>
     <label class="btn capb">절전 화면 올리기<input type="file" id="hF" accept="image/*" multiple hidden></label>
     <div id="hForm"></div>
@@ -791,7 +779,7 @@ function draw(){drawSw();
   const extra=x=>[x.worst?`최악 ${x.worst}번 시도`:'',x.note||''].filter(Boolean).join(' · ');
   const pr=null; // 12-23 본인: 추천 우선순위로 바꾸면 회복이 늦어져 캐릭터가 죽음 → 권하지 않음(PRIO 값은 허수아비 딜만 본 것)
   const fs=Date.now()<FREESWAP.aoe.until&&FREESWAP[dk()],fsOn=!!fs&&fsPend(fs),fsDone=false;
-  const fsHtml=fsOn?`<div class="it free top fsc"><b>${fs.t}</b><span class="eff"><span class="dps">51단계 36.2만/h</span><small>천벌 35.9만/h · 재료 0 · 1/13 점검 전까지</small></span><button class="done" id="fsdone">바꿨어요</button><span class="cost" style="display:block">★ 맞바꾸기 ${fs.pair.length}번: ${fs.pair.map(p=>p.join(' ↔ ')).join(' · ')}<br>순서: ${PMDECK.join(' › ')} · 궁극기 대폭발 <span class="i" id="fsinfo">i<span class="tip">· 깨비지지 유저 덱에서 연쇄 번개를 빼고 방패 밀기를 넣었어요. 원래 순서는 51단계에서 죽을 뻔했어요.<br>· 지금은 천벌과 거의 같고, 용맹의 기운 ★6이 되면 계산상 딜 +12%예요.<br>· 버티는 힘(회복+보호막)은 천벌의 84%예요. 더 높은 단계로 갈 땐 붕괴하는 대지 ★6과 방패 밀기 ★0을 맞바꾸면 딜 -1%로 천벌과 같아져요.<br>· 생명의 흐름은 체력 100%에 쓰게 두세요.</span></span></span></div>`:'';
+  const fsHtml=fsOn?`<div class="it free top fsc"><b>${fs.t}</b><span class="eff"><span class="dps">51단계 36.2만/h</span><small>천벌 35.9만/h · 재료 0 · 1/13 점검 전까지</small></span><button class="done" id="fsdone">바꿨어요</button><span class="cost" style="display:block">★ 맞바꾸기 ${fs.pair.length}번: ${fs.pair.map(p=>p.join(' ↔ ')).join(' · ')}<br>순서: ${PMDECK.join(' › ')} · 궁극기 대폭발 <span class="i" id="fsinfo">i<span class="tip">· 지금은 천벌과 거의 같고, 용맹의 기운 ★6이 되면 딜 +12%쯤이에요.<br>· 버티는 힘은 천벌의 84%라 더 높은 단계는 위험해요.<br>· 생명의 흐름은 체력 100%에 쓰게 두세요.</span></span></span></div>`:'';
   // 12-24: 같은 것(기운 레벨 등)이 3줄 넘게 이어지면 첫 줄만 두고 나머지는 한 줄로 합침. runLen: 그 자리에서 이어지는 수, -1이면 이미 합쳐진 줄
   const buyTx=(R)=>{const g=R.reduce((a,x)=>a+(x.c.geum||0),0),n={};R.forEach(x=>{for(const k in x.buy||{})n[k]=(n[k]||0)+x.buy[k]});const t=Object.keys(n).filter(k=>MKT[k]||k==='ebox'||k.startsWith('cf_')&&CFT[k.slice(3)]).map(k=>k==='ebox'?`기운 선택 상자 ${n[k]}개 열기`:`거래소에서 ${MKT[k]?MKT[k][0]:'파랑 '+CFT[k.slice(3)][0]} ${n[k].toLocaleString()}개`);return g>0?`<span class="gbuy">금전 ${Math.round(g).toLocaleString()} 듦${t.length?' · '+t.join(' · '):''}</span>`:''};
   // 엽전이 아직 모자란 줄: 얼마나 더 사냥해야 하는지
