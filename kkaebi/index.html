@@ -205,6 +205,7 @@ const BOSS0=['용맹의 기운','환영 참격','폭발하는 화살','심장 �
 // 12-23 본인: 파멸 덱은 유저가 올린 것 기준으로. 깨비지지 덱 공유 2380번(12/16, 53단계, 공격력 52,784, 파멸·헌신 49, 10분씩 14번 시험): 이 순서 분당 87.9(3번 평균), 흔한 순서(용맹 다음 연쇄·하늘) 83. 댓글 2명도 늘었다고 함
 // 12-23 본인: 위 순서는 51단계에서 죽을 뻔함 → 연쇄 번개를 빼고 방패 밀기를 둘째에 넣은 덱을 씀(17:07 절전 화면·17:08 도술 순서 캡처). 51단계 31분 39초 2,171마리 36.2만/h vs 천벌 90분 35.9만/h(비슷함)
 const PMDECK=['생명의 흐름','방패 밀기','붕괴하는 대지','용맹의 기운','화염 분출','요기 폭발','낙뢰','하늘의 심판'];
+let WADJ=null,FORCE=null,NOH=false,KEEP=null;try{KEEP=JSON.parse(localStorage.getItem('kkaebi_pl')||'null')}catch(e){}
 const DECK={aoe:['용맹의 기운','생명의 흐름','대검 강타','하늘의 심판','돌풍 강격','크게 베기','요기 폭발','방패 밀기'],single:BOSS0.slice()};
 // 12-23 '레이드용(기습 뺌)': 기습 자리에 집중 사격. 깨비지지 덱 빌더(저격·파멸·헌신·절명 49, 전부 ★0) 816% vs 기습 덱 864%(−5.6%), 전부 ★6 1,223% vs 1,296%(−5.6%)
 const CBDECK=DECK.aoe;
@@ -572,7 +573,7 @@ function applyDelta(d,sign){const out={};
     const u=UNIT[k]||1,cur=parseFloat(S.m[k])||0,nv=Math.max(0,cur+v/u);S.m[k]=String(u>1?Math.round(nv*10)/10:Math.round(nv));S.autoK[k]=1;out[k]=v}
   return out}
 function deltaText(d){return Object.keys(d).filter(k=>d[k]&&k!=='dosa').map(k=>(k==='cf_box'?'보라 선택 상자':k==='cf_bbox'?'파랑 선택 상자':k.startsWith('cf_')?'노랑 '+CFT[k.slice(3)][0]:NAME[k]||k)+' '+(d[k]>0?'+':'−')+(k==='cf_box'||k==='cf_bbox'?Math.round(Math.abs(d[k])):fmt(Math.abs(d[k])))).join(', ')}
-function snap(label){S.undo.push({label,bx:{...(S.bx||{})},cur:{...(S.cur||{})},now:S.now,hd:S.hd,cp:S.cp,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
+function snap(label){S.undo.push({label,keep:KEEP,bx:{...(S.bx||{})},cur:{...(S.cur||{})},now:S.now,hd:S.hd,cp:S.cp,autoK:{...S.autoK},m:{...S.m},cf:JSON.parse(JSON.stringify(S.cf)),lv:{...S.lv},ck:JSON.parse(JSON.stringify(S.ck)),ckd:JSON.parse(JSON.stringify(S.ckd))});if(S.undo.length>10)S.undo.shift()}
 function fillInputs(){document.querySelectorAll('#mats input').forEach(i=>{i.value=S.m[i.dataset.k]??'';i.parentNode.classList.toggle('auto',!!S.autoK[i.dataset.k])});drawSync();document.querySelectorAll('.cf').forEach(i=>{const t=i.dataset.t;i.value=t==='box'||t==='bbox'?(S.cf[t]??''):((S.cf[t]||[])[+i.dataset.i]??'')})}
 {let F={};try{F=JSON.parse(localStorage.getItem('kkaebi_fold')||'{}')}catch(e){}
 document.querySelectorAll('details').forEach((d,i)=>{const k=d.dataset.f||(d.querySelector('summary').firstChild.textContent.trim().slice(0,12));if(k in F)d.open=F[k];d.addEventListener('toggle',()=>{F[k]=d.open;try{localStorage.setItem('kkaebi_fold',JSON.stringify(F))}catch(e){}})})}
@@ -585,9 +586,9 @@ function drawSync(){const el=$('sync');if(!el)return;const at=S.syncAt,days=at?M
 function expTries(x){let e=0;for(let k=0;k<x.worst;k++)e+=Math.pow(1-x.rate,k);return e}
 function doneStep(x,n){const T=x.rate&&x.worst>1?expTries(x):0,f=T&&n?n/T:1,c={};if(x.per&&n)for(const k in x.per)c[k]=x.per[k]*n;else for(const k in x.c)c[k]=x.c[k]*f;
   if(x.c.dosa&&x.raw){for(const k in c)delete c[k];for(const k in x.raw)c[k]=x.raw[k]*f;const sh=Math.max(0,Math.ceil((c.cheon||0)-(+S.m.cheon||0)-1e-6));if(sh){c.cheon-=sh;c.yohon=(c.yohon||0)+10*sh;c.yeop=(c.yeop||0)+50000*sh;c.dosa=sh}} // 실제 시도 횟수만큼 쓰고, 모자란 천요석만 만든 것으로 침
-  snap(x.n);{const n=x.key.replace(' 교체','');if(n!==x.key&&ACC.includes(n)&&x.c.geum===undefined&&accFree(n)&&boxN('ring')>0)S.bx={...S.bx,ring:String(boxN('ring')-1)}}if(x.back)c.yohon=(c.yohon||0)-x.back;const d=applyDelta(c,-1);S.lv[x.key]++;curAdd(x.key,1);S.cp=(+S.cp||0)+(x.cp||0);MSG=`${x.n}${n?` (${n}번 만에)`:''}: ${deltaText(d)||'뺀 재료 없음'}${x.back?` · 보라 장비 갈아서 나온 요혼석 ${x.back}개까지 넣은 값(실제 수는 재료 칸에서 고치기)`:''}`;save();fillInputs();draw();drawState()}
+  const sh0=['yohon','cheon','yeop','legend','book'].map(k=>[k,(c[k]||0)-(ownRaw()[k]||0)]).filter(z=>z[1]>.5&&z[1]>(c[z[0]]||0)*.02);if(sh0.length)HK=.8;
+  snap(x.n);{const n=x.key.replace(' 교체','');if(n!==x.key&&ACC.includes(n)&&x.c.geum===undefined&&accFree(n)&&boxN('ring')>0)S.bx={...S.bx,ring:String(boxN('ring')-1)}}if(x.back)c.yohon=(c.yohon||0)-x.back;const d=applyDelta(c,-1);S.lv[x.key]++;curAdd(x.key,1);S.cp=(+S.cp||0)+(x.cp||0);MSG=`${x.n}${n?` (${n}번 만에)`:''}: ${deltaText(d)||'뺀 재료 없음'}${x.back?` · 보라 장비 갈아서 나온 요혼석 ${x.back}개까지 넣은 값(실제 수는 재료 칸에서 고치기)`:''}${sh0.length?` · 앱 숫자로는 ${sh0.map(z=>NAME[z[0]]+' '+fmt(z[1])).join(', ')} 모자라서 0으로 뒀어요. 아직 안 했으면 되돌리기, 했으면 재료 칸을 게임 숫자로 고쳐 주세요`:''}`;save();fillInputs();draw();drawState()}
 // 12-24: 재료 값을 가진 양으로만 매기면 끝까지 남는 엽전·비법서·요령서도 아끼게 됨 → 한 번 짜 보고, 쓴 비율만큼만 값을 쳐서 다시 짬(요혼석·천요석·금전은 그대로)
-let WADJ=null,FORCE=null,NOH=false,KEEP=null;try{KEEP=JSON.parse(localStorage.getItem('kkaebi_pl')||'null')}catch(e){}
 // 계획 하나의 값: 기준(딜·공격력·전투력)의 합 + 다음 목표에 모아 둔 만큼(90%만 침). 도술 ★은 ★6에 닿을 때 한꺼번에 셈
 function planVal(P){const one=(x,k)=>S.view==='cp'?x.cp:S.view==='atk'?(x.atk||0)+x.cp*1e-4:(x.dps?x.dps.v:0)+x.cp*1e-6;let v=0;
   const f0={};P.steps.forEach(x=>{if(!(x.key in f0))f0[x.key]=x.from;const B=S.view==='dps'&&x.key.endsWith('|돌파')?bundleW(x.key.slice(0,-3),f0[x.key]):null;v+=x.val=B?(x.from===5?B.g:0):one(x)});
@@ -595,22 +596,35 @@ function planVal(P){const one=(x,k)=>S.view==='cp'?x.cp:S.view==='atk'?(x.atk||0
   return v}
 // 12-24 09:07 본인 지적(누를 때마다 계획이 휙휙 바뀜): 효율 1등만 차례로 고르다 1·2등이 비슷하면 뒤집혀 큰 것을 놓침(전투력 +9,073 → +1,522)
 // → ① 첫 줄을 하나씩 바꿔 가며 여러 계획을 짜서 합계가 가장 큰 것을 고르고(2% 넘게 나을 때만) ② 방금까지 보여 준 순서가 그 97% 이상이면 그대로 둠
+// 12-24 12:39 본인 지적(누르면 또 바뀜): 하나씩 고르는 방식은 비슷한 조합끼리 왔다 갔다 함 → 배낭 문제로 풂.
+// 강화 줄마다 '몇 단계까지 할지'를 골라 합계를 최대로. 무게 = 요혼석 + 천요석×10(제작), 엽전·비법서는 값(λ)을 매겨 여러 번 풀고, 실제로 되는지는 plan1이 다시 확인
+function knap(a){const p=a.pool0,cap=(p.yohon||0)+10*(p.cheon||0),N=240,u=Math.max(1,cap/N),out=[],seen=new Set();if(!(cap>0))return out;
+  const one=st=>S.view==='cp'?st.cp:S.view==='atk'?(st.atk||0)+st.cp*1e-4:0,CH=[];
+  for(const t of tracks()){const f=S.lv[t.key],cu={},op=[{v:0,w:0,y:0,l:0,b:0}];let v=0,back=0;const sk=S.view==='dps'&&t.key.endsWith('|돌파')?t.key.slice(0,-3):'',B=sk?bundleW(sk,f):null;
+    for(let k=0;k<12;k++){const st=t.next(f+k);if(!st||st.noauto)break;for(const m in st.c)cu[m]=(cu[m]||0)+st.c[m];back+=st.back||0;
+      let bad=false,cf=0;for(const m in cu){if(['yohon','cheon','yeop','legend','book'].includes(m))continue;const h=p[m]||0;if(m.startsWith('cf_')){cf+=Math.max(0,cu[m]-h);continue}if(cu[m]>h+(m==='yeo'?p.box||0:m==='heuk'?(p.dan||0)/12:0)+1e-6)bad=true}
+      if(bad||cf>(p.cf_box||0)+(p.cf_bbox||0)+1e-6||(cu.yeop||0)>(p.yeop||0)||(cu.legend||0)>(p.legend||0)||(cu.book||0)>(p.book||0))break;
+      const d=S.view==='dps'?dpsOf(t.key,f+k,st):null;v+=S.view==='dps'?(B?(f+k===5?B.g:0):d?d.v:0):one(st);
+      op.push({v,w:Math.max(0,Math.ceil(((cu.yohon||0)+10*(cu.cheon||0)-back)/u-1e-6)),y:(cu.yeop||0)+5e4*(cu.cheon||0),l:cu.legend||0,b:cu.book||0})}
+    if(op.length>1&&v>0)CH.push({k:t.key,f,op})}
+  if(!CH.length)return out;const top=a.val||1;
+  for(const ly of [0,.1,.2,.3,.45,.6,.8,1,1.3,1.7,2.3,3])for(const ll of [0,.3,.7,1.4]){const Y=ly*top/Math.max(p.yeop||1,1),L=ll*top/Math.max(p.legend||1,1),bk=.05*top/Math.max(p.book||1,1);
+    let D=new Float64Array(N+1);const T=[];for(const c of CH){const E=new Float64Array(N+1).fill(-1),W=new Uint8Array(N+1);c.op.forEach((o,j)=>{const g=o.v-Y*o.y-L*o.l-bk*o.b;if(j&&g<=0)return;for(let q=o.w;q<=N;q++){const z=D[q-o.w]+g;if(z>E[q]+1e-12){E[q]=z;W[q]=j}}});D=E;T.push(W)}
+    let q=N;const pick=[];for(let i=CH.length-1;i>=0;i--){const j=T[i][q];if(j){const c=CH[i],o=c.op[j];pick.push({c,j,e:o.v/(o.w+.01+o.y/Math.max(p.yeop||1,1)*N*.3)});q-=o.w}}
+    const key=pick.map(x=>x.c.k+x.j).sort().join();if(!key||seen.has(key))continue;seen.add(key);out.push(pick.sort((x,y)=>y.e-x.e).flatMap(x=>Array.from({length:x.j},(_,i)=>[x.c.k,x.c.f+i])))}
+  return out}
+let HK=.95; // 방금까지 보여 준 순서가 새로 푼 것의 95% 이상이면 그대로 둠. 앱 숫자보다 재료를 더 쓴 직후에는 80%
 function plan(){WADJ=null;FORCE=null;const a=plan1(),A={};for(const k of ['yeop','legend','book']){const p=a.pool0[k]||0;A[k]=p>0?Math.min(1,Math.max(.2,1-Math.max(0,a.left[k]||0)/p)):1}
   const run=(f,w,nh)=>{WADJ=w;FORCE=f;NOH=!!nh;try{const P=plan1();P.val=planVal(P);return P}finally{WADJ=null;FORCE=null;NOH=false}};
   let best=run(null,A);const tryP=P=>{if(P.val>best.val*1.02+1e-9)best=P};a.val=planVal(a);tryP(a);
-  // 목표 몫을 안 떼어 두는 계획, 희귀 가호(재료가 거의 안 듦)부터 하는 계획도 후보에 넣음
-  const RG=['가호 희귀 도깨비1','가호 희귀 나비2','가호 희귀 나비3'].map(k=>[k,S.lv[k]]);tryP(run(null,A,1));tryP(run(RG,A));tryP(run(RG,A,1));
-  const ks=new Set([...['팔찌','갑옷','장갑','각반'].map(n=>({key:n+' 교체'})),...a.goals,...best.goals,...best.steps,...a.steps].map(x=>x.key));for(const k of [...ks].slice(0,14))tryP(run([[k,S.lv[k]]],A));
+  const RG=['가호 희귀 도깨비1','가호 희귀 나비2','가호 희귀 나비3'].map(k=>[k,S.lv[k]]);
+  for(const f of knap(a)){const P=run(f,A,1);if(P.val>best.val*1.001+1e-9)best=P}
   const seq=P=>P.steps.map(x=>[x.key,x.from]);for(let z=0;z<2;z++){const P=run(seq(best),A);if(P.val>best.val+1e-9)best=P;else break}
-  // 고른 계획 앞에 다른 강화를 하나씩 끼워 보고 합계가 늘면 바꿈(더 안 늘 때까지, 최대 4바퀴)
-  const kc=[...new Set([...RG.map(x=>x[0]),...a.goals.map(x=>x.key),...best.goals.map(x=>x.key),...best.steps.map(x=>x.key),...a.steps.map(x=>x.key),...['전설 반지','전설 귀걸이','전설 팔찌','전설 허리띠','여명 돌파','돌풍 강격|돌파'].filter(k=>S.lv[k]!=null)])].slice(0,14);
-  const t0=performance.now(),climb=P=>{for(let z=0;z<3;z++){let up=false;for(const k of kc){if(performance.now()-t0>500)return P;const Q=run([[k,S.lv[k]],...seq(P)],A,1);if(Q.val>P.val*1.005+1e-9){P=Q;up=true}}if(!up)break}return P};
-  {const c0=best;best=climb(best);if(a!==c0){const Q=climb(a);if(Q.val>best.val*1.002)best=Q}const Q=climb(run(RG,A,1));if(Q.val>best.val*1.002)best=Q} // 출발점을 바꿔 세 번(한 곳에서만 찾으면 큰 것 하나에 묶여 못 벗어남)
   {const P=run([...RG,...seq(best).filter(x=>!RG.some(g=>g[0]===x[0]))],A);if(P.val>=best.val*.98)best=P} // 희귀 가호를 앞에 넣어도 거의 안 줄면 넣음
   {const q={},o=[];best.steps.forEach(x=>(q[x.key]=q[x.key]||[]).push(x));for(;;){let bk=null,br=-1,bn=0;for(const k in q){let v=0,w=0;q[k].forEach((x,i)=>{v+=x.val;w+=x.w;if(v/w>br*(1+1e-9)){br=v/w;bk=k;bn=i+1}})}if(!bk)break;q[bk].splice(0,bn).forEach(x=>o.push([x.key,x.from]));if(!q[bk].length)delete q[bk]}
    const P=run(o,A);if(P.val>=best.val*.995)best=P} // 무엇을 할지 고른 뒤, 재료에 비해 많이 오르는 것부터 줄 세움(한 줄에서 이어지는 단계는 묶어서)
   // 고른 순서를 그대로 두고 남는 재료로 더 할 수 있는 것 채우기
-  const id=S.view+S.hd;if(KEEP&&KEEP.id===id&&KEEP.L.length){const K=run(KEEP.L,A);if(K.val>=best.val*.97)best=K}
+  const id=S.view+S.hd;if(KEEP&&KEEP.id===id&&KEEP.L.length){const K=run(KEEP.L,A);if(K.val>=best.val*HK)best=K}HK=.95;
   return best}
 // 12-24 본인 질문(생명의 정수를 금전으로 사라는 거냐)에서 발견: 12/29까지는 금전 1만 = 요혼석 400(금옥이 상자)이라 정수·재료를 금전으로 사면 손해. 내일부터 남은 날 몫을 계획에서 뺌(오늘 몫은 상점 체크로 이미 셈)
 function geumokKeep(){const U=Date.UTC(2026,11,29,20),d=t=>Math.floor((t+3*36e5)/864e5);return Date.now()<U?1e4*Math.max(0,d(U-1)-d(Date.now())):0}
@@ -661,7 +675,7 @@ function plan1(){
       const mb=Math.min(sh,bb);if(mb>1e-6){o[k]-=mb;o.cf_bbox=(o.cf_bbox||0)+mb;bb-=mb;sh-=mb;buy.bbox=(buy.bbox||0)+Math.ceil(mb*100-1e-6)}
       if(sh>1e-6){const n=Math.ceil(sh*100-1e-6);o[k]-=sh;o.geum=(o.geum||0)+n*cfp(t);buy[k]=n}}
     return {c:o,buy,eb}};
-  const fits=(c,base=left)=>{const a=adj(c,base).c;return Object.keys(a).every(k=>(base[k]||0)>=a[k]-1e-6)};
+  const TOL={yohon:3,cheon:1,legend:1,book:1,yeop:3e4},fits=(c,base=left)=>{const a=adj(c,base).c;return Object.keys(a).every(k=>(base[k]||0)>=a[k]-(FORCE&&TOL[k]||1e-6))}; // 재료 칸을 반올림해 몇 개 차이로 순서가 통째로 바뀌는 것을 막음
   CTX={w:c=>wcost(adj(c).c),fit:c=>fits(c),g:c=>adj(c).c.geum||0};
   // 한 트랙에서 다음 1~3단계를 묶어 보고 가장 좋은 묶음의 효율을 그 트랙 점수로 씀(앞이 싸고 뒤가 큰 경우를 놓치지 않게)
   // 정렬 기준(본인 12-22): 깡공 1순위, 전투력 2순위 → 재화당 공격력이 큰 것 먼저, 같거나 둘 다 0이면 재화당 전투력
@@ -756,7 +770,7 @@ function draw(){drawSw();
   // 12-24: 같은 것(기운 레벨 등)이 3줄 넘게 이어지면 첫 줄만 두고 나머지는 한 줄로 합침. runLen: 그 자리에서 이어지는 수, -1이면 이미 합쳐진 줄
   const buyTx=(R)=>{const g=R.reduce((a,x)=>a+(x.c.geum||0),0),n={};R.forEach(x=>{for(const k in x.buy||{})n[k]=(n[k]||0)+x.buy[k]});const t=Object.keys(n).filter(k=>MKT[k]||k==='ebox'||k.startsWith('cf_')&&CFT[k.slice(3)]).map(k=>k==='ebox'?`기운 선택 상자 ${n[k]}개 열기`:`거래소에서 ${MKT[k]?MKT[k][0]:'파랑 '+CFT[k.slice(3)][0]} ${n[k].toLocaleString()}개`);return g>0?`<span class="gbuy">금전 ${Math.round(g).toLocaleString()} 듦${t.length?' · '+t.join(' · '):''}</span>`:''};
   // 엽전이 아직 모자란 줄: 얼마나 더 사냥해야 하는지
-{let run=P.y0,rr=P.r0,ho=P.h0,owe=0,oh=0;const bad={};P.steps.forEach(x=>{const y=x.c.yeop||0,g=x.c.rgaho||0,q=x.c.yohon||0;x.rg=g>rr?Math.min(Math.ceil(g),Math.ceil(g-rr)):0;rr=Math.max(0,rr-g);x.ye=x.yo=x.tr=0;x.no=bad[x.key]||y>run+1||q>ho+.5;
+{let run=P.y0,rr=P.r0,ho=P.h0,owe=0,oh=0;const bad={};P.steps.forEach(x=>{const y=x.c.yeop||0,g=x.c.rgaho||0,q=x.c.yohon||0;x.rg=g>rr?Math.min(Math.ceil(g),Math.ceil(g-rr)):0;rr=Math.max(0,rr-g);x.ye=x.yo=x.tr=0;x.no=bad[x.key]||y>run+3e4||q>ho+3;
       if(x.no&&!bad[x.key]&&x.rate&&x.worst>1){const T=expTries(x),k=Math.floor(Math.min(q?ho/(q/T):99,y?run/(y/T):99)+.05);if(k>=1){x.no=false;x.tr=k;x.av=T}} // 확률 돌파: 한 번이라도 시도할 수 있으면 지금 할 것(실패해도 쌓임)
       if(x.no)bad[x.key]=1;else{run=Math.max(0,run-y);ho=Math.max(0,ho+(x.back||0)-q)}});
     P.steps.filter(x=>x.no).forEach(x=>{const y=x.c.yeop||0,q=x.c.yohon||0;owe+=Math.max(0,y-run);run=Math.max(0,run-y);oh+=Math.max(0,q-ho);ho=Math.max(0,ho-q);x.ye=y?owe:0;x.yo=q?Math.ceil(oh):0});
@@ -786,7 +800,7 @@ function draw(){drawSw();
     btn.replaceWith(box);const [ok,no]=box.querySelectorAll('button'),inp=box.querySelector('input');inp.focus();
     ok.onclick=()=>{const n=Math.min(pity?x.worst:999,Math.max(1,Math.round(+inp.value||1)));doneStep(x,n)};no.onclick=()=>draw()});
   const u=S.undo[S.undo.length-1];$('undo').innerHTML=MSG?`<span>${MSG}</span>${u&&!MSG.startsWith('되돌렸')?'<button class="uB">되돌리기</button>':''}`:'';$('undo2').innerHTML=u?`<span>마지막: ${u.label}</span><button class="uB">되돌리기</button>`:'';
-  document.querySelectorAll('.uB').forEach(b=>b.onclick=()=>{const v=S.undo.pop();if(!v)return;S.m=v.m;S.cf=v.cf;S.lv=v.lv;S.ck=v.ck;S.ckd=v.ckd;S.autoK=v.autoK||{};if(v.so)S.so=v.so;if(v.bx)S.bx=v.bx;if(v.cur)S.cur=v.cur;if('now' in v)S.now=v.now;if('hd' in v){S.hd=v.hd;S.cp=v.cp;setRaid()}MSG=`되돌렸어요: ${v.label}`;save();fillInputs();draw();drawState()});
+  document.querySelectorAll('.uB').forEach(b=>b.onclick=()=>{const v=S.undo.pop();if(!v)return;S.m=v.m;S.cf=v.cf;S.lv=v.lv;S.ck=v.ck;S.ckd=v.ckd;S.autoK=v.autoK||{};if(v.so)S.so=v.so;if(v.bx)S.bx=v.bx;if(v.keep)KEEP=v.keep;if(v.cur)S.cur=v.cur;if('now' in v)S.now=v.now;if('hd' in v){S.hd=v.hd;S.cp=v.cp;setRaid()}MSG=`되돌렸어요: ${v.label}`;save();fillInputs();draw();drawState()});
   document.querySelectorAll('.it b').forEach(b=>b.onclick=()=>b.parentNode.classList.toggle('open'));
   {const n=+S.m.box||0,L=P.hs.filter(x=>x.eb&&Object.keys(x.eb).length),q={};L.forEach(x=>{for(const k in x.eb)q[k]=(q[k]||0)+x.eb[k]});const ks=Object.keys(q);
     $('boxP').style.display=n?'':'none';$('boxP').innerHTML=ks.length?`기운 선택 상자 ${n}개 → <b>${ks.map(k=>NAME[k]+' '+q[k]+'개').join(' · ')}</b><br>'${L[0].n}' 할 때 여세요.`:`기운 선택 상자 ${n}개 → <b>아직 열지 말고 두기</b>`}
