@@ -481,7 +481,7 @@ const gokNeed=()=>{let g=0;for(const t of tracks()){const k=S.lv[t.key]||0;if(!/
 const YD={atk:30,def:30,hp:30,reg:30,pa:20,pd:20,own:0},YDN=40; // 09:56 본인: 40개 사서 자연 회복 30까지 끝, 남은 연단고 0
 // 12-24 21:19 본인: '최대 몇 개, 무슨 순서로 사라'가 바로 보이게(설명 글·i에 숨기지 말 것). [재화, 이름, 최대, 값] 순서 = 화면 순서
 const joQ=x=>Math.min(100,x[3]-joN(x)),joBuy=(id,t,d)=>{S.jo={...(S.jo||{})};S.jb={...(S.jb||{})};if(d>0){const x=joC(t);if(!x)return;const q=joQ(x);S.jb[id]=[x[0],q];S.jo[x[0]]=joN(x)+q}else{const b=S.jb[id];if(!b)return;const x=JO.find(z=>z[0]===b[0]);S.jo[b[0]]=Math.max(0,joN(x)-b[1]);delete S.jb[id]}};
-const joRow=(id,t)=>{const b=S.ck.w[id]&&(S.jb||{})[id],x=b?JO.find(z=>z[0]===b[0]):joC(t);if(!x)return null;const q=b?b[1]:joQ(x);return [id,x[2]+' 조각',q+'개',(q*x[5]).toLocaleString()]};
+const joRow=(id,t)=>{const b=S.ck.w[id]&&(S.jb||{})[id],x=b?JO.find(z=>z[0]===b[0]):joC(t);if(!x)return null;const q=b?b[1]:joQ(x);return [id,x[2]+` 조각 → ${joN(x)+(b?0:q)>=x[3]?'':x[3]+'개 되면 '}안 껴도 공격력 +${x[7]}`,q+'개',(q*x[5]).toLocaleString()]};
 const BUY={d:[['비경',()=>{const b=biB();return b.r?['d_bi',`지원 ${b.st}단계 1시간`,`요혼석 약 ${Math.round(b.r/5)*5}개`,'']:null}],['금전',['d_geumok','금옥이 상자','2개','10,000']],['단각',['d_yohon','요혼석','100개','1,000'],['d_yeop','엽전','100만','1,000'],['d_legend','전설 비법서','10개','1,000'],['d_gaho','전설 가호 정수','10개','1,000'],['d_heuk','흑전','500개','6,000'],['d_book','도술 요령서','30개','3,000']],['낙화의 증표',['d_nak','엽전 랜덤 상자','5개','1,500']]],
  w:[['정제된 화금석',['w_yeonyo2','요혼석','50개','100'],['w_yeongok','초승달 곡옥(무결 ×10을 15번 사서 교환)','50개','1,500'],['w_yeonbi','전설 비법서','50개','500'],['w_yeondo','무기 도안 상자(지팡이)','1개','1,500']],['혼탁한 화금석',['w_yeonyo','요혼석','50개','500'],['w_yeonreg','하급 연단고 → 체력 자연 회복 30레벨까지',YDN+'개',(YDN*10).toLocaleString()]],
   ['흑전',['w_heuk','요혼석','300개','300'],['w_heukye','엽전','300만','300'],['w_gok','초승달 곡옥','50개','1,500']],['엽전',['w_cheon1','천요석(10만짜리만)','20개','200만'],['w_book','도술 요령서','30개','150만']],['단각',['w_jeong','기운 정수','10번','100']],
@@ -494,6 +494,7 @@ function laterNeed(){const A=swapTo('aoe').A,o={book:0,yohon:0,cheon:0,yeop:0},L
   // 스타일 강화는 1/6에 통합돼서(제일 높은 단계를 같이 씀) 따로 셈 안 함
   for(const k in o)o[k]=Math.ceil(o[k]);return {...o,L}}
 // 금전으로 자동 구매하지 않는 것(본인 12-23: 금전은 유료 재화). 모자라면 모으는 목표로만 보임
+// 12-25 14:39 본인 '태양은 금전 대비 별로라 미뤘나': 460금전 기준 1단계 Lv0→10 약 6,155금전 = 전투력 +608·공격력 +14, 2단계 Lv0→10 약 26,450금전 = +745·+31. 금옥이(1만 = 요혼석 400)는 가호 +39→49면 전투력 +1,017·공격력 +81 → 12/29까지 금옥이 먼저, 그 뒤에도 1단계까지만
 const NOGOLD={cheon:1,gok:1,sun:1};
 const S=JSON.parse(localStorage.getItem('kkaebi')||'{}');
 S.m=S.m||{};S.lv=S.lv||{};S.g=S.g||{};S.paste=S.paste||{single:{},aoe:{}};S.deck='aoe';S.ck=S.ck||{d:{},w:{}};S.ckd=S.ckd||{};S.undo=S.undo||[];S.autoK=S.autoK||{};S.cf=S.cf||{cheol:[2,17,234],ot:[15,6,268],pi:[14,15,259],bo:[5,15,269],box:157}; // 기본값: 12-22 본인 캡처
