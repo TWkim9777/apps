@@ -143,19 +143,19 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   </div>
 
   <div class="col cR">
-  <div class="card" id="matC">
-    <h2>지금 가진 재료</h2>
+  <div class="card" id="swC">
+    <h2>덱 바꾸기 <span class="i" id="swI">i<span class="tip">· 가려는 곳을 누르면 맞바꿀 ★이 나와요. 게임에서 바꾼 뒤 '다 바꿨어요'를 누르세요.<br>· ★은 특별끼리, 일반끼리만 바뀌어요. 1/13 점검 전까지 0금전.<br>· 덱을 바꿔 놔도 강화 계획은 안 바뀌어요.</span></span></h2>
+    <div class="seg" id="swS"></div><div id="swB"></div>
+  </div>
+
+  <details class="card" id="matC" data-f="mat">
+    <summary class="h">지금 가진 재료 <span class="cnt" id="matN"></span></summary>
     <div class="sync" id="sync"></div>
     <div class="capbar"><label class="btn capb">캡처로 채우기<input type="file" id="capF" accept="image/*" multiple hidden></label><span class="i" id="capI">i<span class="tip">· 재화 목록(▲)을 펼치고 가방을 내려 가며 3장쯤 찍어 한 번에 올려요.<br>· 원본만 돼요. 카톡으로 받은 사진은 못 읽어요.<br>· '확인'이 붙은 줄은 게임 숫자와 맞는지 보세요.</span></span></div>
     <div id="capOut"></div>
     <div class="mats" id="mats"></div>
     <div class="hold" id="boxP"></div>
-  </div>
-
-  <div class="card" id="swC">
-    <h2>덱 바꾸기 <span class="i" id="swI">i<span class="tip">· 가려는 곳을 누르면 맞바꿀 ★이 나와요. 게임에서 바꾼 뒤 '다 바꿨어요'를 누르세요.<br>· ★은 특별끼리, 일반끼리만 바뀌어요. 1/13 점검 전까지 0금전.<br>· 덱을 바꿔 놔도 강화 계획은 안 바뀌어요.</span></span></h2>
-    <div class="seg" id="swS"></div><div id="swB"></div>
-  </div>
+  </details>
   </div>
 
   <div class="col cB">
@@ -615,6 +615,9 @@ function fixCap13(o){if(o.cap1027)return false;o.cap1027=1;o.bx={...(o.bx||{}),r
 function fixCap14(o){let k=0;for(const [n,c,l] of [['ear',861,'일반 요귀 피해 1.69% · 공격력 202'],['ringo',896,'일반 요귀 피해 1.06% · 공격력 191+292']]){const x=(o.rt||{})[n];if(x&&+x.c===c&&!x.l){x.l=l;k=1}}return k}
 if(!S.cap1027){snap('12-25 10:27 재조율권 맞춤');fixCap13(S);save()}
 if(fixCap14(S))save();
+// 12-25 14:10 본인 캡처: 천벌 53단계 15분 23초·1,144마리·엽전 106,621(분당 74.4). 물약 칸이 잘려서 줄었는지는 모름(q)
+function fixCap15(o){if(o.cap1410)return false;o.cap1410=1;o.hunt=o.hunt||[];if(!o.hunt.some(h=>h.kill===1144&&h.st===53))o.hunt.push({t:Date.UTC(2026,11,25,5,10),st:53,sec:923,kill:1144,yeop:106621,hd:o.hd||'cb',q:1});return true}
+if(!S.cap1410){fixCap15(S);save()}
 // 12-24 쇼케이스(게임뷰 63520): 1/6에 도술 강화 단계를 모든 스타일이 같이 쓰고, 한 스타일을 뺀 나머지에 쓴 요령서·요혼석·엽전을 돌려줌 → 그때까지 스타일 강화는 계획에서 뺌. 1/6 뒤 실제 단계·비용을 확인하고 다시 넣을 것
 const isSty=n=>/^(강타|헌신|강인|절명|저격|파멸) 강화$/.test(n);
 // 12-24 19:27 본인 '돌풍 강격 시도하라 해서 2번 실패했더니 리스트에서 사라졌다' → 실패 횟수를 기억함. 게임 '돌파 보장 n/5'와 같음(실패가 쌓이면 남은 평균 시도가 줄고, 다 차면 100%)
@@ -686,6 +689,7 @@ document.querySelectorAll('details').forEach((d,i)=>{const k=d.dataset.f||(d.que
 let LASTP=null,MSG='',DRT=0;const drawL=()=>{clearTimeout(DRT);DRT=setTimeout(draw,250)};
 // 게임과 맞춘 날: 수요일 초기화 뒤 한 번 게임 숫자로 맞추면 '자동' 표시가 지워짐
 function drawSync(){const el=$('sync');if(!el)return;const at=S.syncAt,days=at?Math.floor((Date.now()-at)/864e5):null,n=Object.keys(S.autoK).length;
+  $('matN').textContent=[['yohon','요혼석',''],['yeop','엽전','만'],['geum','금전','']].map(([k,l,u])=>l+' '+fmt(+S.m[k]||0)+u).join(' · ')+(days==null||days>=7?' · 맞출 때 됨':'');
   el.className='sync'+(days==null||days>=7?' old':'');
   el.innerHTML=`<span>${at?`게임과 맞춘 날 ${new Date(at+9*3600e3).toISOString().slice(5,10).replace('-','/')} (${days}일 전)`:'아직 게임과 맞춘 적 없음'}${n?` · 그 뒤 자동으로 바뀐 칸 ${n}개`:''}</span><button id="syncB">다 맞췄어요</button>`;
   $('syncB').onclick=()=>{S.syncAt=Date.now();S.autoK={};MSG='';save();fillInputs();draw()}}
@@ -1232,7 +1236,7 @@ function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 �
 // 12-24 본인 요청: 고를 때 이 기기 시각·어느 쪽이 최신인지·무엇이 다른지 보이게. 이 기기 시각 = 이 기기에서 마지막으로 고친 때(Y.mod, V80부터 남음), 시트 시각 = 저장된 때(고치고 2초 뒤)
 const yTs=a=>{const m=/(\d+)\/(\d+) (\d+):(\d+)/.exec(a||'');if(!m)return 0;const y=new Date(Date.now()+9*36e5).getUTCFullYear(),f=y=>Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);return f(y)>Date.now()+864e5?f(y-1):f(y)};
 const yWhen=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0'),m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}<small>${m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}</small>`};
-function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);fixCap13(a);fixCap14(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
+function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);fixCap13(a);fixCap14(a);fixCap15(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
   ad('전투력',a.cp,b.cp);for(const [k,n] of [['atk','공격력'],['crit','치명타 적중'],['cd','치명타 피해']])ad(n,(a.st||{})[k]||ST0[k],stv(k));for(const [k,n] of MATS)ad(n,a.m[k]??'',b.m[k]??'');
   for(const k in b.lv)if(k!=='무기 변경'&&k!=='무기 각성')ad(k.endsWith('|돌파')?k.slice(0,-3)+' ★':k.replace('|',' ')+(ENH[k]?' +':''),(a.lv||{})[k],b.lv[k]);
   const bought=q=>SHOP[q].forEach(it=>{const x=!!((a.ck||{})[q]||{})[it.id],y=!!b.ck[q][it.id];if(x!==y)o.push([it.t,x?'샀음':'안 샀음',y?'샀음':'안 샀음'])});
