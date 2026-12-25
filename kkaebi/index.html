@@ -587,6 +587,9 @@ function fixCap7(o){if(o.cap0906)return false;o.cap0906=1;if(Date.now()>=Date.UT
   for(const id of ['w_yeonyo','w_yeonyo2'])if(!w[id]){w[id]=true;d[id]={yohon:50};if(o.m)o.m.yohon=String((+o.m.yohon||0)+50)}
   o.cu={...(o.cu||{}),hon:4823,jeong:3937-(w.w_yeongok?1500:0)-(w.w_yeonbi?500:0)-(w.w_yeondo?1500:0)};return true}
 if(!S.cap0906){resetCheck();snap('12-25 09:06 화금석 맞춤');fixCap7(S);save()}
+// 12-25 09:13 본인: 이번 주 천요석 제작 100개를 다 만들었고 지금 20개
+function fixCap8(o){if(o.cap0913)return false;o.cap0913=1;if(Date.now()>=Date.UTC(2026,11,29,20))return true;o.ck=o.ck||{};o.ck.dosa=100;if(o.m)o.m.cheon='20';return true}
+if(!S.cap0913){resetCheck();snap('12-25 09:13 천요석 맞춤');fixCap8(S);save()}
 // 12-24 쇼케이스(게임뷰 63520): 1/6에 도술 강화 단계를 모든 스타일이 같이 쓰고, 한 스타일을 뺀 나머지에 쓴 요령서·요혼석·엽전을 돌려줌 → 그때까지 스타일 강화는 계획에서 뺌. 1/6 뒤 실제 단계·비용을 확인하고 다시 넣을 것
 const isSty=n=>/^(강타|헌신|강인|절명|저격|파멸) 강화$/.test(n);
 // 12-24 19:27 본인 '돌풍 강격 시도하라 해서 2번 실패했더니 리스트에서 사라졌다' → 실패 횟수를 기억함. 게임 '돌파 보장 n/5'와 같음(실패가 쌓이면 남은 평균 시도가 줄고, 다 차면 100%)
@@ -594,8 +597,8 @@ const isSty=n=>/^(강타|헌신|강인|절명|저격|파멸) 강화$/.test(n);
 let PIN=[];const flOf=(key,s)=>{const f=(S.fl||{})[key];return f&&f.s===s?+f.n||0:0},isPin=key=>flOf(key,S.lv[key]||0)>0&&!S.fl[key].off;
 const flAdj=(key,s,g)=>{const n=flOf(key,s);if(!n||!(g.rate&&g.worst>1))return g;const w=Math.max(1,g.worst-n),q=expTries({rate:g.rate,worst:w})/expTries(g),c={};for(const k in g.c)c[k]=g.c[k]*q;return {...g,c,worst:w,fl:n,w0:g.worst,r0:g.rate,rate:w>1?g.rate:1}};
 const tryOf=x=>{const b=x.raw||x.c,T=expTries(x),c={};for(const k in b)if(k!=='dosa')c[k]=Math.round(b[k]/T*10)/10;return c};
-// 천요석이 모자라면 만든 것으로 침(요혼석 10·엽전 5만)
-const craft=c=>{const o={...c},sh=Math.max(0,Math.ceil((o.cheon||0)-(+S.m.cheon||0)-1e-6));if(sh){o.cheon-=sh;o.yohon=(o.yohon||0)+10*sh;o.yeop=(o.yeop||0)+5e4*sh;o.dosa=sh}return o};
+// 천요석이 모자라면 이번 주 남은 제작 몫까지만 만든 것으로 침(요혼석 10·엽전 5만, 주 100개)
+const craft=c=>{const o={...c},sh=Math.min(Math.max(0,100-(S.ck.dosa||0)),Math.max(0,Math.ceil((o.cheon||0)-(+S.m.cheon||0)-1e-6)));if(sh){o.cheon-=sh;o.yohon=(o.yohon||0)+10*sh;o.yeop=(o.yeop||0)+5e4*sh;o.dosa=sh}return o};
 const pinSt=()=>{tracks();return PIN.map(t=>{const s=S.lv[t.key]||0,g=t.next(s);return g?{...g,key:t.key,from:s,n:stepName(t,s)}:null}).filter(Boolean)};
 function failStep(x,k){const c=tryOf(x),t={};for(const z in c)t[z]=c[z]*k;snap(x.n+' 실패');const o=S.fl=S.fl||{},n=flOf(x.key,x.from)+k,d=applyDelta(craft(t),-1),m=(x.w0||x.worst)-1;o[x.key]={s:x.from,n:Math.min(n,m)};MSG=`${x.n} 실패 ${Math.min(n,m)}/${m}: ${deltaText(d)}`;save();fillInputs();draw();drawState()}
 // 트랙: 지금 단계에서 다음 단계 값을 돌려주는 것들
@@ -1190,7 +1193,7 @@ function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 �
 // 12-24 본인 요청: 고를 때 이 기기 시각·어느 쪽이 최신인지·무엇이 다른지 보이게. 이 기기 시각 = 이 기기에서 마지막으로 고친 때(Y.mod, V80부터 남음), 시트 시각 = 저장된 때(고치고 2초 뒤)
 const yTs=a=>{const m=/(\d+)\/(\d+) (\d+):(\d+)/.exec(a||'');if(!m)return 0;const y=new Date(Date.now()+9*36e5).getUTCFullYear(),f=y=>Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);return f(y)>Date.now()+864e5?f(y-1):f(y)};
 const yWhen=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0'),m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}<small>${m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}</small>`};
-function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
+function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
   ad('전투력',a.cp,b.cp);for(const [k,n] of [['atk','공격력'],['crit','치명타 적중'],['cd','치명타 피해']])ad(n,(a.st||{})[k]||ST0[k],stv(k));for(const [k,n] of MATS)ad(n,a.m[k]??'',b.m[k]??'');
   for(const k in b.lv)if(k!=='무기 변경'&&k!=='무기 각성')ad(k.endsWith('|돌파')?k.slice(0,-3)+' ★':k.replace('|',' ')+(ENH[k]?' +':''),(a.lv||{})[k],b.lv[k]);
   const bought=q=>SHOP[q].forEach(it=>{const x=!!((a.ck||{})[q]||{})[it.id],y=!!b.ck[q][it.id];if(x!==y)o.push([it.t,x?'샀음':'안 샀음',y?'샀음':'안 샀음'])});

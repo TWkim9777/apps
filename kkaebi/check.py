@@ -24,11 +24,12 @@ JS=r"""()=>{const bad=[],W={'요혼석':'yohon','엽전':'yeop','전설 비법�
  // 계획: 가진 것(상점 몫 포함)보다 많이 쓰면 안 됨
  const P=LASTP,o={...P.o0};for(const x of P.steps){if(x.no||x.tr||x.rg)continue;for(const k of ['legend','book','gaho','hgaho','gok'])if(x.c[k])o[k]=(o[k]||0)-x.c[k]}
  for(const k of ['legend','book','gaho','hgaho','gok'])if(o[k]<-3)bad.push('가진 것보다 많이 씀 '+k+' '+o[k]);
+ {const c0=S.m.cheon,d0=S.ck.dosa;S.m.cheon='20';S.ck.dosa=100;if(craft({cheon:30}).dosa)bad.push('제작 한도를 다 썼는데 천요석을 만들라고 함');S.m.cheon=c0;S.ck.dosa=d0}
  const B=biB(),dl=$('shop_d').innerText;if(B.r&&!dl.includes('지원 '+B.st+'단계'))bad.push('비경 추천 단계가 기록과 다름');if(B.r&&(+S.cp||0)<BIR[B.st][0])bad.push('전투력이 모자란 비경을 추천함');
  return bad}"""
 # 본인이 보내 준 자료가 앱에 들어 있는지(누락 검사). 새 자료를 받으면 여기에 한 줄 추가하고, 못 넣은 건 받은자료.md '아직 안 넣음'에 적을 것
 GOT=[('19:31 비경 9단계 10분 요혼석 23',"biL().some(x=>x.st===9&&x.yo===23)"),('19:26 돌풍 강격 실패 2번',"S.lv['돌풍 강격|돌파']>5||flOf('돌풍 강격|돌파',5)>=2"),('19:15 혼탁 5,323·정제 4,037',"CU['혼탁한 화금석'][1]===5323&&CU['정제된 화금석'][1]===4037"),
- ('17:28 도술 조각 수',"JO.find(x=>x[2]==='약점 베기')[4]===438&&JO.find(x=>x[2]==='요혼격')[4]===404"),('17:29 장비 추가 효과 6부위',"RT.map(x=>x[3]).join()==='371,958,1415,416,517,584'"),('12-25 09:06 연단 레벨·화금석',"YD.atk===30&&YD.reg===26&&YDN===40&&(Date.now()>=Date.UTC(2026,11,29,20)||(cuN('hon')===4823&&cuN('jeong')===3937&&S.ck.w.w_yeonyo&&S.ck.w.w_yeonyo2))"),('재조율 상자 131개',"boxN('rejo')===131"),
+ ('17:28 도술 조각 수',"JO.find(x=>x[2]==='약점 베기')[4]===438&&JO.find(x=>x[2]==='요혼격')[4]===404"),('17:29 장비 추가 효과 6부위',"RT.map(x=>x[3]).join()==='371,958,1415,416,517,584'"),('12-25 09:06 연단 레벨·화금석',"YD.atk===30&&YD.reg===26&&YDN===40&&(Date.now()>=Date.UTC(2026,11,29,20)||(cuN('hon')===4823&&cuN('jeong')===3937&&S.ck.w.w_yeonyo&&S.ck.w.w_yeonyo2))"),('12-25 09:13 천요석 20·제작 100 다 씀',"Date.now()>=Date.UTC(2026,11,29,20)||(S.m.cheon==='20'&&S.ck.dosa===100)"),('재조율 상자 131개',"boxN('rejo')===131"),
  ('52단계 229분 사냥',"S.hunt.some(h=>h.st===52&&h.kill===16649)"),('53단계 물약 없이 못 버팀',"S.hunt.some(h=>h.st===53&&h.bad)"),('초기화 오전 5시',"/05시|오전 5시|4\\*36e5/.test(document.documentElement.innerHTML)"),('무기 각성 1단계',"S.lv['무기 각성']===1")]
 SNAP="()=>JSON.stringify([S.m,S.jo||{},S.cu||{},+S.wd||0,S.cf,(S.ck.on||{})])"
 random.seed(int(sys.argv[1]) if len(sys.argv)>1 else 7);fail=[]
