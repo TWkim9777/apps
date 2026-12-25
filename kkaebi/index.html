@@ -622,7 +622,11 @@ if(!S.cap1410){fixCap15(S);save()}
 // 12-25 14:48 본인 캡처: 천벌 54단계 11분 34초·842마리·엽전 79,264(분당 72.8). 물약 칸 462·0·102(첫 물약이 줄었는지는 모름 q), 전투력 602,151
 function fixCap16(o){if(o.cap1448)return false;o.cap1448=1;o.hunt=o.hunt||[];if(!o.hunt.some(h=>h.kill===842&&h.st===54))o.hunt.push({t:Date.UTC(2026,11,25,5,48),st:54,sec:694,kill:842,yeop:79264,hd:o.hd||'cb',q:1});if(+o.cp===601620)o.cp=602151;return true}
 if(!S.cap1448){fixCap16(S);save()}
+// 12-25 15:19 본인 '54단계 최종': 42분 19초·3,038마리·엽전 287,450(분당 71.8, 14:48 측정이 이어진 것이라 바꿈). 첫 물약 462 → 460(31분에 2개 = 시간당 4개쯤)이라 460개 남은 동안은 자리 비워도 됨으로 봄. 전투력 602,306
+function fixCap17(o){if(o.cap1519)return false;o.cap1519=1;o.hunt=(o.hunt||[]).filter(h=>!(h.st===54&&h.kill===842));if(!o.hunt.some(h=>h.kill===3038))o.hunt.push({t:Date.UTC(2026,11,25,6,19),st:54,sec:2539,kill:3038,yeop:287450,hd:o.hd||'cb'});if(+o.cp===602151)o.cp=602306;return true}
+if(!S.cap1519){fixCap17(S);save()}
 // 12-24 쇼케이스(게임뷰 63520): 1/6에 도술 강화 단계를 모든 스타일이 같이 쓰고, 한 스타일을 뺀 나머지에 쓴 요령서·요혼석·엽전을 돌려줌 → 그때까지 스타일 강화는 계획에서 뺌. 1/6 뒤 실제 단계·비용을 확인하고 다시 넣을 것
+// 12-25 15:19 본인 '강인을 뺄지 더 올릴지', '조화의 파동이 사기라던데'. 깨비지지 덱 계산식(1마리·1분, 지금 ★·강타·헌신·파멸 49·강인 29) 딜/회복/보호막: 지금 417/476/434 · 강인 49 424/476/524(요령서 225·요혼석 700·엽전 946만) · 방패→검기 폭발 ★6 448/476/0 · 생명의 흐름→조화의 파동 ★0 442/380/434, ★6 499/476/434(가까운 1마리만 때림, 금전 10만 또는 흑전 1만)
 const isSty=n=>/^(강타|헌신|강인|절명|저격|파멸) 강화$/.test(n);
 // 12-24 19:27 본인 '돌풍 강격 시도하라 해서 2번 실패했더니 리스트에서 사라졌다' → 실패 횟수를 기억함. 게임 '돌파 보장 n/5'와 같음(실패가 쌓이면 남은 평균 시도가 줄고, 다 차면 100%)
 // S.fl[key]={s:단계,n:실패 수,off:1이면 나중에}. 시작한 돌파는 끝날 때까지 맨 위에 두고 그 재료를 먼저 떼어 놓음
@@ -1240,7 +1244,7 @@ function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 �
 // 12-24 본인 요청: 고를 때 이 기기 시각·어느 쪽이 최신인지·무엇이 다른지 보이게. 이 기기 시각 = 이 기기에서 마지막으로 고친 때(Y.mod, V80부터 남음), 시트 시각 = 저장된 때(고치고 2초 뒤)
 const yTs=a=>{const m=/(\d+)\/(\d+) (\d+):(\d+)/.exec(a||'');if(!m)return 0;const y=new Date(Date.now()+9*36e5).getUTCFullYear(),f=y=>Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);return f(y)>Date.now()+864e5?f(y-1):f(y)};
 const yWhen=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0'),m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}<small>${m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}</small>`};
-function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);fixCap13(a);fixCap14(a);fixCap15(a);fixCap16(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
+function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);fixCap13(a);fixCap14(a);fixCap15(a);fixCap16(a);fixCap17(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
   ad('전투력',a.cp,b.cp);for(const [k,n] of [['atk','공격력'],['crit','치명타 적중'],['cd','치명타 피해']])ad(n,(a.st||{})[k]||ST0[k],stv(k));for(const [k,n] of MATS)ad(n,a.m[k]??'',b.m[k]??'');
   for(const k in b.lv)if(k!=='무기 변경'&&k!=='무기 각성')ad(k.endsWith('|돌파')?k.slice(0,-3)+' ★':k.replace('|',' ')+(ENH[k]?' +':''),(a.lv||{})[k],b.lv[k]);
   const bought=q=>SHOP[q].forEach(it=>{const x=!!((a.ck||{})[q]||{})[it.id],y=!!b.ck[q][it.id];if(x!==y)o.push([it.t,x?'샀음':'안 샀음',y?'샀음':'안 샀음'])});

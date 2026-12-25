@@ -1,7 +1,7 @@
 // 고칠 때: index.html 수정 → python3 kkaebi/check.py 통과 확인 → 아래 VERSION 올리기 → 커밋
 // 화면 파일을 폰에 저장해 두고 바로 엽니다. 기록(Apps Script 호출)은 저장하지 않습니다.
 // 화면을 고쳐 올린 뒤 VERSION 숫자를 올리면 다음다음 열 때 새 화면으로 바뀝니다.
-const VERSION = 130;
+const VERSION = 131;
 const CACHE = 'kkaebi-v' + VERSION;
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
