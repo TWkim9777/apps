@@ -50,7 +50,7 @@ with sync_playwright() as w:
             if not pg.evaluate("i=>{const r=BR(i[0]).find(g=>g[1].some(z=>z[0]===i)),x=r[1].find(z=>z[0]===i),h={'금전':'geum','단각':'dan','흑전':'heuk','엽전':'yeop'}[r[0]],v=h?(+S.m[h]||0)*(h==='yeop'?1e4:1):CU[r[0]]?cuN(CU[r[0]][0]):1e9;return v>=num(x[3])}",i):continue
             a=pg.evaluate(SNAP);s=f'.ck input[data-id="{i}"]';pg.click(s);pg.wait_for_timeout(40);c=pg.evaluate(SNAP)
             if pg.locator(s).count()==0:fail.append(f'{r}: 체크하니 줄이 사라짐 {i}');continue
-            pg.click(s);pg.wait_for_timeout(40);z=pg.evaluate(SNAP)
+            pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)");pg.wait_for_timeout(20);pg.click(s);pg.wait_for_timeout(40);z=pg.evaluate(SNAP)
             if a==c and i not in('d_nak','d_bi','w_jeong','w_sangun'):fail.append(f'{r}: 체크해도 아무것도 안 바뀜 {i}')
             import json
             def nz(t):
