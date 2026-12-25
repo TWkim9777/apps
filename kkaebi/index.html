@@ -78,7 +78,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:480px){.two{grid-template-columns:1fr}}
 .hf select,.hf input{color:var(--text)}
 #syTop .box{border:1px solid var(--accent);border-radius:14px;background:var(--card);padding:12px 14px;margin-bottom:12px;font-size:14px}#syTop .box b{display:block;margin-bottom:4px}
-#syTop .pill{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);font-size:12.5px;padding:4px 0;min-height:28px}#syTop .pill::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ok)}#syTop .pill.off::before{background:var(--muted)}#syTop .pill.bad::before{background:var(--warn)}
+#syTop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}#syTop .box{flex:1 1 100%}#syTop .cpb{border:1px solid var(--line);background:none;color:var(--text);font:inherit;font-size:12.5px;border-radius:8px;padding:4px 10px;min-height:32px}#syTop .pill{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);font-size:12.5px;padding:4px 0;min-height:28px}#syTop .pill::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ok)}#syTop .pill.off::before{background:var(--muted)}#syTop .pill.bad::before{background:var(--warn)}
 #syB ol{margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6}#syB li{margin-bottom:8px}#syB input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:14px}
 .yt{margin:8px 0}.yr{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.yr span+span{text-align:right}.yr small{display:block;opacity:.7}.yh{border-top:0;font-weight:700}.yh em{font-style:normal;color:var(--accent)}.yh i{font-style:normal;opacity:.6;font-weight:400}
 /* 폰: 한 줄(덱 바꾸기는 살 것 바로 아래). 넓은 화면: 2단 → 3단 */
@@ -203,7 +203,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 // ── 재료 ──
 const MATS=[['yohon','요혼석'],['cheon','천요석'],['yeop','엽전(만)'],['geum','금전'],['book','도술 요령서'],['legend','전설 비법서'],['gaho','전설 가호 정수'],['hgaho','영웅 가호 정수'],['rgaho','희귀 가호 정수'],['life','생명의 정수'],['yeo','여명의 정수'],['mong','몽환의 정수'],['hong','홍염의 정수'],['sun','태양의 정수'],['box','기운 선택 상자'],['dan','단각'],['heuk','흑전'],['gok','초승달 곡옥']];
 const UNIT={yeop:10000};
-const NAME={dan:'단각',hong:'홍염의 정수',heuk:'흑전',yohon:'요혼석',cheon:'천요석',yeop:'엽전',book:'요령서',legend:'전설 비법서',gaho:'전설 가호 정수',hgaho:'영웅 가호 정수',rgaho:'희귀 가호 정수',life:'생명의 정수',yeo:'여명의 정수',mong:'몽환의 정수',sun:'태양의 정수',geum:'금전',gok:'곡옥',cf_pi:'노랑 피혁',cf_bo:'노랑 보석',cf_ot:'노랑 옷감',cf_cheol:'노랑 철 주괴',cf_box:'보라 선택 상자(노랑 몫)',cf_bbox:'파랑 선택 상자(노랑 몫)',box:'기운 선택 상자'};
+const NAME={dan:'단각',hong:'홍염의 정수',heuk:'흑전',yohon:'요혼석',cheon:'천요석',yeop:'엽전',book:'요령서',legend:'전설 비법서',gaho:'전설 가호 정수',hgaho:'영웅 가호 정수',rgaho:'희귀 가호 정수',life:'생명의 정수',yeo:'여명의 정수',mong:'몽환의 정수',sun:'태양의 정수',geum:'금전',gok:'곡옥',cf_pi:'노랑 피혁',cf_bo:'노랑 보석',cf_ot:'노랑 옷감',cf_cheol:'노랑 철 주괴',cf_box:'보라 선택 상자(노랑 몫)',cf_bbox:'파랑 선택 상자(노랑 몫)',box:'기운 선택 상자',hon:'혼탁한 화금석'};
 // ── 도술 ── g: 영=영웅, 전=전설. lv는 처음 값(내 상태에서 고침)
 // 12-23 본인 최신 = 13:53 게임 화면(04:45·10:04 캡처와 같음). 12-22 18:26 화면은 바뀌기 전. 사냥 = 천벌 덱(바탕), 보스 = 정조준 덱(추가로 찍을 것).
 // 등급·스타일: 깨비지지 도술 도감 12-23 확인(대검 강타·돌풍 강격 전설 강타, 크게 베기 영웅 강타, 방패 밀기 영웅 강인, 기습·환영 참격·심장 절단·내려찍기 영웅 절명). 궁극기(천벌·정조준)는 돌파가 없음
@@ -348,7 +348,9 @@ const ETC={// 12-24 무기는 활(화령궁)로: 사냥 분당 마릿수가 51�
  // 깨비지지 덱 빌더 무기 +10%: 사냥(천벌, 대검6 543%) 파멸 +2.2%·강타 +7.0%·저격 0 / 보스(기습 덱 ★0 864%) 저격 +5.9%·절명 +3.7%·파멸 0
  // 12-24 19:20 본인 '무기 각성도 염두에 두고 있겠지': 변경권으로 무기를 바꿔도 각성이 그대로 옮겨 감(공식 공지 7916) → 활로 바꾸기 전이라도 지금 무기와 같은 것 2개를 만들어 올리면 됨. 귀속도 재료로 됨(12-22 묘선생)
  '무기 각성':{lv:0,name:s=>`무기 각성 ${s}→${s+1}(지금 무기와 같은 도안 ${s+1}개 필요)`,step:s=>s===1?{c:{cf_cheol:40,cf_bo:40,yohon:200,yeop:1500000},cp:cpOf({atk:812}),atk:812,note:'지금 무기와 같은 무기를 2개 만들어 재료로 씀. 도안은 연단 상점 전설 무기 도안 선택 상자(정제 1,500, 주 1개) · 문파 개인상점. 신기 가루 10,000'}:{est:1}},
- '태양 레벨':{lv:0,name:s=>s<10?`태양 기운 1단계 Lv${s}→${s+1}`:s===10?'태양 기운 2단계 돌파':`태양 기운 2단계 Lv${s-11}→${s-10}`,step:s=>sunStep(s)}};
+ '태양 레벨':{lv:0,name:s=>s<10?`태양 기운 1단계 Lv${s}→${s+1}`:s===10?'태양 기운 2단계 돌파':`태양 기운 2단계 Lv${s-11}→${s-10}`,step:s=>sunStep(s)},
+ // 12-25 09:56 본인 'PvP 안 찍으면 다음 레벨 못 간다, 계산식에 들어가 있나': 연단 31~40. 깨비지지 연단 성장 표 — 21~30은 13개·엽전 1.5만, 30 개방 요혼석 750·엽전 380만, 31~40은 16개·2만. 하급 연단고 1개 = 혼탁 10. PvP 능력치가 전투력에 얼마나 드는지는 몰라 0으로 침
+ '연단':{lv:0,name:s=>['연단 PvP 2개 30까지 올리고 31레벨 열기','연단 공격력 30→40','연단 체력 30→40','연단 방어력 30→40','연단 체력 자연 회복 30→40'][s]||'연단 41부터',step:s=>s===0?{c:{hon:2600,yohon:750,yeop:4100000},cp:0,note:'하급 연단고 260개로 PvP 공격력·방어력을 30까지. 이것만으로는 안 오르고, 다음 줄부터 올릴 수 있게 됨'}:s<5?{c:{hon:1600,yeop:200000},cp:cpOf([{atk:120},{hp:790},{def:150},{regen:60}][s-1]),atk:s===1?120:0,note:'하급 연단고 160개'}:null}};
 // 12-24 가호(본인 캡처: 희귀 도깨비1·나비2·나비3 +50★1, 영웅 도깨비5 +50★0, 전설 도깨비4 +29·개방2). 비용·능력치는 깨비지지 가호 성장 계산기에서 단계마다 잰 값(돌파는 평균, 확률은 도술과 같음). 전투력 = 능력치 × W1
 const gh=(yohon,cheon,k,n,yeop,st,rate,worst)=>({c:{yohon,cheon,[k]:n,yeop},cp:cpOf(st),atk:st.atk,rate,worst});
 const RDK=[null,gh(12,3.6,'rgaho',12,6000,{atk:30,hp:75,def:10,regen:6,cres:3},.8,2),gh(13,5.2,'rgaho',13,6500,{atk:24,hp:82,def:42,regen:5},.7,2)],
@@ -420,8 +422,9 @@ const CFT={pi:['피혁',14],bo:['보석',12],ot:['옷감',10],cheol:['철',10]};
 const CRAFT={'갑옷':{d:890,m:['ot','cheol']},'장갑':{d:890,m:['pi','ot']},'각반':{d:0,m:['pi','ot']},'허리띠':{d:0,m:['ot','cheol']},'팔찌':{d:0,m:['bo','pi']},'귀걸이':{d:0,m:['bo','pi']},'반지':{d:0,m:['bo','pi']}}; // 12-23 본인 확인: 가방에 전설 장신구 도안 선택 상자 2개 → 반지 도안 0금전. 장신구(12-22 본인 캡처): 최고급 보석 20 + 연마된 강화 피혁 20, 나머지는 방어구와 같음. 반지 도안 1,449(거래소)
 // 지원 비경(하루 1시간). BIR: 단계별 [입장 전투력, 깨비지지 1시간 요혼석(없으면 0)]. S.bi = 본인 측정. 첫 기록은 12-24 19:31 캡처(9단계, 9분 47초, 517마리, 요혼석 23, 엽전 15,218)
 const BIR={8:[490000,110.2],9:[590000,0]},biL=()=>S.bi||[{t:Date.UTC(2026,11,24,10,31),st:9,min:9.78,yo:23}];
-const biS=()=>Object.keys(BIR).map(k=>{const R=biL().filter(x=>x.st===+k),m=R.reduce((a,x)=>a+x.min,0),y=R.reduce((a,x)=>a+x.yo,0);return {st:+k,min:m,n:R.length,mine:m>0,r:m>0?y/m*60:BIR[k][1],ok:(+S.cp||0)>=BIR[k][0]}}).filter(x=>x.r>0);
-const biB=()=>biS().filter(x=>x.ok).sort((a,b)=>b.r-a.r)[0]||{st:8,r:0};
+const biS=()=>Object.keys(BIR).map(k=>{const R=biL().filter(x=>x.st===+k),m=R.reduce((a,x)=>a+x.min,0),y=R.reduce((a,x)=>a+x.yo,0);return {st:+k,min:m,n:R.length,mine:m>0,bad:!!(R.length&&R[R.length-1].bad),r:m>0?y/m*60:BIR[k][1],ok:(+S.cp||0)>=BIR[k][0]}}).filter(x=>x.r>0);
+// 12-25 10:00 본인: 9단계에서 물약 쓰고 죽음 → 마지막 기록이 그러면 많이 나와도 추천 안 함
+const biB=()=>biS().filter(x=>x.ok&&!x.bad).sort((a,b)=>b.r-a.r)[0]||{st:8,r:0};
 let CTX=null;
 // 거래소 최저가(금전): [이름, 거래소, 상점]. 모자라면 계획이 금전으로 사서 채움
 const WPRICE=()=>+(S.price['무기']??45000)||0; // 칠흑의 마력봉 거래소 최저가
@@ -473,7 +476,7 @@ const W0=id=>!S.ck.w[id],enough=(id,m)=>{if(S.ck[id[0]]&&S.ck[id[0]][id])return 
 const gokNeed=()=>{let g=0;for(const t of tracks()){const k=S.lv[t.key]||0;if(!/강화$|^전설 /.test(t.key)||t.key.startsWith('무기')&&k>=53)continue;const x=t.next(k);if(x&&x.c&&x.c.gok)g+=x.c.gok}return g};
 // 12-25 09:06 본인 캡처(연단 성장): 지금 레벨과 가진 하급 연단고. 전에 '능력치 4개 10레벨까지 280개'는 0레벨로 친 틀린 값이라 뺌
 // 깨비지지 연단 성장 표: 21~30은 1레벨 13개·엽전 1.5만, 31~40은 16개·2만. 6개가 전부 30이어야 31이 열리고 개방에 요혼석 750·엽전 380만 → PvP 2개(하급 260개)는 여는 때까지 안 올림
-const YD={atk:30,def:30,hp:30,reg:26,pa:20,pd:20,own:12},YDN=Math.ceil(((30-YD.reg)*13-YD.own)/10)*10;
+const YD={atk:30,def:30,hp:30,reg:30,pa:20,pd:20,own:0},YDN=40; // 09:56 본인: 40개 사서 자연 회복 30까지 끝, 남은 연단고 0
 // 12-24 21:19 본인: '최대 몇 개, 무슨 순서로 사라'가 바로 보이게(설명 글·i에 숨기지 말 것). [재화, 이름, 최대, 값] 순서 = 화면 순서
 const joQ=x=>Math.min(100,x[3]-joN(x)),joBuy=(id,t,d)=>{S.jo={...(S.jo||{})};S.jb={...(S.jb||{})};if(d>0){const x=joC(t);if(!x)return;const q=joQ(x);S.jb[id]=[x[0],q];S.jo[x[0]]=joN(x)+q}else{const b=S.jb[id];if(!b)return;const x=JO.find(z=>z[0]===b[0]);S.jo[b[0]]=Math.max(0,joN(x)-b[1]);delete S.jb[id]}};
 const joRow=(id,t)=>{const b=S.ck.w[id]&&(S.jb||{})[id],x=b?JO.find(z=>z[0]===b[0]):joC(t);if(!x)return null;const q=b?b[1]:joQ(x);return [id,x[2]+' 조각',q+'개',(q*x[5]).toLocaleString()]};
@@ -595,6 +598,15 @@ function fixCap9(o){if(o.cap0924)return false;o.cap0924=1;const w=(o.ck||{}).w||
   o.bi=o.bi||[{t:Date.UTC(2026,11,24,10,31),st:9,min:9.78,yo:23}];if(!o.bi.some(x=>x.t===Date.UTC(2026,11,25,0,24)))o.bi=[...o.bi,{t:Date.UTC(2026,11,25,0,24),st:9,min:10.78,yo:25}];
   o.cp=Math.max(+o.cp||0,595088);if(o.m&&!(o.syncAt>Date.UTC(2026,11,25,0,24))&&Date.now()<Date.UTC(2026,11,25,20)){Object.assign(o.m,{yeop:'1559',geum:'38500'});if(o.autoK){delete o.autoK.yeop;delete o.autoK.geum}}return true}
 if(!S.cap0924){snap('12-25 09:24 비경·도안 맞춤');fixCap9(S);save()}
+// 12-25 09:53 본인 캡처(기운 발현): 요혼석 1,054, 여명 8단계 레벨 8·여명의 정수 84, 몽환 7단계 레벨 10(돌파 전). 캡처 뒤에 강화를 눌렀으면 요혼석이 이미 줄었으니 안 건드림
+function fixCap10(o){if(o.cap0953)return false;o.cap0953=1;const l=o.lv||{},f=(o.fl||{})['돌풍 강격|돌파']||{};if(Date.now()<Date.UTC(2026,11,25,20)&&o.m&&l['여명 돌파']===9&&!l['몽환 돌파']&&l['무기 강화']===52&&l['전설 귀걸이']===2&&!l['가호 전설 도깨비4']&&f.s===5&&f.n===3){o.m.yohon='1054';o.m.yeo='84'}return true}
+if(!S.cap0953){snap('12-25 09:53 요혼석·정수 맞춤');fixCap10(S);save()}
+// 12-25 09:56 본인 캡처: 하급 연단고 40개를 사서 다 씀 → 산 것으로 체크하고 혼탁 400 뺌(이미 체크했으면 혼탁은 앱이 뺐음)
+function fixCap11(o){if(o.cap0956)return false;o.cap0956=1;const k=o.ck=o.ck||{};if(!(k.on||{}).w_yeonreg){k.on={...(k.on||{}),w_yeonreg:1};if(Date.now()<Date.UTC(2026,11,29,20))(k.w=k.w||{}).w_yeonreg=true;const h=(o.cu||{}).hon;o.cu={...(o.cu||{}),hon:Math.max(0,(h==null?4823:+h)-400)}}return true}
+if(!S.cap0956){snap('12-25 09:56 연단고 맞춤');fixCap11(S);save()}
+// 12-25 10:00 본인 캡처: 비경 9단계 45분 51초·2,501마리·요혼석 96·엽전 73,633(09:24 측정이 이어진 것이라 그 기록을 바꿈), 두 번째 물약 69 → 18, 죽음. 전투력 601,620
+function fixCap12(o){if(o.cap1000)return false;o.cap1000=1;o.bi=(o.bi||[]).filter(x=>x.t!==Date.UTC(2026,11,25,0,24));o.bi=[...o.bi,{t:Date.UTC(2026,11,25,1,0),st:9,min:45.85,yo:96,bad:1}].sort((a,b)=>a.t-b.t);o.cp=Math.max(+o.cp||0,601620);return true}
+if(!S.cap1000){snap('12-25 10:00 비경 기록');fixCap12(S);save()}
 // 12-24 쇼케이스(게임뷰 63520): 1/6에 도술 강화 단계를 모든 스타일이 같이 쓰고, 한 스타일을 뺀 나머지에 쓴 요령서·요혼석·엽전을 돌려줌 → 그때까지 스타일 강화는 계획에서 뺌. 1/6 뒤 실제 단계·비용을 확인하고 다시 넣을 것
 const isSty=n=>/^(강타|헌신|강인|절명|저격|파멸) 강화$/.test(n);
 // 12-24 19:27 본인 '돌풍 강격 시도하라 해서 2번 실패했더니 리스트에서 사라졌다' → 실패 횟수를 기억함. 게임 '돌파 보장 n/5'와 같음(실패가 쌓이면 남은 평균 시도가 줄고, 다 차면 100%)
@@ -649,6 +661,7 @@ function costText(c){return Object.keys(NAME).filter(k=>c[k]>0).map(k=>NAME[k]+'
 function ownRaw(){const o={};MATS.forEach(([k])=>o[k]=(parseFloat(S.m[k])||0)*(UNIT[k]||1));return o}
 function applyDelta(d,sign){const out={};
   for(const k in d){let v=sign*d[k];if(k==='dosa'){S.ck.dosa=Math.max(0,(S.ck.dosa||0)-v);continue}if(!v)continue;
+    if(k==='hon'){S.cu={...(S.cu||{}),hon:Math.max(0,cuN('hon')+v)};out[k]=v;continue}
     if(k==='cf_box'){S.cf.box=String(Math.max(0,Math.round((+S.cf.box||0)+v*10)));out[k]=v*10;continue}
     if(k==='cf_bbox'){S.cf.bbox=String(Math.max(0,Math.round((+S.cf.bbox||0)+v*100)));out[k]=v*100;continue} // 파랑 선택 상자(하급 제작 재료 선택 상자) 100개 = 노랑 1개
     if(k.startsWith('cf_')){const t=k.slice(3),a=(S.cf[t]=S.cf[t]||[]).map(x=>+x||0);while(a.length<3)a.push(0);
@@ -727,6 +740,7 @@ function plan1(){
   const pool={...own}; // 기운 선택 상자(본인 말: 1개 = 기운 정수 1개)는 생명·여명·몽환 중 모자란 것에 adj가 씀
   for(const t in CFT){const v=S.cf[t]||[];pool['cf_'+t]=(+v[0]||0)+(+v[1]||0)/10+(+v[2]||0)/100}pool.cf_box=(+S.cf.box||0)/10;pool.cf_bbox=(+S.cf.bbox||0)/100;
   pool.dosa=Math.max(0,100-(S.ck.dosa||0)); // 12-24 바로잡음: 요혼석 10 + 엽전 5만 → 천요석 1(성공 100%)은 상시 제작식(공식 공지 7762)이고 본인 게임 화면은 주 100개. 끝난 건 정기단으로 사는 '잠재된 천요석' 이벤트뿐. 이번 주 만든 수는 '했어요'로만 셈
+  pool.hon=Math.max(0,cuN('hon')-(S.ck.w.w_yeonyo?0:500));
   const bonus={};
   SHOP.d.concat(SHOP.w).filter(it=>!it.until||Date.now()<it.until).forEach(it=>{const done=it.id[0]==='d'?S.ck.d[it.id]:S.ck.w[it.id];if(done||!it.add||enough(it.id,own))return;const a=it.add(pool);if(a)for(const k in a){pool[k]=(pool[k]||0)+a[k];if(a[k]>0)bonus[k]=(bonus[k]||0)+a[k]}});
   const y0=pool.yeop||0;pool.yeop=y0+yeInc();
@@ -745,7 +759,7 @@ function plan1(){
   for(const t in CFT)W['cf_'+t]=1e-9;W.cf_box=W.cf_bbox=1e-9;
   // 12-24 가호 정수는 가호 말고 쓸 데가 없어 가진 건 값 0. 천요석은 이번 주 제작 몫이 남아 있으면 만드는 값(요혼석 10·엽전 5만)보다 비싸게 안 침
   // 12-24 생명·여명·몽환 정수도 기운 레벨 말고 쓸 데가 없어 가진 건 값 0(모자란 몫만 상자·거래소 금전으로 값을 침). 전에는 놀고 있는 여명 752개를 비싸게 쳐서 여명 돌파가 목표에 안 떴음
-  const WE=Math.max(W.life,W.yeo,W.mong);W.life=W.yeo=W.mong=1e-9;W.gaho=W.hgaho=W.rgaho=1e-9;W.heuk=Math.min(W.heuk,12*W.dan);W.gok=Math.min(W.gok,30*W.heuk); // 곡옥 = 흑전 30 = 단각 360
+  const WE=Math.max(W.life,W.yeo,W.mong);W.life=W.yeo=W.mong=1e-9;W.hon=1e-9;W.gaho=W.hgaho=W.rgaho=1e-9;W.heuk=Math.min(W.heuk,12*W.dan);W.gok=Math.min(W.gok,30*W.heuk); // 곡옥 = 흑전 30 = 단각 360
   if(pool.dosa>0)W.cheon=Math.min(W.cheon,10*W.yohon+50000*W.yeop);
   // 기운 선택 상자: 정수로만 바뀌니 바꿀 수 있는 정수 중 가장 비싼 값으로 침
   W.box=WE;
@@ -1017,10 +1031,10 @@ function drawPrice(){
 // 이면 단계별 [한 마리 엽전, 한 마리 종합 값(엽전 환산)]: 12-23 깨비지지 수익 계산기. 최소 전투력 = 사냥터 전투력 ÷ 1.3(보상 감소표와 같음)
 const HV={44:[64,171],45:[65.5,173],46:[67.5,177],47:[72,185],48:[76,193],49:[79.5,201],50:[83.5,209],51:[88,217],52:[91.5,223],53:[93,226],54:[95,230],55:[96.5,233],56:[99,238],57:[103,245],58:[107.5,252],59:[110,256],60:[113,261]};
 const hCp=s=>s<=46?450+(s-41)*10:s<=71?500+(s-46)*20:1000+(s-71)*50,hMin=s=>Math.ceil(hCp(s)*1000/1.3),HN={cb:'천벌',pm:'파멸'};
-let BIO=0;function drawBi(){const L=biS().sort((a,b)=>(b.ok-a.ok)||b.r-a.r);$('biL').innerHTML=L.map((x,i)=>`<div class="hr bi${i||!x.ok?'':' best'}"><span><b>${x.st}단계</b><small>${x.mine?`내 기록 ${x.n}번 · ${Math.round(x.min)}분`:'깨비지지 값'}${x.ok?'':` · 전투력 ${BIR[x.st][0].toLocaleString()}부터`}</small></span><span>1시간 요혼석 <b>${Math.round(x.r)}개</b></span></div>`).join('')
-   +(BIO?`<div class="hf"><label>단계<select id="biS">${Object.keys(BIR).map(k=>`<option ${+k===biB().st?'selected':''}>${k}</option>`).join('')}</select></label><label>돈 시간(분)<input id="biM" inputmode="decimal" placeholder="60"></label><label>나온 요혼석<input id="biY" inputmode="numeric"></label></div><label class="bia"><input type="checkbox" id="biA" checked> 요혼석을 재료 칸에도 더하기</label><div class="crb"><button class="btn" id="biX">취소</button><button class="btn go" id="biG">기록하기</button></div>`:`<div class="crb"><button class="btn" id="biN">비경 기록 넣기</button>${biL().length?'<button class="btn" id="biD">마지막 기록 지우기</button>':''}</div>`);
+let BIO=0;function drawBi(){const L=biS().sort((a,b)=>(b.ok-a.ok)||(a.bad-b.bad)||b.r-a.r);$('biL').innerHTML=L.map((x,i)=>`<div class="hr bi${i||!x.ok?'':' best'}"><span><b>${x.st}단계</b><small>${x.mine?`내 기록 ${x.n}번 · ${Math.round(x.min)}분`:'깨비지지 값'}${x.bad?' · <b class="wn">물약 쓰거나 죽음</b>':''}${x.ok?'':` · 전투력 ${BIR[x.st][0].toLocaleString()}부터`}</small></span><span>1시간 요혼석 <b>${Math.round(x.r)}개</b></span></div>`).join('')
+   +(BIO?`<div class="hf"><label>단계<select id="biS">${Object.keys(BIR).map(k=>`<option ${+k===biB().st?'selected':''}>${k}</option>`).join('')}</select></label><label>돈 시간(분)<input id="biM" inputmode="decimal" placeholder="60"></label><label>나온 요혼석<input id="biY" inputmode="numeric"></label></div><label class="bia"><input type="checkbox" id="biW"> 물약을 썼거나 죽었어요</label><label class="bia"><input type="checkbox" id="biA" checked> 요혼석을 재료 칸에도 더하기</label><div class="crb"><button class="btn" id="biX">취소</button><button class="btn go" id="biG">기록하기</button></div>`:`<div class="crb"><button class="btn" id="biN">비경 기록 넣기</button>${biL().length?'<button class="btn" id="biD">마지막 기록 지우기</button>':''}</div>`);
   const c=(k,f)=>{if($(k))$(k).onclick=f};c('biN',()=>{BIO=1;drawBi()});c('biX',()=>{BIO=0;drawBi()});c('biD',()=>{if(!confirm('마지막 비경 기록을 지울까요?'))return;snap('비경 기록 지우기');S.bi=biL().slice(0,-1);MSG='';save();draw()});
-  c('biG',()=>{const m=parseFloat($('biM').value),y=rtNum($('biY').value);if(!(m>0)||!(y>=0)||$('biY').value===''){alert('돈 시간과 나온 요혼석을 넣어 주세요.');return}const st=+$('biS').value,ad=$('biA').checked;snap('비경 기록');S.bi=[...biL(),{t:Date.now(),st,min:m,yo:y}].slice(-30);if(ad){applyDelta({yohon:y},1);S.ck.d.d_bi=true}BIO=0;MSG=`지원 비경 ${st}단계 ${m}분: 요혼석 ${y}개(1시간 ${Math.round(y/m*60)}개)${ad?' · 재료 칸에 더함':''}`;save();fillInputs();draw()})}
+  c('biG',()=>{const m=parseFloat($('biM').value),y=rtNum($('biY').value);if(!(m>0)||!(y>=0)||$('biY').value===''){alert('돈 시간과 나온 요혼석을 넣어 주세요.');return}const st=+$('biS').value,ad=$('biA').checked;snap('비경 기록');S.bi=[...biL(),{t:Date.now(),st,min:m,yo:y,...($('biW').checked?{bad:1}:{})}].slice(-30);if(ad){applyDelta({yohon:y},1);S.ck.d.d_bi=true}BIO=0;MSG=`지원 비경 ${st}단계 ${m}분: 요혼석 ${y}개(1시간 ${Math.round(y/m*60)}개)${ad?' · 재료 칸에 더함':''}`;save();fillInputs();draw()})}
 function drawHunt(){drawBi();const cp=+S.cp||0,el=$('hCp');if(document.activeElement!==el)el.value=cp.toLocaleString();let mx=41;while(hMin(mx+1)<=cp)mx++;
   $('hMax').innerHTML=`<b class="good">${mx}단계</b>까지 보상이 안 깎여요 · ${mx+1}단계까지 ${(hMin(mx+1)-cp).toLocaleString()} 모자람`;
   const L=S.hunt.map((h,i)=>{const kpm=h.kill/h.sec*60,pen=cp<hMin(h.st)?.2:1;return {...h,i,kpm,val:kpm*60*(HV[h.st]||[0,0])[1]*pen,ye:h.yeop?h.yeop/h.sec*3600:kpm*60*(HV[h.st]||[0])[0]}}).sort((a,b)=>(a.bad||0)-(b.bad||0)||b.val-a.val),B=L[0],nw=h=>!S.hunt.some(z=>z.st===h.st&&z.hd===h.hd&&z.t>h.t),bd=Math.min(99,...L.filter(h=>h.bad&&nw(h)).map(h=>h.st)),AF=L.filter(h=>!h.bad&&!h.q&&h.st<bd)[0];
@@ -1065,7 +1079,7 @@ function drawState(){
   const pp=(t,l)=>{const g=pairs(l);return `<div class="msg">${t} 맞바꿀 수 있는 짝(같은 종류끼리): 특별 ${g['특'].join('·')||'없음'} / 일반 ${g['일'].join('·')||'없음'}</div>`};
   $('state').innerHTML=`<div class="st"><span>사냥 덱</span><span class="pm"><button id="hdB">${S.hd==='pm'?'파멸 → 천벌로':'천벌 → 파멸로'}</button></span></div>`+'<h3>도술 돌파(★) · 사냥 덱</h3>'+DECK.aoe.map(n=>row(n+'|돌파',n,n)).join('')+pp('사냥 덱',DECK.aoe)+'<h3>도술 돌파(★) · 보스 덱에만 있는 것</h3>'+BOSSONLY.map(n=>row(n+'|돌파',n,n)).join('')+pp('보스 덱',DECK.single)
    +'<h3>전설 장비 돌파(★)</h3>'+Object.keys(GEAR).map(n=>row(n+'|돌파',n)).join('')
-   +'<h3>기운 발현</h3>'+row('생명 레벨','생명(7단계 레벨, 돌파하면 11, 그 뒤 8단계 레벨+11)')+row('여명 돌파','여명(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('몽환 돌파','몽환(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('태양 레벨','태양(1단계 레벨, 2단계 돌파하면 11, 그 뒤 2단계 레벨+11)')+row('무기 각성','무기 각성 단계')
+   +'<h3>기운 발현</h3>'+row('생명 레벨','생명(7단계 레벨, 돌파하면 11, 그 뒤 8단계 레벨+11)')+row('여명 돌파','여명(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('몽환 돌파','몽환(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('태양 레벨','태양(1단계 레벨, 2단계 돌파하면 11, 그 뒤 2단계 레벨+11)')+row('무기 각성','무기 각성 단계')+row('연단','연단(0 = 30레벨까지, 1 = 31레벨 열림, 2 = 공격력 40)')
    +'<h3>가호</h3>'+Object.keys(ETC).filter(n=>n.startsWith('가호 ')).map(n=>row(n,n.slice(3)+(n.includes('전설')?'(0 = +29, 1 = +39, 2 = +49)':' ★'))).join('')
    +'<h3>강화(+)</h3>'+Object.keys(ENH).map(n=>row(n,n)).join('')
    +'<h3>영웅 → 전설 교체(0 안 함 · 1 함)</h3>'+Object.keys(SWAP).map(n=>row(n+' 교체',n)).join('')
@@ -1202,7 +1216,7 @@ function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 �
 // 12-24 본인 요청: 고를 때 이 기기 시각·어느 쪽이 최신인지·무엇이 다른지 보이게. 이 기기 시각 = 이 기기에서 마지막으로 고친 때(Y.mod, V80부터 남음), 시트 시각 = 저장된 때(고치고 2초 뒤)
 const yTs=a=>{const m=/(\d+)\/(\d+) (\d+):(\d+)/.exec(a||'');if(!m)return 0;const y=new Date(Date.now()+9*36e5).getUTCFullYear(),f=y=>Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);return f(y)>Date.now()+864e5?f(y-1):f(y)};
 const yWhen=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0'),m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}<small>${m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}</small>`};
-function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
+function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
   ad('전투력',a.cp,b.cp);for(const [k,n] of [['atk','공격력'],['crit','치명타 적중'],['cd','치명타 피해']])ad(n,(a.st||{})[k]||ST0[k],stv(k));for(const [k,n] of MATS)ad(n,a.m[k]??'',b.m[k]??'');
   for(const k in b.lv)if(k!=='무기 변경'&&k!=='무기 각성')ad(k.endsWith('|돌파')?k.slice(0,-3)+' ★':k.replace('|',' ')+(ENH[k]?' +':''),(a.lv||{})[k],b.lv[k]);
   const bought=q=>SHOP[q].forEach(it=>{const x=!!((a.ck||{})[q]||{})[it.id],y=!!b.ck[q][it.id];if(x!==y)o.push([it.t,x?'샀음':'안 샀음',y?'샀음':'안 샀음'])});
@@ -1232,9 +1246,13 @@ async function yPull(){if(!Y.url||yBusy||yAsk)return;yBusy=true;yDraw();let push
   yBusy=false;yDraw();if(push)yPush()}
 const yTouch0=()=>{const p=yPack(),au=self.yAuto;self.yAuto=0;if(p===yLast)return;yLast=p;if(au)return;Y.mod=Date.now();ySave();if(!Y.url)return;Y.dirty=1;ySave();clearTimeout(yT);yT=setTimeout(yPush,2000);yDraw()};
 const yCopy=(t,ok)=>(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('syM').textContent=ok},()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const k=document.execCommand('copy');a.remove();$('syM').textContent=k?ok:'복사가 안 됐어요. 크롬에서 열어 주세요.'});
+// 12-25 본인 요청 '내 기록 복사': 클로드가 저장소 초기값 말고 본인 실제 기록으로 답하게. 읽는 법은 내기록.py. 시트 주소·비밀 키(kkaebiSync)는 안 들어감
+let cpT=0;const recText=()=>`[깨비 앱 기록] ${new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace('T',' ')} ${yBy}\n전투력 ${(+S.cp||0).toLocaleString()} · ${S.view==='cp'?'전투력':S.view==='atk'?'공격력':'총 딜량'} 기준\n지금 할 것: ${LASTP?LASTP.steps.map(x=>x.n).join(' > '):''}\n${yPack()}`;
 function yDraw(){const st=!Y.url?'안 됨':yBusy?'저장 중…':yAsk?'골라 주세요':yOff?'연결 안 됨':Y.dirty?'곧 저장':'저장됨'+(Y.at?' '+Y.at:'');$('sySt').textContent=st;
   $('syTop').innerHTML=yAsk?yAskHtml()
-    :`<button class="pill ${!Y.url?'off':yOff?'bad':''}" id="syO">구글 시트 ${Y.url?st:'연동하기'}</button>`;
+    :`<button class="pill ${!Y.url?'off':yOff?'bad':''}" id="syO">구글 시트 ${Y.url?st:'연동하기'}</button><button class="cpb" id="cpB">내 기록 복사</button>`;
+  if($('cpB'))$('cpB').onclick=async()=>{const t=recText(),b=$('cpB');let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
+    b.textContent=ok?'복사했어요. 클로드에 붙여 넣으세요':'복사가 안 됐어요. 크롬에서 열어 주세요';clearTimeout(cpT);cpT=setTimeout(()=>{if($('cpB'))$('cpB').textContent='내 기록 복사'},4000)};
   const g=$('syG');if(g){g.onclick=async()=>{g.disabled=true;try{const r=await yCall({op:'get',rev:''});if(r.ok&&r.data){yBak(yPack(),'이 '+yBy);yApply(r.data,r.rev,r.at)}else yErr(r.err)}catch(e){yErr()}yDraw()};$('syP').onclick=()=>{yBak(yAsk.data,`시트(${yAsk.by} ${yAsk.at})`);yPush(true).then(()=>{if(Y.url)yForm()})}}
   const o=$('syO');if(o)o.onclick=()=>{$('syC').open=true;$('syC').scrollIntoView({behavior:'smooth'})}}
 function yForm(){const b=$('syB');
