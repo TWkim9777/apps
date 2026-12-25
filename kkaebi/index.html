@@ -609,6 +609,9 @@ if(!S.cap0956){snap('12-25 09:56 연단고 맞춤');fixCap11(S);save()}
 // 12-25 10:00 본인 캡처: 비경 9단계 45분 51초·2,501마리·요혼석 96·엽전 73,633(09:24 측정이 이어진 것이라 그 기록을 바꿈), 두 번째 물약 69 → 18, 죽음. 전투력 601,620
 function fixCap12(o){if(o.cap1000)return false;o.cap1000=1;o.bi=(o.bi||[]).filter(x=>x.t!==Date.UTC(2026,11,25,0,24));o.bi=[...o.bi,{t:Date.UTC(2026,11,25,1,0),st:9,min:45.85,yo:96,bad:1}].sort((a,b)=>a.t-b.t);o.cp=Math.max(+o.cp||0,601620);return true}
 if(!S.cap1000){snap('12-25 10:00 비경 기록');fixCap12(S);save()}
+// 12-25 10:27 본인: 방어구 재조율권 20 + 장신구 10 + 선택 상자 42 = 72장 남음. 10:28 '내 기록 복사' 점수도 초기값에 넣음(본인 기록에는 이미 있어서 안 바뀜)
+function fixCap13(o){if(o.cap1027)return false;o.cap1027=1;o.bx={...(o.bx||{}),rejo:'72'};const R=o.rt=o.rt||{v2:1};for(const [k,c] of [['shoe',1905],['helm',1620],['belt',1783],['ear',861],['ringo',896],['neck',757]])if(!R[k]||R[k].c==null)R[k]={...(R[k]||{}),c};R.v2=1;return true}
+if(!S.cap1027){snap('12-25 10:27 재조율권 맞춤');fixCap13(S);save()}
 // 12-24 쇼케이스(게임뷰 63520): 1/6에 도술 강화 단계를 모든 스타일이 같이 쓰고, 한 스타일을 뺀 나머지에 쓴 요령서·요혼석·엽전을 돌려줌 → 그때까지 스타일 강화는 계획에서 뺌. 1/6 뒤 실제 단계·비용을 확인하고 다시 넣을 것
 const isSty=n=>/^(강타|헌신|강인|절명|저격|파멸) 강화$/.test(n);
 // 12-24 19:27 본인 '돌풍 강격 시도하라 해서 2번 실패했더니 리스트에서 사라졌다' → 실패 횟수를 기억함. 게임 '돌파 보장 n/5'와 같음(실패가 쌓이면 남은 평균 시도가 줄고, 다 차면 100%)
@@ -948,7 +951,7 @@ function draw(){drawSw();$('upd').innerHTML=Date.now()>=Date.UTC(2027,0,5,20)?'<
 // 추천 글은 지금 상태를 보고 정함(고정 글로 두면 상태가 바뀐 뒤 틀린 말이 됨)
 const BXS=[['tbox','특별 등급 강화 재료 선택 상자',11,()=>{const k=[['legend','전설 비법서',300],['book','도술 요령서',200],['gaho','전설 가호 정수',200]].sort((a,b)=>(+S.m[a[0]]||0)/a[2]-(+S.m[b[0]]||0)/b[2])[0];if((+S.m[k[0]]||0)>=k[2])return '<b>두기</b> · 셋 다 넉넉해요';return `<b class="good">${k[1]}로</b> · 지금 ${(+S.m[k[0]]||0).toLocaleString()}개로 제일 모자라요`}],
  ['sksp','특별 도술 조각 선택 상자',11,()=>joT('s'),1],['sknm','일반 도술 조각 선택 상자',5,()=>joT('n'),1],['skr','도술 조각 랜덤 상자',47,()=>'<b class="good">열기</b>',1],
- ['ring','전설 장신구 도안 선택 상자',1,()=>{const n=['귀걸이','반지','팔찌'].find(x=>!S.lv[x+' 교체']);return n?`<b class="good">${n}로</b> · 아직 전설이 아닌 장신구예요`:'<b>두기</b>'},1],['rejo','전설 재조율권 선택 상자',10,()=>'<b class="good">위 재조율 카드에서</b>',1]];
+ ['ring','전설 장신구 도안 선택 상자',1,()=>{const n=['귀걸이','반지','팔찌'].find(x=>!S.lv[x+' 교체']);return n?`<b class="good">${n}로</b> · 아직 전설이 아닌 장신구예요`:'<b>두기</b>'},1],['rejo','전설 재조율권(선택 상자 포함)',10,()=>'<b class="good">위 재조율 카드에서</b>',1]];
 // 도술 조각(12-24 17:28 캡처 수, 19:43 일반 전부 2각성·특별 0각성). 상점 체크·각성 버튼으로 수가 바뀜
 const JO=[['yak','n','약점 베기',600,438,150,235,18],['yoh','n','요혼격',600,404,150,235,18],['hwa','n','화염구',600,381,150,235,18],['gum','s','연타 금색 주먹',100,20,450,365,32]];
 const joN=x=>+((S.jo||{})[x[0]]??x[4])||0,joL=t=>JO.filter(x=>x[1]===t&&!((S.jo||{}).done||{})[x[0]]),joC=t=>joL(t).find(x=>joN(x)<x[3]),joT=t=>{const x=joC(t);return x?`<b class="good">${x[2]}로</b> · ${joN(x)}/${x[3]}`:'<b>두기</b>'};
@@ -963,7 +966,7 @@ const RG={};for(const t in RST){const T=RSP.reduce((a,b)=>a+b,0),one={};let z=10
   const G=RG[t]=new Array(d.length).fill(0);let P=0;for(let c=d.length-2;c>=0;c--){P+=d[c+1];G[c]=G[c+1]+P}}
 const rtW=t=>t==='acc'?5.1:1,rtG=(t,c)=>(RG[t][Math.min(RG[t].length-1,Math.max(0,Math.round(c)))]||0)*rtW(t);
 const rtO=()=>{S.rt=S.rt||{};if(!S.rt.v2){RT.forEach(([k,,t,c0,old])=>{const o=S.rt[k];if(!o)return;if(t==='arm'&&o.c!=null&&+o.c!==old)o.ask=1;if(t==='arm'||+o.c===old)delete o.c});S.rt.v2=1}
-  return RT.map(([k,n,t,c0])=>{const o=S.rt[k]||{},c=+(o.c??c0);return {k,n,t,c,u:+o.u||0,ask:o.ask,g:rtG(t,c)}})};
+  return RT.map(([k,n,t,c0])=>{const o=S.rt[k]||{},c=+(o.c??c0);return {k,n,t,c,u:+o.u||0,l:o.l||'',ask:o.ask,g:rtG(t,c)}})};
 const rtNum=v=>String(v).replace(/,/g,'').split(/[+\s]+/).reduce((a,x)=>a+(parseFloat(x)||0),0); // 같은 옵션이 두 줄이면 850+900
 let RSEL='',RIN={};
 // 무기 각성은 재료가 멀어서 위 순서에 안 보임 → 모인 만큼을 따로 보여 줌(노랑 = 보라 10 = 파랑 100, 선택 상자 포함)
@@ -973,20 +976,25 @@ function drawJo(){const L=[joL('n')[0],joL('s')[0]].filter(Boolean);$('jgoal').i
 function wgMat(){const f=t=>{const v=S.cf[t]||[];return (+v[0]||0)+(+v[1]||0)/10+(+v[2]||0)/100};return Math.floor(f('cheol')+f('bo')+(+S.cf.box||0)/10+(+S.cf.bbox||0)/100+1e-6)}
 function drawWg(){const el=$('wgoal');if((S.lv['무기 각성']||0)!==1){el.innerHTML='';return}const y=wgMat(),d=+S.wd||0;
   el.innerHTML=`<div class="hold">모으는 중 <b>무기 각성 1→2</b> 공격력 +812 · 전투력 +4,141<br>노랑 철·보석 <b>${y} / 80</b> · 같은 무기 도안 <input class="so" id="wdI" inputmode="numeric" value="${d}"> / 2${d<2&&y<70?'<br>도안은 철·보석이 70개 모이면 매주 살 것에 떠요':''}</div>`;$('wdI').onchange=e=>{S.wd=String(parseInt(e.target.value)||0);save();drawWg()}}
-function drawRt(){const L=rtO(),left=boxN('rejo'),by=[...L].sort((a,b)=>b.g-a.g),z=L.find(x=>x.k===RSEL)||by[0],nx=by.find(x=>x.k!==z.k);$('rtN').textContent=`상자 ${left.toLocaleString()}개`;
-  let go=z.c;while(z.k===by[0].k&&go<RG[z.t].length-1&&rtG(z.t,go)>=nx.g)go++;
+function drawRt(){const L=rtO(),left=boxN('rejo'),by=[...L].sort((a,b)=>b.g-a.g),z=L.find(x=>x.k===RSEL)||by[0],nx=by.find(x=>x.k!==z.k);$('rtN').textContent=`${left.toLocaleString()}장 남음`;
+  const nw=['각반','장갑','갑옷','팔찌'].filter(n=>!S.lv[n+' 교체']),hold=by[0].g<45&&nw.length>0;
+  let go=z.c;while(!hold&&z.k===by[0].k&&go<RG[z.t].length-1&&rtG(z.t,go)>=nx.g)go++;
   const F=RST[z.t],lu=S.undo[S.undo.length-1],pt=()=>Math.round(F.reduce((a,f)=>a+rtNum(RIN[f[0]]||'')*f[4],0)),dim=z.t==='acc'?'공격력 환산':'점';
-  $('rtN2').innerHTML=`<div class="rtx"><div><b>${z.k===by[0].k?'지금 돌릴 곳':'고른 곳'}: ${z.n}</b> <span class="mut">지금 ${z.c.toLocaleString()}점${z.k===by[0].k&&go>z.c?` · ${go.toLocaleString()}점부터는 ${nx.n}(지금 ${nx.c.toLocaleString()}점) 돌리기가 더 이득`:''}</span> <span class="i" id="rtI">i<span class="tip">· 새로 뜬 숫자를 넣으면 점수를 내서 교체할지 알려 줘요. 종류가 아니라 뜬 수치로 계산해요.<br>· 같은 옵션이 두 줄이면 850+900처럼 넣어요. PvP 옵션은 0점이라 안 넣어요.<br>· 방어구 점수는 전투력, 장신구 점수는 공격력으로 친 값이에요.<br>· 부위를 바꾸는 점수는, 1장 썼을 때 오를 전투력이 다음 부위보다 작아지는 점수예요.<br>· 부위는 1장 썼을 때 전투력이 제일 많이 오를 곳부터예요. 다른 부위 이름을 누르면 그 부위로 바뀌어요.<br>· 한 줄 점수: 체력 616~1,232 · 방어력 304~608 · 치명타 저항 281~562 · 도술 막기 226~451 · 자연 회복 90~180 / 공격력 180~360 · 요귀 피해 390~780 · 치명타 적중 48~96<br>· 무기는 지금 옵션을 이길 확률이 0.4%라 뺐어요.</span></span></div>
+  $('rtN2').innerHTML=`<div class="rtx"><div><b>${z.k!==by[0].k?'고른 곳':hold?'그래도 돌린다면':'지금 돌릴 곳'}: ${z.n}</b> <span class="mut">지금 ${z.c.toLocaleString()}점${z.k===by[0].k&&go>z.c?` · ${go.toLocaleString()}점부터는 ${nx.n}(지금 ${nx.c.toLocaleString()}점) 돌리기가 더 이득`:''}</span> <span class="i" id="rtI">i<span class="tip">· 새로 뜬 숫자를 넣으면 점수를 내서 교체할지 알려 줘요. 종류가 아니라 뜬 수치로 계산해요.<br>· 같은 옵션이 두 줄이면 850+900처럼 넣어요. PvP 옵션은 0점이라 안 넣어요.<br>· 방어구 점수는 전투력, 장신구 점수는 공격력으로 친 값이에요.<br>· 부위를 바꾸는 점수는, 1장 썼을 때 오를 전투력이 다음 부위보다 작아지는 점수예요.<br>· '지금 옵션만 저장'은 재조율권을 안 쓰고 낀 장비의 옵션만 맞춰요.<br>· 부위는 1장 썼을 때 전투력이 제일 많이 오를 곳부터예요. 다른 부위 이름을 누르면 그 부위로 바뀌어요.<br>· 한 줄 점수: 체력 616~1,232 · 방어력 304~608 · 치명타 저항 281~562 · 도술 막기 226~451 · 자연 회복 90~180 / 공격력 180~360 · 요귀 피해 390~780 · 치명타 적중 48~96<br>· 무기는 지금 옵션을 이길 확률이 0.4%라 뺐어요.</span></span></div>
    <div class="rtf">${F.map(f=>`<label>${f[1]}<input data-ri="${f[0]}" inputmode="text" value="${RIN[f[0]]||''}"></label>`).join('')}</div>
-   <div class="rtv2" id="rtV"></div><div class="rtb"><button class="ok" id="rtY">교체했어요</button><button id="rtX">안 바꿨어요</button>${lu&&lu.label.endsWith(' 재조율')?'<button id="rtZ">되돌리기</button>':''}</div></div>`;if($('rtZ'))$('rtZ').onclick=()=>document.querySelector('.uB').click();
-  const show=()=>{const v=pt(),d=v-z.c;$('rtV').innerHTML=v?`<b>${v.toLocaleString()}점</b> → ${d>0?`<b class="good">교체</b> (+${d.toLocaleString()})`:`<b>그대로 두기</b> (${d.toLocaleString()})`}`:'<span class="mut">새로 뜬 숫자를 넣어 보세요. 꽝이면 바로 \'안 바꿨어요\'</span>';$('rtY').disabled=!v};show();
+   <div class="rtv2" id="rtV"></div><div class="rtb"><button class="ok" id="rtY">교체했어요</button><button id="rtX">안 바꿨어요</button><button id="rtW">지금 옵션만 저장</button>${lu&&lu.label.endsWith(' 재조율')?'<button id="rtZ">되돌리기</button>':''}</div></div>`;if($('rtZ'))$('rtZ').onclick=()=>document.querySelector('.uB').click();
+  const show=()=>{const v=pt(),d=v-z.c;$('rtV').innerHTML=v?`<b>${v.toLocaleString()}점</b> → ${d>0?`<b class="good">교체</b> (+${d.toLocaleString()})`:`<b>그대로 두기</b> (${d.toLocaleString()})`}`:'<span class="mut">새로 뜬 숫자를 넣어 보세요. 꽝이면 바로 \'안 바꿨어요\'</span>';$('rtY').disabled=$('rtW').disabled=!v};show();
   document.querySelectorAll('[data-ri]').forEach(i=>i.oninput=()=>{RIN[i.dataset.ri]=i.value;show()});
-  const use=c=>{if(!boxN('rejo')&&c==null)return;snap(z.n+' 재조율');const o={...(S.rt[z.k]||{}),u:z.u+1};if(c!=null){o.c=c;delete o.ask}S.rt={...S.rt,[z.k]:o};S.bx={...(S.bx||{}),rejo:String(Math.max(0,boxN('rejo')-1))};MSG=c!=null?`${z.n} 재조율 교체: ${z.c.toLocaleString()} → ${c.toLocaleString()}점`:`${z.n} 재조율 1번: 안 바꿈`;RIN={};save();draw()};
+  const lin=()=>F.filter(f=>rtNum(RIN[f[0]]||'')).map(f=>f[1].replace(' %','')+' '+String(RIN[f[0]]).replace(/[^\d.,+ ]/g,'').trim()+(f[1].endsWith('%')?'%':'')).join(' · ');
+  $('rtW').onclick=()=>{const c=pt();if(!c)return;snap(z.n+' 재조율');S.rt={...S.rt,[z.k]:{...(S.rt[z.k]||{}),u:z.u,c,l:lin()}};delete S.rt[z.k].ask;MSG=`${z.n} 지금 옵션 저장: ${z.c.toLocaleString()} → ${c.toLocaleString()}점`;RIN={};save();draw()};
+  const use=c=>{if(!boxN('rejo')&&c==null)return;snap(z.n+' 재조율');const o={...(S.rt[z.k]||{}),u:z.u+1};if(c!=null){o.c=c;o.l=lin();delete o.ask}S.rt={...S.rt,[z.k]:o};S.bx={...(S.bx||{}),rejo:String(Math.max(0,boxN('rejo')-1))};MSG=c!=null?`${z.n} 재조율 교체: ${z.c.toLocaleString()} → ${c.toLocaleString()}점`:`${z.n} 재조율 1번: 안 바꿈`;RIN={};save();draw()};
   $('rtY').onclick=()=>use(pt());$('rtX').onclick=()=>use(null);
   $('rtI').onclick=e=>{e.stopPropagation();$('rtI').classList.toggle('open')};
-  $('rtL').innerHTML=by.map(x=>`<div class="rtr${x.k===z.k?' cur':''}"><b data-rs="${x.k}">${x.n}</b><span class="rtg">1장에 전투력 약 +${Math.round(x.g).toLocaleString()}${x.ask?' · <b class="wn">지금 점수를 넣어 주세요</b>':''}</span><span class="rtc">지금 <input class="rtv" data-k="${x.k}" inputmode="numeric" value="${x.c}">점</span><span class="rtu">${x.u}번 돌림</span></div>`).join('');
+  // 12-25 10:28 본인 기록: 6부위 점수가 다 높아짐(1장 이득 36 이하) → 아직 영웅인 부위를 전설로 바꾼 뒤에 쓰는 게 큼. 새 방어구 처음 10장 +865, 팔찌 처음 10장 +1,962(부위 순서와 같은 확률표로 계산)
+  {if(hold)$('rtN2').insertAdjacentHTML('afterbegin',`<div class="hold"><b>이제 남겨 두세요</b> · ${nw.join('·')}를 전설로 바꾼 뒤에 쓰기<br>처음 10장에 새 방어구는 전투력 약 +865, 팔찌는 약 +1,960 · 지금 부위는 1장에 +${Math.round(by[0].g)}</div>`)}
+  $('rtL').innerHTML=by.map(x=>`<div class="rtr${x.k===z.k?' cur':''}"><b data-rs="${x.k}">${x.n}</b><span class="rtg">1장에 전투력 약 +${Math.round(x.g).toLocaleString()}${x.ask?' · <b class="wn">지금 점수를 넣어 주세요</b>':''}</span><span class="rtc">지금 <input class="rtv" data-k="${x.k}" inputmode="numeric" value="${x.c}">점</span><span class="rtu">${x.u}번 돌림${x.l?' · '+x.l:''}</span></div>`).join('');
   document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{RSEL=b.dataset.rs===by[0].k?'':b.dataset.rs;RIN={};drawRt()});
-  document.querySelectorAll('.rtv').forEach(i=>i.onchange=()=>{const v=rtNum(i.value);const o={...(S.rt[i.dataset.k]||{}),c:v};delete o.ask;S.rt={...S.rt,[i.dataset.k]:o};save();drawRt()})}
+  document.querySelectorAll('.rtv').forEach(i=>i.onchange=()=>{const v=rtNum(i.value);const o={...(S.rt[i.dataset.k]||{}),c:v};delete o.ask;delete o.l;S.rt={...S.rt,[i.dataset.k]:o};save();drawRt()})}
 let BXALL=0;function drawBx(){S.bx=S.bx||{};const Z=BXS.filter(x=>!(+(S.bx[x[0]]??x[2]))),V=BXALL?BXS:BXS.filter(x=>!Z.includes(x));$('bxs').innerHTML=V.map(([k,n,o,t,c])=>`<div class="st sl"><span>${n}${c?' <span class="est">이름 확인</span>':''}</span><span><input class="bx" data-id="${k}" inputmode="numeric" value="${S.bx[k]??o}">개</span><span class="v">${t()}</span></div>`).join('')+(Z.length&&!BXALL?`<div class="st"><button class="gr" id="bxA">0개인 상자 ${Z.length}종 보기</button></div>`:'');if($('bxA'))$('bxA').onclick=()=>{BXALL=1;drawBx()};
   document.querySelectorAll('.bx').forEach(i=>i.onchange=()=>{S.bx[i.dataset.id]=i.value.replace(/,/g,'');save();draw()})}
 function drawTrade(){drawBx();
@@ -1218,7 +1226,7 @@ function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 �
 // 12-24 본인 요청: 고를 때 이 기기 시각·어느 쪽이 최신인지·무엇이 다른지 보이게. 이 기기 시각 = 이 기기에서 마지막으로 고친 때(Y.mod, V80부터 남음), 시트 시각 = 저장된 때(고치고 2초 뒤)
 const yTs=a=>{const m=/(\d+)\/(\d+) (\d+):(\d+)/.exec(a||'');if(!m)return 0;const y=new Date(Date.now()+9*36e5).getUTCFullYear(),f=y=>Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);return f(y)>Date.now()+864e5?f(y-1):f(y)};
 const yWhen=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0'),m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}<small>${m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}</small>`};
-function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
+function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);fixCap13(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
   ad('전투력',a.cp,b.cp);for(const [k,n] of [['atk','공격력'],['crit','치명타 적중'],['cd','치명타 피해']])ad(n,(a.st||{})[k]||ST0[k],stv(k));for(const [k,n] of MATS)ad(n,a.m[k]??'',b.m[k]??'');
   for(const k in b.lv)if(k!=='무기 변경'&&k!=='무기 각성')ad(k.endsWith('|돌파')?k.slice(0,-3)+' ★':k.replace('|',' ')+(ENH[k]?' +':''),(a.lv||{})[k],b.lv[k]);
   const bought=q=>SHOP[q].forEach(it=>{const x=!!((a.ck||{})[q]||{})[it.id],y=!!b.ck[q][it.id];if(x!==y)o.push([it.t,x?'샀음':'안 샀음',y?'샀음':'안 샀음'])});
