@@ -361,6 +361,10 @@ const RDK=[null,gh(12,3.6,'rgaho',12,6000,{atk:30,hp:75,def:10,regen:6,cres:3},.
 const ghs=(lv,T,label)=>({lv,max:T.length,name:s=>`${label} ★${s}→${s+1}`,step:s=>T[s]||null});
 Object.assign(ETC,{'가호 희귀 도깨비1':ghs(1,RDK,'가호 희귀 도깨비(1번 칸)'),'가호 희귀 나비2':ghs(1,RNB,'가호 희귀 나비(2번 칸)'),'가호 희귀 나비3':ghs(1,RNB,'가호 희귀 나비(3번 칸)'),'가호 영웅 도깨비5':ghs(0,HDK,'가호 영웅 도깨비(5번 칸)'),
  '가호 전설 도깨비4':{lv:0,max:2,name:s=>`가호 전설 도깨비(4번 칸) +${s?39:29}→${s?49:39}`,step:s=>LDK[s]||null}});
+// 12-26 본인 '요귀 도감 즉시 완료 효율 따져 봐': 깨비지지 요귀도감 계산기(12/17 비용 90% 인하 뒤) 지역별 합계. 직접 잡으면 우물동굴부터 금전 1개 = 4,000마리라 못 할 양. [이름, 금전, 능력치, 즉시 완료 전투력]
+// 낙화의 전장(3,750금전, 전투력 약 +1,257)은 효율이 생명의 정수와 비슷해서 뺌. 다음은 요기의 동굴 720,000
+const DOG=[['안개 기슭 지하~황무지마을 깊은 곳 5지역',860,{atk:480,def:510,hp:3000},300000],['우물동굴',350,{atk:72,def:30,hp:300},340000],['우물동굴 깊은 곳',550,{atk:72,def:90,hp:500},430000],['음산한 폐광 깊은 곳',1200,{atk:96,def:60,hp:600},580000],['음산한 폐광',1000,{atk:72,def:90,hp:400},520000],['독기 지대',1100,{atk:72,def:90,hp:500},620000],['독기 지대 깊은 곳',1200,{atk:96,def:90,hp:500},670000]];
+Object.assign(ETC,{'요귀 도감':{lv:0,max:DOG.length,name:s=>DOG[s]?`요귀 도감 즉시 완료: ${DOG[s][0]}`:'요귀 도감',step:s=>{const x=DOG[s];return x&&(+S.cp||0)>=x[3]?{c:{geum:x[1]},cp:cpOf(x[2]),atk:x[2].atk,note:`게임 메뉴 → 생활 및 교류 → 요귀 도감. 금전 ${x[1].toLocaleString()}은 하나도 안 잡았을 때 값이라, 잡아 둔 만큼 덜 들어요`}:null}}});
 // ── 매일·매주 살 것 ── add: 아직 안 샀으면 계획에 더해 줄 재료
 // ── 12-22 계산기(전투력순)에서 잰 값 ──
 // 무기 돌파: 평균 비용(성공률 반영)
@@ -858,7 +862,7 @@ function plan1(){
   const goals=T.map(t=>{const st=t.next(lv[t.key]);if(!st||half(t)||idle(t,st))return null;
     const a=adj(st.c).c,miss=Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>NAME[k]+' '+fmt(a[k]-(left[k]||0)));if(st.noauto)miss.push(`제작 재료(금전으로 채우면 ${fmt(st.noauto)}, 모일 때까지 기다리기)`);
     return {key:t.key,from:lv[t.key],n:stepName(t,lv[t.key]),...st,dps:dpsOf(t.key,lv[t.key],st),miss,need:a,lack:Object.fromEntries(Object.keys(a).filter(k=>(left[k]||0)<a[k]).map(k=>[k,a[k]-(left[k]||0)])),sc:score(t)}}).filter(Boolean).sort((a,b)=>better(a.sc,b.sc)?-1:better(b.sc,a.sc)?1:0).slice(0,5);
-  const nodata=T.filter(t=>!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10||t.key.startsWith('가호 희귀')&&s>=3?null:stepName(t,s)}).filter(Boolean);
+  const nodata=T.filter(t=>!(t.key.endsWith(' 교체')&&lv[t.key])&&!t.next(lv[t.key])).map(t=>{const s=lv[t.key];return typeOf(t.key)==='돌파'&&s>=10||t.key.startsWith('가호 희귀')&&s>=3||t.key==='요귀 도감'?null:stepName(t,s)}).filter(Boolean);
   const bundles=[...DECK.aoe,...(S.view==='dps'?BOSSONLY.filter(n=>!bossFree(n)):[])].filter(n=>!(fsPend()&&fsSkill(n))).map(n=>{const B=bundleW(n,S.lv[n+'|돌파']||0);if(!B)return null;const w=wcost(adj(B.c,pool0).c);return {n,...B,e:(S.view==='cp'?B.cp:B.g)/w,fit:fits(B.c,pool0)}}).filter(Boolean).sort((a,b)=>b.e-a.e);
   return {gk,y0,r0,h0,o0,steps,hs:steps,goals,nodata,bonus,hold,left:lastBase||left,end:left,pool0,bundles};
 }
@@ -1127,7 +1131,7 @@ function drawState(){
   const pp=(t,l)=>{const g=pairs(l);return `<div class="msg">${t} 맞바꿀 수 있는 짝(같은 종류끼리): 특별 ${g['특'].join('·')||'없음'} / 일반 ${g['일'].join('·')||'없음'}</div>`};
   $('state').innerHTML=`<div class="st"><span>사냥 덱</span><span class="pm"><button id="hdB">${S.hd==='pm'?'파멸 → 천벌로':'천벌 → 파멸로'}</button></span></div>`+'<h3>도술 돌파(★) · 사냥 덱</h3>'+DECK.aoe.map(n=>row(n+'|돌파',n,n)).join('')+pp('사냥 덱',DECK.aoe)+'<h3>도술 돌파(★) · 보스 덱에만 있는 것</h3>'+BOSSONLY.map(n=>row(n+'|돌파',n,n)).join('')+pp('보스 덱',DECK.single)
    +'<h3>전설 장비 돌파(★)</h3>'+Object.keys(GEAR).map(n=>row(n+'|돌파',n)).join('')
-   +'<h3>기운 발현</h3>'+row('생명 레벨','생명(7단계 레벨, 돌파하면 11, 그 뒤 8단계 레벨+11)')+row('여명 돌파','여명(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('몽환 돌파','몽환(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('태양 레벨','태양(1단계 레벨, 2단계 돌파하면 11, 그 뒤 2단계 레벨+11)')+row('무기 각성','무기 각성 단계')+row('연단','연단(0 = 30레벨까지, 1 = 31레벨 열림, 2 = 공격력 40)')
+   +'<h3>요귀 도감 즉시 완료</h3>'+row('요귀 도감',DOG[S.lv['요귀 도감']]?`다음: ${DOG[S.lv['요귀 도감']][0]}(전투력 ${DOG[S.lv['요귀 도감']][3].toLocaleString()}부터)`:'끝')+'<h3>기운 발현</h3>'+row('생명 레벨','생명(7단계 레벨, 돌파하면 11, 그 뒤 8단계 레벨+11)')+row('여명 돌파','여명(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('몽환 돌파','몽환(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('태양 레벨','태양(1단계 레벨, 2단계 돌파하면 11, 그 뒤 2단계 레벨+11)')+row('무기 각성','무기 각성 단계')+row('연단','연단(0 = 30레벨까지, 1 = 31레벨 열림, 2 = 공격력 40)')
    +'<h3>가호</h3>'+Object.keys(ETC).filter(n=>n.startsWith('가호 ')).map(n=>row(n,n.slice(3)+(n.includes('전설')?'(0 = +29, 1 = +39, 2 = +49)':' ★'))).join('')
    +'<h3>강화(+)</h3>'+Object.keys(ENH).map(n=>row(n,n)).join('')
    +'<h3>영웅 → 전설 교체(0 안 함 · 1 함)</h3>'+Object.keys(SWAP).map(n=>row(n+' 교체',n)).join('')
