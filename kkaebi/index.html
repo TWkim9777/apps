@@ -649,7 +649,10 @@ function fixCap21(o){if(o.cap1414)return false;o.cap1414=1;const T=Date.UTC(2026
 // 12-26 16:14 도감 첫 줄(5지역 묶음)을 지역별 5줄로 풂 → V139에서 이미 누른 단계는 4칸 뒤로
 function fixDog(o){if(o.dogV2)return false;o.dogV2=1;const l=o.lv||{};if(l['요귀 도감']>0)l['요귀 도감']+=4;return true}
 if(fixDog(S))save();
+// 12-26 21:42 본인 캡처(스펙업 뒤 54단계): 18분 48초 1,359마리 엽전 128,679, 전투력 627,303. 전투력은 앱 값이 더 크면 안 건드림
+function fixCap22(o){if(o.cap2142)return false;o.cap2142=1;o.hunt=o.hunt||[];if(!o.hunt.some(h=>h.kill===1359))o.hunt.push({t:Date.UTC(2026,11,26,12,42),st:54,sec:1128,kill:1359,yeop:128679,hd:o.hd||'cb'});o.cp=Math.max(+o.cp||0,627303);return true}
 if(!S.cap1414){resetCheck();snap('12-26 14:14 캡처 맞춤');S.undo[S.undo.length-1].so={...S.so};fixCap21(S);save()}
+if(!S.cap2142){fixCap22(S);save()}
 // 12-24 쇼케이스(게임뷰 63520): 1/6에 도술 강화 단계를 모든 스타일이 같이 쓰고, 한 스타일을 뺀 나머지에 쓴 요령서·요혼석·엽전을 돌려줌 → 그때까지 스타일 강화는 계획에서 뺌. 1/6 뒤 실제 단계·비용을 확인하고 다시 넣을 것
 // 12-25 15:19 본인 '강인을 뺄지 더 올릴지', '조화의 파동이 사기라던데'. 깨비지지 덱 계산식(1마리·1분, 지금 ★·강타·헌신·파멸 49·강인 29) 딜/회복/보호막: 지금 417/476/434 · 강인 49 424/476/524(요령서 225·요혼석 700·엽전 946만) · 방패→검기 폭발 ★6 448/476/0 · 생명의 흐름→조화의 파동 ★0 442/380/434, ★6 499/476/434(가까운 1마리만 때림, 금전 10만 또는 흑전 1만)
 const isSty=n=>/^(강타|헌신|강인|절명|저격|파멸) 강화$/.test(n);
@@ -799,7 +802,8 @@ function plan1(){
     for(const k in c)pool[k]=Math.max(0,(pool[k]||0)-c[k]);h1=Math.max(0,h1-(c.yohon||0));y1=Math.max(0,y1-(c.yeop||0))}}
   const o0={...pool,yohon:h1,yeop:y1};if(BON)for(const k in BON)pool[k]=(pool[k]||0)+BON[k];
   const r0=pool.rgaho||0;pool.rgaho=r0+60; // 12-24 본인: 희귀 가호 정수는 얻기 아주 쉬움 → 모자라도 계획에 넣고 '몇 개 더 모으면'만 표시. 희귀는 돌파가 ★3까지(깨비지지 등급별 최대: 일반 1·희귀 3·영웅 5·전설 10)
-  const gk=Math.min(Math.max(0,pool.geum||0),geumokKeep());pool.geum=(pool.geum||0)-gk;
+  const dogC=DOG.slice(S.lv['요귀 도감']||0).filter(x=>(+S.cp||0)>=x[3]).reduce((a,x)=>a+x[1],0); // 도감 즉시 완료는 1금전당 전투력이 금옥이 상자의 8배쯤이라 상자 몫보다 먼저 뺌
+  const gk=Math.min(Math.max(0,(pool.geum||0)-dogC),geumokKeep());pool.geum=(pool.geum||0)-gk;
   const W={};for(const k in NAME)W[k]=1/Math.max(pool[k]||0,1);W.cheon=1/Math.max((pool.cheon||0)+pool.dosa,1);W.dosa=0;if(WADJ)for(const k in WADJ)W[k]*=WADJ[k];
   // 금전은 천요석(상점 1,000·거래소 중 싼 값)으로 바뀌는 만큼만 값을 침. 거래소에서 살 수 있는 건 그 값보다 비싸게 치지 않음
   // 금전은 가진 양으로 값을 매기고(4만 남짓이면 교체 1번에 거의 다 씀), 천요석으로 바꿀 수 있으니 그보다 싸게는 안 침
@@ -1318,7 +1322,7 @@ function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 �
 // 12-24 본인 요청: 고를 때 이 기기 시각·어느 쪽이 최신인지·무엇이 다른지 보이게. 이 기기 시각 = 이 기기에서 마지막으로 고친 때(Y.mod, V80부터 남음), 시트 시각 = 저장된 때(고치고 2초 뒤)
 const yTs=a=>{const m=/(\d+)\/(\d+) (\d+):(\d+)/.exec(a||'');if(!m)return 0;const y=new Date(Date.now()+9*36e5).getUTCFullYear(),f=y=>Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);return f(y)>Date.now()+864e5?f(y-1):f(y)};
 const yWhen=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0'),m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}<small>${m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}</small>`};
-function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);fixCap13(a);fixCap14(a);fixCap15(a);fixCap16(a);fixCap17(a);fixCap18(a);fixCap19(a);fixCap20(a);fixCap21(a);fixDog(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
+function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);fixCap13(a);fixCap14(a);fixCap15(a);fixCap16(a);fixCap17(a);fixCap18(a);fixCap19(a);fixCap20(a);fixCap21(a);fixDog(a);fixCap22(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
   ad('전투력',a.cp,b.cp);for(const [k,n] of [['atk','공격력'],['crit','치명타 적중'],['cd','치명타 피해']])ad(n,(a.st||{})[k]||ST0[k],stv(k));for(const [k,n] of MATS)ad(n,a.m[k]??'',b.m[k]??'');
   for(const k in b.lv)if(k!=='무기 변경'&&k!=='무기 각성')ad(k.endsWith('|돌파')?k.slice(0,-3)+' ★':k.replace('|',' ')+(ENH[k]?' +':''),(a.lv||{})[k],b.lv[k]);
   const bought=q=>SHOP[q].forEach(it=>{const x=!!((a.ck||{})[q]||{})[it.id],y=!!b.ck[q][it.id];if(x!==y)o.push([it.t,x?'샀음':'안 샀음',y?'샀음':'안 샀음'])});
