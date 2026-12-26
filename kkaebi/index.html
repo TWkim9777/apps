@@ -479,7 +479,7 @@ const W0=id=>!S.ck.w[id],enough=(id,m)=>{if(S.ck[id[0]]&&S.ck[id[0]][id])return 
   if(id==='w_yeondo')return (S.lv['무기 각성']||0)!==1||(+S.wd||0)>=2||wgMat()<70; // 12-25 본인: 지팡이 도안 1개 있음 → 1개만 더, 철·보석이 거의 모일 때(70/80) 뜸
   const e=ENOUGH[id];return !!e&&(+m[e[0]]||0)>=e[1]};
 // 이번 주 쓸 곡옥: 장비마다 다음 강화 1번 몫. 무기는 +53부터 비법서·엽전이 2배라 뺌
-const gokNeed=()=>{let g=0;for(const t of tracks()){const k=S.lv[t.key]||0;if(!/강화$|^전설 /.test(t.key)||t.key.startsWith('무기')&&k>=53)continue;const x=t.next(k);if(x&&x.c&&x.c.gok)g+=x.c.gok}return g};
+const gokNeed=()=>{if(gokHold())return 108; /* 도술 +50→59에 드는 곡옥 */let g=0;for(const t of tracks()){const k=S.lv[t.key]||0;if(!/강화$|^전설 /.test(t.key)||t.key.startsWith('무기')&&k>=53)continue;const x=t.next(k);if(x&&x.c&&x.c.gok)g+=x.c.gok}return g};
 // 12-25 09:06 본인 캡처(연단 성장): 지금 레벨과 가진 하급 연단고. 전에 '능력치 4개 10레벨까지 280개'는 0레벨로 친 틀린 값이라 뺌
 // 깨비지지 연단 성장 표: 21~30은 1레벨 13개·엽전 1.5만, 31~40은 16개·2만. 6개가 전부 30이어야 31이 열리고 개방에 요혼석 750·엽전 380만 → PvP 2개(하급 260개)는 여는 때까지 안 올림
 const YD={atk:30,def:30,hp:30,reg:30,pa:20,pd:20,own:0},YDN=40; // 09:56 본인: 40개 사서 자연 회복 30까지 끝, 남은 연단고 0
@@ -655,6 +655,8 @@ if(!S.cap1414){resetCheck();snap('12-26 14:14 캡처 맞춤');S.undo[S.undo.leng
 if(!S.cap2142){fixCap22(S);save()}
 // 12-24 쇼케이스(게임뷰 63520): 1/6에 도술 강화 단계를 모든 스타일이 같이 쓰고, 한 스타일을 뺀 나머지에 쓴 요령서·요혼석·엽전을 돌려줌 → 그때까지 스타일 강화는 계획에서 뺌. 1/6 뒤 실제 단계·비용을 확인하고 다시 넣을 것
 // 12-25 15:19 본인 '강인을 뺄지 더 올릴지', '조화의 파동이 사기라던데'. 깨비지지 덱 계산식(1마리·1분, 지금 ★·강타·헌신·파멸 49·강인 29) 딜/회복/보호막: 지금 417/476/434 · 강인 49 424/476/524(요령서 225·요혼석 700·엽전 946만) · 방패→검기 폭발 ★6 448/476/0 · 생명의 흐름→조화의 파동 ★0 442/380/434, ★6 499/476/434(가까운 1마리만 때림, 금전 10만 또는 흑전 1만)
+// 12-27 본인 '노빈: 장비강화는 효율이 딸리니 도술강화하게 모아 둬야 한다': 곡옥만 맞음. 깨비지지 도술 강화표(+50→51 곡옥 12·요령서 20·엽전 60만 = 딜 +0.79%, 49→59 +8.7%) ↔ 무기 +53→54(곡옥 20·비법서 100·엽전 450만 = 공격력 134, 딜 약 +0.28%) = 곡옥 1개당 4.7배, 투구·장화·목걸이는 딜 0. 1/6 통합 뒤에는 모든 스타일에 붙음 → 그때까지 곡옥 드는 장비 강화를 추천에서 뺌. 요혼석은 도술 +49→50 500개뿐이고 환원도 있어서 안 묶음
+const gokHold=()=>Date.now()<Date.UTC(2027,0,5,20);
 const isSty=n=>/^(강타|헌신|강인|절명|저격|파멸) 강화$/.test(n);
 // 12-24 19:27 본인 '돌풍 강격 시도하라 해서 2번 실패했더니 리스트에서 사라졌다' → 실패 횟수를 기억함. 게임 '돌파 보장 n/5'와 같음(실패가 쌓이면 남은 평균 시도가 줄고, 다 차면 100%)
 // S.fl[key]={s:단계,n:실패 수,off:1이면 나중에}. 시작한 돌파는 끝날 때까지 맨 위에 두고 그 재료를 먼저 떼어 놓음
@@ -680,7 +682,7 @@ function tracks(){
   if(mix)BOSSONLY.forEach(n=>{if(!bossFree(n))add(n+'|돌파',n,s=>skillStep(n,s))});
   for(const n in GEAR)add(n+'|돌파',n,s=>gearStep(n,s));
   for(const n in ETC)if(!ETC[n].need||S.lv[ETC[n].need])add(n,n,ETC[n].step);
-  for(const n in ENH)if(!isSty(n)&&(ENH[n].deck==='single'?mix:!(S.hd==='pm'&&/^(강타|강인)/.test(n))))add(n,n,ENH[n].step);
+  for(const n in ENH)if(!isSty(n)&&!(gokHold()&&/^(무기|투구|장화|목걸이) 강화$/.test(n))&&(ENH[n].deck==='single'?mix:!(S.hd==='pm'&&/^(강타|강인)/.test(n))))add(n,n,ENH[n].step);
   for(const n in SWAP){const [ty,pr,real]=SWAP[n];
     if(!S.lv[n+' 교체'])add(n+' 교체',n,s=>{if(s!==0||!SWC[n])return null;const w=SWC[n],buy={c:{...w.c,geum:+(S.price[n]??pr)*(w.qty||1)},cp:w.cp,atk:w.atk||0,crit:w.crit||0,note:w.note+`. 나중에 환원해서 같은 값에 되팔면 ${resale(+(S.price[n]??pr)).toLocaleString()}금전이 돌아와요(수수료 10%, 엽전은 안 돌아옴)`},r=CRAFT[n];
       if(!r||!CTX)return buy;
@@ -937,7 +939,7 @@ function showNeed(el,L){{const ow=ownRaw(),x=pinSt()[0];if(x){const c=craft(tryO
   el.innerHTML=L.length?`<div class="ndw"><div>${L.map(one).join('')}</div><span class="i" id="ndI">i<span class="tip">얻는 곳<br>${L.map(z=>`· <b>${NEEDS[z.k].n}</b>: ${NEEDS[z.k].s()}`).join('<br>')}</span></span></div>`:'';
   const i=$('ndI');if(i)i.onclick=e=>{e.stopPropagation();i.classList.toggle('open')}}
 document.addEventListener('click',()=>{for(const q of ['ndI','ltI']){const i=$(q);if(i)i.classList.remove('open')}});$('ltI').onclick=e=>{e.stopPropagation();$('ltI').classList.toggle('open')};
-function draw(){drawSw();$('upd').innerHTML=Date.now()>=Date.UTC(2027,0,5,20)?'<div class="hold"><b class="wn">1/6 업데이트 전 숫자예요.</b> 도술 강화·곡옥·비경이 바뀌었으니 새 값으로 맞추기 전에는 큰 재료를 쓰지 마세요.</div>':'';
+function draw(){drawSw();$('upd').innerHTML=Date.now()>=Date.UTC(2027,0,5,20)?'<div class="hold"><b class="wn">1/6 업데이트 전 숫자예요.</b> 도술 강화·곡옥·비경이 바뀌었으니 새 값으로 맞추기 전에는 큰 재료를 쓰지 마세요.</div>':`<div class="hold">곡옥은 <b>1/6까지 모으기</b> · 지금 ${(+S.m.gok||0).toLocaleString()} / 108<span class="i" style="margin-left:6px" onclick="event.stopPropagation();this.classList.toggle('open')">i<span class="tip">· 1/6에 도술 강화가 하나로 합쳐지면 +51부터 곡옥이 들어요. +59까지 108개예요.<br>· 곡옥 1개당 딜이 무기 강화의 4.7배쯤이라 무기·투구·신발·목걸이 +강화는 그때까지 추천에서 뺐어요.</span></span></div>`;
   {const fr=BOSSONLY.filter(bossFree);$('mixT').innerHTML=`· 사냥 덱(${S.hd==='pm'?'파멸':'천벌'})과 보스 덱(정조준)을 같이 봐요. 사냥을 더 오래 하니까 보스 딜은 ${BW*100}%만 쳐요.<br>· 보스 도술은 총 딜량 기준에서만 나와요.${fr.length?`<br>· ${fr.join('·')}: 1/13 점검 전까진 ★만 옮기면 돼서 뺐어요.`:''}`}
   const P=planC();LASTP=P;save();drawNeed(P);KEEP={id:S.view+S.hd,L:P.steps.map(x=>[x.key,x.from])};try{localStorage.setItem('kkaebi_pl2',JSON.stringify(KEEP))}catch(e){}
   const badge=x=>x.est?'<span class="est">추정</span>':x.chk?`<span class="est">${x.chk}</span>`:'';
