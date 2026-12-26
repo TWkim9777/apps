@@ -363,8 +363,8 @@ Object.assign(ETC,{'가호 희귀 도깨비1':ghs(1,RDK,'가호 희귀 도깨비
  '가호 전설 도깨비4':{lv:0,max:2,name:s=>`가호 전설 도깨비(4번 칸) +${s?39:29}→${s?49:39}`,step:s=>LDK[s]||null}});
 // 12-26 본인 '요귀 도감 즉시 완료 효율 따져 봐': 깨비지지 요귀도감 계산기(12/17 비용 90% 인하 뒤) 지역별 합계. 직접 잡으면 우물동굴부터 금전 1개 = 4,000마리라 못 할 양. [이름, 금전, 능력치, 즉시 완료 전투력]
 // 낙화의 전장(3,750금전, 전투력 약 +1,257)은 효율이 생명의 정수와 비슷해서 뺌. 다음은 요기의 동굴 720,000
-const DOG=[['안개 기슭 지하~황무지마을 깊은 곳 5지역',860,{atk:480,def:510,hp:3000},300000],['우물동굴',350,{atk:72,def:30,hp:300},340000],['우물동굴 깊은 곳',550,{atk:72,def:90,hp:500},430000],['음산한 폐광 깊은 곳',1200,{atk:96,def:60,hp:600},580000],['음산한 폐광',1000,{atk:72,def:90,hp:400},520000],['독기 지대',1100,{atk:72,def:90,hp:500},620000],['독기 지대 깊은 곳',1200,{atk:96,def:90,hp:500},670000]];
-Object.assign(ETC,{'요귀 도감':{lv:0,max:DOG.length,name:s=>DOG[s]?`요귀 도감 즉시 완료: ${DOG[s][0]}`:'요귀 도감',step:s=>{const x=DOG[s];return x&&(+S.cp||0)>=x[3]?{c:{geum:x[1]},cp:cpOf(x[2]),atk:x[2].atk,note:`게임 메뉴 → 생활 및 교류 → 요귀 도감. 금전 ${x[1].toLocaleString()}은 하나도 안 잡았을 때 값이라, 잡아 둔 만큼 덜 들어요`}:null}}});
+const DOG=[['안개 기슭 지하 동굴',160,{atk:120,def:120,hp:700},102000],['산신의 영역',160,{atk:120,def:120,hp:700},136000],['산신의 영역 지하 동굴',160,{atk:120,def:120,hp:700},189000],['황무지마을',140,{atk:48,def:60,hp:300},270000],['황무지마을 깊은 곳',240,{atk:72,def:90,hp:600},300000],['우물동굴',350,{atk:72,def:30,hp:300},340000],['우물동굴 깊은 곳',550,{atk:72,def:90,hp:500},430000],['음산한 폐광 깊은 곳',1200,{atk:96,def:60,hp:600},580000],['음산한 폐광',1000,{atk:72,def:90,hp:400},520000],['독기 지대',1100,{atk:72,def:90,hp:500},620000],['독기 지대 깊은 곳',1200,{atk:96,def:90,hp:500},670000]];
+Object.assign(ETC,{'요귀 도감':{lv:0,max:DOG.length,name:s=>DOG[s]?`도감 즉시 완료 · ${DOG[s][0]}`:'요귀 도감',step:s=>{const x=DOG[s];return x&&(+S.cp||0)>=x[3]?{c:{geum:x[1]},cp:cpOf(x[2]),atk:x[2].atk,note:`게임 메뉴 → 생활 및 교류 → 요귀 도감. 금전 ${x[1].toLocaleString()}은 하나도 안 잡았을 때 값이라, 잡아 둔 만큼 덜 들어요`}:null}}});
 // ── 매일·매주 살 것 ── add: 아직 안 샀으면 계획에 더해 줄 재료
 // ── 12-22 계산기(전투력순)에서 잰 값 ──
 // 무기 돌파: 평균 비용(성공률 반영)
@@ -646,6 +646,9 @@ function fixCap21(o){if(o.cap1414)return false;o.cap1414=1;const T=Date.UTC(2026
     o.cf={cheol:['0','7','199'],ot:['8','11','201'],pi:['0','8','204'],bo:['0','9','216'],box:'116',bbox:'2645'};o.so={...(o.so||{}),danbox:'0',luck:'0'};o.cu={...(o.cu||{}),nak:84599};o.bx={...(o.bx||{}),sksp:'11',sknm:'5',skr:'34',tbox:'0',ring:'0'};o.syncAt=T}
   const up={'귀걸이 교체':1,'전설 귀걸이':3,'전설 반지':1,'전설 허리띠':2,'가호 전설 도깨비4':1,'무기 강화':53,'투구 강화':52,'목걸이 강화':51};for(const k in up)l[k]=Math.max(up[k],l[k]||0);
   o.cp=Math.max(+o.cp||0,605298);return true}
+// 12-26 16:14 도감 첫 줄(5지역 묶음)을 지역별 5줄로 풂 → V139에서 이미 누른 단계는 4칸 뒤로
+function fixDog(o){if(o.dogV2)return false;o.dogV2=1;const l=o.lv||{};if(l['요귀 도감']>0)l['요귀 도감']+=4;return true}
+if(fixDog(S))save();
 if(!S.cap1414){resetCheck();snap('12-26 14:14 캡처 맞춤');S.undo[S.undo.length-1].so={...S.so};fixCap21(S);save()}
 // 12-24 쇼케이스(게임뷰 63520): 1/6에 도술 강화 단계를 모든 스타일이 같이 쓰고, 한 스타일을 뺀 나머지에 쓴 요령서·요혼석·엽전을 돌려줌 → 그때까지 스타일 강화는 계획에서 뺌. 1/6 뒤 실제 단계·비용을 확인하고 다시 넣을 것
 // 12-25 15:19 본인 '강인을 뺄지 더 올릴지', '조화의 파동이 사기라던데'. 깨비지지 덱 계산식(1마리·1분, 지금 ★·강타·헌신·파멸 49·강인 29) 딜/회복/보호막: 지금 417/476/434 · 강인 49 424/476/524(요령서 225·요혼석 700·엽전 946만) · 방패→검기 폭발 ★6 448/476/0 · 생명의 흐름→조화의 파동 ★0 442/380/434, ★6 499/476/434(가까운 1마리만 때림, 금전 10만 또는 흑전 1만)
@@ -946,8 +949,8 @@ function draw(){drawSw();$('upd').innerHTML=Date.now()>=Date.UTC(2027,0,5,20)?'<
       if(x.no)bad[x.key]=1;else{run=Math.max(0,run-y);ho=Math.max(0,ho+(x.back||0)-q)}});
     P.steps.filter(x=>x.no).forEach(x=>{const y=x.c.yeop||0,q=x.c.yohon||0;owe+=Math.max(0,y-run);run=Math.max(0,run-y);oh+=Math.max(0,q-ho);ho=Math.max(0,ho-q);x.ye=y?owe:0;x.yo=q?Math.ceil(oh):0});
     P.steps.forEach(x=>{if(x.rg)bad[x.key]=1});P.steps.sort((p,q)=>!!(p.no||bad[p.key])-!!(q.no||bad[q.key]))} // 지금 바로 되는 것을 위로(그 안에서는 효율 순 그대로)
-  const yeTx=x=>(x.tr?`<span class="gbuy">지금 ${x.tr}번쯤 시도 가능(평균 ${Math.round(x.av*10)/10}번) · 안 되면 내일 이어서, 실패도 쌓여요</span>`:'')+(x.fl?`<span class="gbuy">실패 ${x.fl}/${x.w0-1} 쌓여 있음</span>`:'')+(x.yo>0?`<span class="gbuy">요혼석 ${x.yo}개 더 모이면 · 내일</span>`:'')+(x.rg>0?`<span class="gbuy">희귀 가호 정수 ${x.rg}개 더 모으면</span>`:'')+(x.ye>0?`<span class="gbuy">엽전 ${fmt(x.ye)} 더 모이면 · 사냥 약 ${Math.max(1,Math.round(x.ye/(yeH()||4e5)))}시간</span>`:'');
-  const runLen=(L,i)=>{const k=L[i].key;let h=i;while(h&&L[h-1].key===k)h--;let e=i;while(e+1<L.length&&L[e+1].key===k)e++;const n=e-h+1;return n<4||i===h?1:i===h+1?n-1:-1};
+  const yeTx=x=>(x.key==='요귀 도감'&&x.first?'<span class="gbuy">게임 메뉴 → 생활 및 교류 → 요귀 도감 → 이 지역</span>':'')+(x.tr?`<span class="gbuy">지금 ${x.tr}번쯤 시도 가능(평균 ${Math.round(x.av*10)/10}번) · 안 되면 내일 이어서, 실패도 쌓여요</span>`:'')+(x.fl?`<span class="gbuy">실패 ${x.fl}/${x.w0-1} 쌓여 있음</span>`:'')+(x.yo>0?`<span class="gbuy">요혼석 ${x.yo}개 더 모이면 · 내일</span>`:'')+(x.rg>0?`<span class="gbuy">희귀 가호 정수 ${x.rg}개 더 모으면</span>`:'')+(x.ye>0?`<span class="gbuy">엽전 ${fmt(x.ye)} 더 모이면 · 사냥 약 ${Math.max(1,Math.round(x.ye/(yeH()||4e5)))}시간</span>`:'');
+  const runLen=(L,i)=>{const k=L[i].key;if(k==='요귀 도감')return 1; /* 12-26 본인 '순서대로 띄워놔': 지역마다 따로 보여 줌 */let h=i;while(h&&L[h-1].key===k)h--;let e=i;while(e+1<L.length&&L[e+1].key===k)e++;const n=e-h+1;return n<4||i===h?1:i===h+1?n-1:-1};
   const runRow=(L,i)=>{const R=[];for(let j=i;j<L.length&&L[j].key===L[i].key;j++)R.push(L[j]);const z=R[R.length-1],c={},sm=f=>R.reduce((a,x)=>a+f(x),0);R.forEach(x=>{for(const k in x.c)c[k]=(c[k]||0)+x.c[k]});
     return `<div class="it run"><b>↳ 이어서 ${R.length}번 더: ${z.n}까지</b>${gain({...z,note:'',cp:sm(x=>x.cp),atk:sm(x=>x.atk||0),crit:sm(x=>x.crit||0),dps:R.some(x=>x.dps)?mixD(sm(x=>x.dps?x.dps.hu:0),sm(x=>x.dps?x.dps.bo:0),z.dps?z.dps.m:0):null})}${yeTx(z)}${buyTx(R)}<span class="cost">평균 ${costText(c)}</span></div>`};
   const askHtml='';
@@ -1303,7 +1306,7 @@ function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 �
 // 12-24 본인 요청: 고를 때 이 기기 시각·어느 쪽이 최신인지·무엇이 다른지 보이게. 이 기기 시각 = 이 기기에서 마지막으로 고친 때(Y.mod, V80부터 남음), 시트 시각 = 저장된 때(고치고 2초 뒤)
 const yTs=a=>{const m=/(\d+)\/(\d+) (\d+):(\d+)/.exec(a||'');if(!m)return 0;const y=new Date(Date.now()+9*36e5).getUTCFullYear(),f=y=>Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);return f(y)>Date.now()+864e5?f(y-1):f(y)};
 const yWhen=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0'),m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}<small>${m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}</small>`};
-function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);fixCap13(a);fixCap14(a);fixCap15(a);fixCap16(a);fixCap17(a);fixCap18(a);fixCap19(a);fixCap20(a);fixCap21(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
+function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);fixCap13(a);fixCap14(a);fixCap15(a);fixCap16(a);fixCap17(a);fixCap18(a);fixCap19(a);fixCap20(a);fixCap21(a);fixDog(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
   ad('전투력',a.cp,b.cp);for(const [k,n] of [['atk','공격력'],['crit','치명타 적중'],['cd','치명타 피해']])ad(n,(a.st||{})[k]||ST0[k],stv(k));for(const [k,n] of MATS)ad(n,a.m[k]??'',b.m[k]??'');
   for(const k in b.lv)if(k!=='무기 변경'&&k!=='무기 각성')ad(k.endsWith('|돌파')?k.slice(0,-3)+' ★':k.replace('|',' ')+(ENH[k]?' +':''),(a.lv||{})[k],b.lv[k]);
   const bought=q=>SHOP[q].forEach(it=>{const x=!!((a.ck||{})[q]||{})[it.id],y=!!b.ck[q][it.id];if(x!==y)o.push([it.t,x?'샀음':'안 샀음',y?'샀음':'안 샀음'])});
