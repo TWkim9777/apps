@@ -634,6 +634,15 @@ if(!S.cap1340){fixCap19(S);save()}
 // 12-26 13:41 본인: 사냥은 8시간, 뒤 31분은 마을에 있던 시간 → V133에 511분으로 들어간 기록을 480분으로(43.65만/h, 분당 약 78.1)
 function fixCap20(o){let k=0;for(const h of o.hunt||[])if(h.kill===37468&&h.sec===30660){h.sec=28800;k=1}return k}
 if(fixCap20(S))save();
+// 12-26 14:14 본인 캡처 3장(장비창·가방 위쪽·아래쪽): 전투력 605,298, 무기 +53·투구 +52·목걸이 +51·귀걸이 +49·전설 도깨비4 +39. 캡처에 안 찍힌 요혼석·요령서·가호 정수·기운 정수는 그대로 두고, 앱에 안 눌러 둔 귀걸이·가호 몫만 뺌
+// 기운 선택 상자는 같은 그림이 27·124 두 칸이라 앱 캡처 읽기와 같이 더한 151로 둠(하나는 다른 상자일 수 있음)
+function fixCap21(o){if(o.cap1414)return false;o.cap1414=1;const T=Date.UTC(2026,11,26,5,14),l=o.lv=o.lv||{},m=o.m=o.m||{},fresh=!(o.syncAt>T);
+  if(fresh){const sub=(k,n)=>{m[k]=String(Math.max(0,(+m[k]||0)-n))};if((l['전설 귀걸이']||0)===2)sub('yohon',260);if(!l['가호 전설 도깨비4']){sub('yohon',300);sub('gaho',90)}
+    const V={cheon:'23',yeop:'1792',geum:'44889',legend:'89',box:'151',dan:'22015',heuk:'1317',gok:'32'};Object.assign(m,V);o.autoK=o.autoK||{};for(const k in V)delete o.autoK[k];
+    o.cf={cheol:['0','7','199'],ot:['8','11','201'],pi:['0','8','204'],bo:['0','9','216'],box:'116',bbox:'2645'};o.so={...(o.so||{}),danbox:'0',luck:'0'};o.cu={...(o.cu||{}),nak:84599};o.bx={...(o.bx||{}),sksp:'11',sknm:'5',skr:'34',tbox:'0',ring:'0'};o.syncAt=T}
+  const up={'귀걸이 교체':1,'전설 귀걸이':3,'전설 반지':1,'전설 허리띠':2,'가호 전설 도깨비4':1,'무기 강화':53,'투구 강화':52,'목걸이 강화':51};for(const k in up)l[k]=Math.max(up[k],l[k]||0);
+  o.cp=Math.max(+o.cp||0,605298);return true}
+if(!S.cap1414){resetCheck();snap('12-26 14:14 캡처 맞춤');S.undo[S.undo.length-1].so={...S.so};fixCap21(S);save()}
 // 12-24 쇼케이스(게임뷰 63520): 1/6에 도술 강화 단계를 모든 스타일이 같이 쓰고, 한 스타일을 뺀 나머지에 쓴 요령서·요혼석·엽전을 돌려줌 → 그때까지 스타일 강화는 계획에서 뺌. 1/6 뒤 실제 단계·비용을 확인하고 다시 넣을 것
 // 12-25 15:19 본인 '강인을 뺄지 더 올릴지', '조화의 파동이 사기라던데'. 깨비지지 덱 계산식(1마리·1분, 지금 ★·강타·헌신·파멸 49·강인 29) 딜/회복/보호막: 지금 417/476/434 · 강인 49 424/476/524(요령서 225·요혼석 700·엽전 946만) · 방패→검기 폭발 ★6 448/476/0 · 생명의 흐름→조화의 파동 ★0 442/380/434, ★6 499/476/434(가까운 1마리만 때림, 금전 10만 또는 흑전 1만)
 const isSty=n=>/^(강타|헌신|강인|절명|저격|파멸) 강화$/.test(n);
@@ -1253,7 +1262,7 @@ function yErr(e){yOff=true;yMsg=e==='key'?'비밀 키가 달라요. 코드를 �
 // 12-24 본인 요청: 고를 때 이 기기 시각·어느 쪽이 최신인지·무엇이 다른지 보이게. 이 기기 시각 = 이 기기에서 마지막으로 고친 때(Y.mod, V80부터 남음), 시트 시각 = 저장된 때(고치고 2초 뒤)
 const yTs=a=>{const m=/(\d+)\/(\d+) (\d+):(\d+)/.exec(a||'');if(!m)return 0;const y=new Date(Date.now()+9*36e5).getUTCFullYear(),f=y=>Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);return f(y)>Date.now()+864e5?f(y-1):f(y)};
 const yWhen=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0'),m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}<small>${m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}</small>`};
-function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);fixCap13(a);fixCap14(a);fixCap15(a);fixCap16(a);fixCap17(a);fixCap18(a);fixCap19(a);fixCap20(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
+function yDiff(a,b){a=JSON.parse(JSON.stringify(a));fixCap(a);fixCap2(a);fixY902(a);fixCap3(a);fixCap4(a);fixCap5(a);fixCap6(a);fixCap7(a);fixCap8(a);fixCap9(a);fixCap10(a);fixCap11(a);fixCap12(a);fixCap13(a);fixCap14(a);fixCap15(a);fixCap16(a);fixCap17(a);fixCap18(a);fixCap19(a);fixCap20(a);fixCap21(a);const o=[],num=v=>v===''||v==null?0:isNaN(+v)?v:+v,sh=v=>typeof v==='number'?v.toLocaleString():v,ad=(n,x,y)=>{if(x===undefined||y===undefined)return;if(num(x)!==num(y))o.push([n,sh(num(x)),sh(num(y))])};
   ad('전투력',a.cp,b.cp);for(const [k,n] of [['atk','공격력'],['crit','치명타 적중'],['cd','치명타 피해']])ad(n,(a.st||{})[k]||ST0[k],stv(k));for(const [k,n] of MATS)ad(n,a.m[k]??'',b.m[k]??'');
   for(const k in b.lv)if(k!=='무기 변경'&&k!=='무기 각성')ad(k.endsWith('|돌파')?k.slice(0,-3)+' ★':k.replace('|',' ')+(ENH[k]?' +':''),(a.lv||{})[k],b.lv[k]);
   const bought=q=>SHOP[q].forEach(it=>{const x=!!((a.ck||{})[q]||{})[it.id],y=!!b.ck[q][it.id];if(x!==y)o.push([it.t,x?'샀음':'안 샀음',y?'샀음':'안 샀음'])});
