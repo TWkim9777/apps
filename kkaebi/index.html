@@ -15,7 +15,8 @@ h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 8px}
 button,input,textarea,select{font:inherit;color:inherit}
 :root{color-scheme:dark}input:where(:not([type=checkbox],[type=file])),select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
 .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.top>.capbar{flex:1 1 100%;margin:0}.top>#capOut{flex:1 1 100%;margin:0}.capbar .go{background:var(--accent);border-color:var(--accent);color:#1b0d08}.capb2{display:flex;align-items:center;justify-content:center;margin:0 0 10px;cursor:pointer}.drg .capbar .go{outline:3px dashed var(--accent);outline-offset:3px}
-@media(min-width:820px){.top>.capbar{flex:0 0 260px;margin-left:auto}.top>.capbar .tip{left:auto;width:340px}.top>#capOut:not(:empty){flex:0 1 560px;margin-left:auto}}
+.capbar .capb{margin:0}#capV{margin:0;flex:none;display:none}@media(hover:hover) and (pointer:fine){#capV{display:block}}
+@media(min-width:820px){.top>.capbar{flex:0 0 340px;margin-left:auto}.top>.capbar .tip{left:auto;width:340px}.top>#capOut:not(:empty){flex:0 1 560px;margin-left:auto}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .mats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mats label{background:var(--card2);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--muted)}
@@ -94,7 +95,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 <body>
 <div class="wrap">
   <div id="syTop"></div>
-  <div class="top"><h1>깨비 할 일</h1><span class="i" id="info">i<span class="tip">· '했어요'를 누르면 단계가 오르고 쓴 재료가 빠져요. 잘못 눌렀으면 '되돌리기'.<br>· 상점에서 산 건 체크하면 재료 칸에 더해져요. 사냥으로 는 재료는 직접 고치거나 캡처로 채워요.<br>· 줄 이름을 누르면 드는 재료가 나와요(평균값).<br>· 체크는 매일 오전 5시, 주간은 수요일 오전 5시에 풀려요.</span></span><div class="capbar"><label class="btn go capb">캡처 올리기<input type="file" id="capF" accept="image/*" multiple hidden></label><span class="i" id="capI">i<span class="tip">· 가방, 장비창, 절전 화면을 섞어서 한 번에 올려도 돼요. 알아서 나눠 넣어요.<br>· 재료: 재화 목록(▲)을 펼치고 가방을 내려 가며 3장쯤.<br>· 전투력·강화 단계: 왼쪽 정보창을 열어 두고.<br>· 원본만 돼요. 카톡으로 받은 사진은 못 읽어요.<br>· PC에서는 캡처한 뒤 Ctrl+V로 붙이거나 끌어다 놓아도 돼요.</span></span></div><div id="capOut"></div></div>
+  <div class="top"><h1>깨비 할 일</h1><span class="i" id="info">i<span class="tip">· '했어요'를 누르면 단계가 오르고 쓴 재료가 빠져요. 잘못 눌렀으면 '되돌리기'.<br>· 상점에서 산 건 체크하면 재료 칸에 더해져요. 사냥으로 는 재료는 직접 고치거나 캡처로 채워요.<br>· 줄 이름을 누르면 드는 재료가 나와요(평균값).<br>· 체크는 매일 오전 5시, 주간은 수요일 오전 5시에 풀려요.</span></span><div class="capbar"><label class="btn go capb">캡처 올리기<input type="file" id="capF" accept="image/*" multiple hidden></label><button class="btn" id="capV">붙여넣기</button><span class="i" id="capI">i<span class="tip">· 가방, 장비창, 절전 화면을 섞어서 한 번에 올려도 돼요. 알아서 나눠 넣어요.<br>· 재료: 재화 목록(▲)을 펼치고 가방을 내려 가며 3장쯤.<br>· 전투력·강화 단계: 왼쪽 정보창을 열어 두고.<br>· 원본만 돼요. 카톡으로 받은 사진은 못 읽어요.<br>· PC에서는 캡처한 뒤 붙여넣기 버튼이나 Ctrl+V, 파일은 끌어다 놓기.<br>· 지금 앱 버전: <b id="verN"></b></span></span></div><div id="capOut"></div></div>
 
   <div class="col cL">
   <div class="two">
@@ -1312,10 +1313,15 @@ async function capFiles(fs){if(!fs.length)return;const out=$('capOut');out.scrol
    +(miss.length?`<div class="msg">안 보여서 그대로 둠: ${miss.join(', ')}</div>`:'')+'<div class="crb"><button class="btn" id="capX">취소</button><button class="btn go" id="capGo">앱에 넣기</button></div>';
   $('capX').onclick=()=>out.innerHTML='';
   $('capGo').onclick=()=>{snap('캡처로 채우기');S.undo[S.undo.length-1].so={...S.so};out.querySelectorAll('[data-k]').forEach(i=>{const v=parseFloat(i.value.replace(/,/g,'')),k=i.dataset.k;if(!(v>=0))return;if(k==='cp')S.cp=v;else if(k.startsWith('lv:')){const n=k.slice(3);S.lv[n]=v;if(n.startsWith('전설 '))S.lv[n.slice(3)+' 교체']=1}else capSet(k,v)});if(L.length)S.syncAt=Date.now();KEEP=null;MSG=`캡처로 ${rows.length}칸 맞춤`;out.innerHTML='';save();fillInputs();draw();drawState()}};
-document.addEventListener('paste',e=>{const fs=[...(e.clipboardData||{}).files||[]].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();capFiles(fs)}});
-{let n=0;const on=v=>document.body.classList.toggle('drg',v),has=e=>[...(e.dataTransfer||{}).types||[]].includes('Files');
- document.addEventListener('dragenter',e=>{if(has(e)){n++;on(true)}});document.addEventListener('dragleave',e=>{if(has(e)&&--n<=0){n=0;on(false)}});document.addEventListener('dragover',e=>{if(has(e))e.preventDefault()});
- document.addEventListener('drop',e=>{if(!has(e))return;e.preventDefault();n=0;on(false);capFiles([...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')))})}
+// 12-27 10:49 본인 'Ctrl+V·끌어다 놓기 안 된다': 그림이 없으면 아무 말 없이 끝나던 것을 이유를 띄우게 고침. 붙여넣기 버튼도 따로 둠
+const capMsg=t=>{const o=$('capOut');o.innerHTML=`<div class="msg">${t}</div><button class="btn" id="capX">닫기</button>`;$('capX').onclick=()=>o.innerHTML='';o.scrollIntoView({block:'center'})};
+const isImg=f=>f&&(f.type.startsWith('image/')||!f.type&&/\.(png|jpe?g|webp|bmp)$/i.test(f.name||''));
+const dtImgs=d=>{let a=[...(d&&d.files||[])].filter(isImg);if(!a.length)a=[...(d&&d.items||[])].filter(x=>x.kind==='file').map(x=>x.getAsFile()).filter(isImg);return a};
+document.addEventListener('paste',e=>{const fs=dtImgs(e.clipboardData),t=e.target;if(fs.length){e.preventDefault();capFiles(fs)}else if(!/^(INPUT|TEXTAREA)$/.test(t.tagName||''))capMsg('복사해 둔 게 그림이 아니에요. 캡처를 다시 복사하거나 사진 파일을 끌어다 놓으세요.')});
+$('capV').onclick=async()=>{let fs=[];try{for(const it of await navigator.clipboard.read()){const k=it.types.find(x=>x.startsWith('image/'));if(k)fs.push(new File([await it.getType(k)],'붙여넣기.png',{type:k}))}}catch(e){capMsg(e.name==='NotAllowedError'?'브라우저가 붙여넣기를 막았어요. 주소창 왼쪽 아이콘에서 클립보드를 허용하거나 Ctrl+V를 누르세요.':'복사해 둔 그림을 못 읽었어요. Ctrl+V를 누르거나 파일로 올리세요.');return}fs.length?capFiles(fs):capMsg('복사해 둔 그림이 없어요. 게임 화면을 캡처한 뒤 다시 누르세요.')};
+{let n=0;const on=v=>document.body.classList.toggle('drg',v);
+ document.addEventListener('dragenter',e=>{e.preventDefault();n++;on(true)});document.addEventListener('dragleave',()=>{if(--n<=0){n=0;on(false)}});document.addEventListener('dragover',e=>{e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy'});
+ document.addEventListener('drop',e=>{e.preventDefault();n=0;on(false);const fs=dtImgs(e.dataTransfer);fs.length?capFiles(fs):capMsg('사진 파일이 아니에요. 저장된 캡처 파일을 끌어다 놓으세요.')})}
 {const ci=$('capI');ci.onclick=e=>{e.stopPropagation();ci.classList.toggle('open')};document.addEventListener('click',()=>ci.classList.remove('open'))}
 fillInputs();
 document.querySelectorAll('.seg.v button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;save();draw()});
@@ -1405,7 +1411,10 @@ draw();drawState();yForm();yDraw();yLast=yPack();self.yTouch=yTouch0; // 켤 때
 if(location.hash.startsWith('#c=')){const h=location.hash;history.replaceState(null,'',location.pathname);const c=yRead(h);$('syC').open=true;if(c&&(c[0]!==Y.url||c[1]!==Y.key))yJoin(h);else yPull()}else yPull();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(Y.dirty)yPush(false,true)}else yPull()});addEventListener('online',yPull);
 setInterval(()=>{const d=S.ck.day,w=S.ck.week;resetCheck();if(d!==S.ck.day||w!==S.ck.week)draw()},60000);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+// 새 버전이 받아지면 한 번 저절로 새로 엶(전에는 두 번 열어야 바뀌어서 옛 화면을 보고 있기 쉬웠음). 캡처 확인 중이거나 글자를 치는 중이면 기다림
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let rl=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=1;const go=()=>{if($('capOut').innerHTML||$('hForm').innerHTML||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))setTimeout(go,3000);else location.reload()};go()});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})})}
+if(self.caches)caches.keys().then(k=>{const v=k.filter(x=>x.startsWith('kkaebi-v')).map(x=>+x.slice(8));$('verN').textContent=v.length?'V'+Math.max(...v):'방금 받음'});
 // 설명 창이 화면 밖으로 나가면 안으로 당김
 {const tipFit=e=>{const i=e.target.closest&&e.target.closest('.i');if(!i)return;requestAnimationFrame(()=>{const t=i.querySelector('.tip');if(!t||!t.offsetWidth)return;t.style.translate='';const r=t.getBoundingClientRect(),w=document.documentElement.clientWidth,d=r.left<8?8-r.left:r.right>w-8?w-8-r.right:0;if(d)t.style.translate=d+'px'})};
 document.addEventListener('mouseover',tipFit);document.addEventListener('click',tipFit,true)}
