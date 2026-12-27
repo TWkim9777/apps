@@ -14,7 +14,8 @@ body{margin:0;padding:14px 14px calc(40px + env(safe-area-inset-bottom));backgro
 h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 8px}
 button,input,textarea,select{font:inherit;color:inherit}
 :root{color-scheme:dark}input:where(:not([type=checkbox],[type=file])),select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
-.top{display:flex;justify-content:space-between;align-items:center}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.top>.capbar{flex:1 1 100%;margin:0}.top>#capOut{flex:1 1 100%;margin:0}.capbar .go{background:var(--accent);border-color:var(--accent);color:#1b0d08}.capb2{display:flex;align-items:center;justify-content:center;margin:0 0 10px;cursor:pointer}.drg .capbar .go{outline:3px dashed var(--accent);outline-offset:3px}
+@media(min-width:820px){.top>.capbar{flex:0 0 260px;margin-left:auto}.top>.capbar .tip{left:auto;width:340px}.top>#capOut:not(:empty){flex:0 1 560px;margin-left:auto}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .mats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mats label{background:var(--card2);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--muted)}
@@ -93,7 +94,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 <body>
 <div class="wrap">
   <div id="syTop"></div>
-  <div class="top"><h1>깨비 할 일</h1><span class="i" id="info">i<span class="tip">· '했어요'를 누르면 단계가 오르고 쓴 재료가 빠져요. 잘못 눌렀으면 '되돌리기'.<br>· 상점에서 산 건 체크하면 재료 칸에 더해져요. 사냥으로 는 재료는 직접 고치거나 캡처로 채워요.<br>· 줄 이름을 누르면 드는 재료가 나와요(평균값).<br>· 체크는 매일 오전 5시, 주간은 수요일 오전 5시에 풀려요.</span></span></div>
+  <div class="top"><h1>깨비 할 일</h1><span class="i" id="info">i<span class="tip">· '했어요'를 누르면 단계가 오르고 쓴 재료가 빠져요. 잘못 눌렀으면 '되돌리기'.<br>· 상점에서 산 건 체크하면 재료 칸에 더해져요. 사냥으로 는 재료는 직접 고치거나 캡처로 채워요.<br>· 줄 이름을 누르면 드는 재료가 나와요(평균값).<br>· 체크는 매일 오전 5시, 주간은 수요일 오전 5시에 풀려요.</span></span><div class="capbar"><label class="btn go capb">캡처 올리기<input type="file" id="capF" accept="image/*" multiple hidden></label><span class="i" id="capI">i<span class="tip">· 가방, 장비창, 절전 화면을 섞어서 한 번에 올려도 돼요. 알아서 나눠 넣어요.<br>· 재료: 재화 목록(▲)을 펼치고 가방을 내려 가며 3장쯤.<br>· 전투력·강화 단계: 왼쪽 정보창을 열어 두고.<br>· 원본만 돼요. 카톡으로 받은 사진은 못 읽어요.<br>· PC에서는 캡처한 뒤 Ctrl+V로 붙이거나 끌어다 놓아도 돼요.</span></span></div><div id="capOut"></div></div>
 
   <div class="col cL">
   <div class="two">
@@ -151,8 +152,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   <details class="card" id="matC" data-f="mat">
     <summary class="h">지금 가진 재료 <span class="cnt" id="matN"></span></summary>
     <div class="sync" id="sync"></div>
-    <div class="capbar"><label class="btn capb">캡처로 채우기<input type="file" id="capF" accept="image/*" multiple hidden></label><span class="i" id="capI">i<span class="tip">· 재화 목록(▲)을 펼치고 가방을 내려 가며 3장쯤 찍어 한 번에 올려요.<br>· 왼쪽 정보창을 열어 두고 찍으면 전투력과 장비·가호 강화 단계도 읽어요.<br>· 원본만 돼요. 카톡으로 받은 사진은 못 읽어요.<br>· '확인'이 붙은 줄은 게임 숫자와 맞는지 보세요.</span></span></div>
-    <div id="capOut"></div>
+    <label class="btn capb2" for="capF">캡처 올리기</label>
     <div class="mats" id="mats"></div>
     <div class="hold" id="boxP"></div>
   </details>
@@ -194,7 +194,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
   </details>
 
   <details class="card" id="ndC">
-    <summary>효과를 몰라 계획에서 뺀 단계</summary>
+    <summary>다음 단계 값이 아직 앱에 없는 것</summary>
     <div class="msg" id="nodata"></div>
   </details>
   </div>
@@ -324,6 +324,16 @@ const cpOf=o=>Math.round(Object.keys(o).reduce((a,k)=>a+o[k]*W1[k],0));
 const lv8=(k,rows)=>rows.map((r,i)=>({c:{[k]:Math.round(40/(.65-.05*i))},per:{[k]:40},pr:.65-.05*i,cp:cpOf(r),atk:r.atk,crit:r.crit||0,note:`한 번에 40개, 성공 ${65-5*i}%`}));
 const LV8={yeo:lv8('yeo',[[44,3],[45,3],[45,3],[45,3],[45,4],[45,4],[47,4],[47,4],[48,4],[47,4]].map(([atk,acc])=>({atk,acc}))),
  mong:lv8('mong',[[19,4],[19,4],[19,4],[20,4],[20,4],[20,4],[20,4],[20,4],[21,6],[21,6]].map(([atk,crit])=>({atk,crit,cres:1})))};
+// 12-27 본인 '이거 왜 빠져 있냐': 여명·몽환 8단계 Lv10을 다 해서 다음 단계 값이 없었음 → 깨비지지 기운 발현 계산기에서 9단계를 잼. 돌파 요혼석 1,800(100%), 레벨은 한 번에 50개·60%부터 5%씩↓(평균 합 1,603 맞음)
+const lv9=(k,rows)=>rows.map((r,i)=>({c:{[k]:Math.round(50/(.6-.05*i))},per:{[k]:50},pr:.6-.05*i,cp:cpOf(r),atk:r.atk,crit:r.crit||0,note:`한 번에 50개, 성공 ${60-5*i}%`}));
+const br9=st=>({c:{yohon:1800},cp:cpOf(st),atk:st.atk||0,crit:st.crit||0,note:'9단계 돌파(100%)'});
+const BR9={yeo:br9({atk:228,acc:18}),mong:br9({atk:98,crit:17,cres:7}),life:br9({def:409,hp:2481,eva:16,block:21,regen:105})};
+const LV9={yeo:lv9('yeo',[[47,5],[49,5],[49,5],[50,5],[50,5],[50,6],[51,6],[51,6],[50,6],[50,6]].map(([atk,acc])=>({atk,acc}))),
+ mong:lv9('mong',[[20,1],[20,1],[20,1],[21,1],[21,1],[21,1],[22,1],[22,1],[22,1],[22,2]].map(([atk,cres])=>({atk,crit:6,cres}))),
+ life:lv9('life',[[85,507,3,4,23],[86,514,4,4,23],[87,521,4,4,23],[87,532,4,4,24],[90,537,4,4,24],[91,543,4,5,24],[92,551,4,5,25],[93,558,4,5,25],[94,564,4,5,25],[94,571,4,5,25]].map(([def,hp,eva,block,regen])=>({def,hp,eva,block,regen})))};
+// 기운 이름·단계: s=0 7단계 돌파, 1~10 8단계 레벨업, 11 8단계 돌파, 12~21 9단계 레벨업
+const giN=(n,s)=>s===0?n+' 기운 7단계 돌파':s<11?`${n} 기운 8단계 Lv${s-1}→${s}`:s===11?n+' 기운 8단계 돌파(9단계 열기)':s<22?`${n} 기운 9단계 Lv${s-12}→${s-11}`:n+' 기운 9단계 돌파(10단계 열기)';
+const giS=(k,s)=>s<11?LV8[k][s-1]||null:s===11?BR9[k]:LV9[k][s-12]||null;
 // 12-22 깨비지지 기운 발현 계산기: 생명 8단계(돌파 요혼석 900·100%, 레벨은 한 번에 40개·65%부터 5%씩↓), 태양 1·2단계
 const LIFE8=lv8('life',[[72,438,4,4,21],[73,444,5,6,22],[76,449,5,7,22],[77,458,6,7,22],[78,466,6,7,22],[79,471,6,7,22],[79,479,6,7,22],[81,486,6,7,22],[82,493,6,7,23],[83,498,6,7,23]].map(([def,hp,eva,block,regen])=>({def,hp,eva,block,regen})));
 const SUN1=[[1,1],[1,1],[1,1],[1,2],[1,2],[1,2],[2,2],[2,2],[2,3],[2,3]],SUN2=[[2,4],[3,4],[3,4],[3,4],[3,4],[3,5],[3,5],[3,5],[4,5],[4,5]];
@@ -332,11 +342,11 @@ function sunStep(s){if(s<10){const p=1-.05*s,[atk,def]=SUN1[s];return {c:{sun:Ma
   if(s===10)return {c:{yohon:100},atk:9,cp:cpOf({atk:9,def:12}),note:'2단계 돌파(100%). 공격력 +9·방어력 +12'};
   const i=s-11;if(i>9)return null;const p=.95-.05*i,[atk,def]=SUN2[i];return {c:{sun:Math.round(4/p*10)/10},per:{sun:4},pr:p,atk,cp:sunCp(atk,def),note:`한 번에 4개, 성공 ${Math.round(p*100)}%. 공격력 +${atk}·방어력 +${def}, 관통률·관통 저항 +0.03%`}}
 const ETC={// 12-24 무기는 활(화령궁)로: 사냥 분당 마릿수가 51단계 67~69, 52단계 70으로 비슷 → 사냥은 딜보다 젠·이동·생존이 막음. 활 = 사냥 −2.2%, 보스 +5.9% / 칼 = 사냥 +4.7%, 보스 0. 전날 칼 추천을 본인 되물음과 이 기록으로 바꿈
- '생명 레벨':{lv:9,name:s=>s<10?`생명 기운 7단계 Lv${s}→${s+1}`:s===10?'생명 기운 7단계 돌파':`생명 기운 8단계 Lv${s-11}→${s-10}`,
-  step:s=>s===9?{c:{life:120},per:{life:30},pr:.25,cp:cpOf({def:72,hp:428,eva:6,block:7,regen:21}),note:'한 번에 30개, 성공 25%라 평균 120개'}:s===10?{c:{yohon:900},cp:cpOf({def:349,hp:2127,eva:15,block:18,regen:91}),note:'8단계 돌파(100%)'}:s>10?LIFE8[s-11]||null:null},
+ '생명 레벨':{lv:9,name:s=>s<10?`생명 기운 7단계 Lv${s}→${s+1}`:giN('생명',s-10),
+  step:s=>s===9?{c:{life:120},per:{life:30},pr:.25,cp:cpOf({def:72,hp:428,eva:6,block:7,regen:21}),note:'한 번에 30개, 성공 25%라 평균 120개'}:s===10?{c:{yohon:900},cp:cpOf({def:349,hp:2127,eva:15,block:18,regen:91}),note:'8단계 돌파(100%)'}:s>10?s<21?LIFE8[s-11]:s===21?BR9.life:LV9.life[s-22]||null:null},
  // 돌파(0→1) 뒤 8단계 정수 레벨업으로 이어지는 한 줄. 효율은 돌파와 뒤 레벨을 묶어서 봄. 8단계 값(LV8)은 캡처 받으면 채움
- '여명 돌파':{lv:0,name:s=>s?`여명 기운 8단계 Lv${s-1}→${s}`:'여명 기운 7단계 돌파',step:s=>s===0?{c:{yohon:900},cp:1142,atk:206,note:'공격력 +206·공격 정확도 +16(깨비지지 기운 발현 계산기 12-23)'}:LV8.yeo[s-1]||null},
- '몽환 돌파':{lv:0,name:s=>s?`몽환 기운 8단계 Lv${s-1}→${s}`:'몽환 기운 7단계 돌파',step:s=>s===0?{c:{yohon:900},cp:cpOf({atk:87,crit:15,cres:6}),atk:87,crit:15}:LV8.mong[s-1]||null},
+ '여명 돌파':{lv:0,name:s=>giN('여명',s),step:s=>s===0?{c:{yohon:900},cp:1142,atk:206,note:'공격력 +206·공격 정확도 +16(깨비지지 기운 발현 계산기 12-23)'}:giS('yeo',s)},
+ '몽환 돌파':{lv:0,name:s=>giN('몽환',s),step:s=>s===0?{c:{yohon:900},cp:cpOf({atk:87,crit:15,cres:6}),atk:87,crit:15}:giS('mong',s)},
  // 무기 각성(12-22 깨비지지 장비 강화 계산기, 칠흑의 마력봉 +50★4): 0→1 공격력 +782(엽전 25만+같은 무기 1), 1→2 +812(50만+2), 2→3 +842(75만+3).
  // 같은 무기 = 강화하지 않은 칠흑의 마력봉(깨비지지 시스템 가이드). 거래소 최저가 45,000(12-22 본인 캡처). 전투력은 스펙업 비교 값.
  // 제작(지팡이 도안·철 주괴 20·보석 20·요혼석 100·신기 가루 5,000·엽전 50만)은 귀속 무기가 각성 재료로 되는지 확인 전이라 뺌
@@ -357,10 +367,14 @@ const RDK=[null,gh(12,3.6,'rgaho',12,6000,{atk:30,hp:75,def:10,regen:6,cres:3},.
  RNB=[null,gh(12,3.6,'rgaho',12,6000,{atk:26,hp:81,def:13,regen:5},.8,2),gh(13,5.2,'rgaho',13,6500,{atk:26,hp:76,def:26,regen:9},.7,2)],
  HDK=[gh(33,5.5,'hgaho',11,27500,{atk:31,hp:107,def:44,regen:7,acc:2},.9,2),gh(36,10.5,'hgaho',12,30000,{atk:30,hp:107,def:48,regen:7,acc:2},.8,2),gh(39,13,'hgaho',13,32500,{atk:34,hp:116,def:48,regen:8,acc:2,eva:2,block:3,cres:4},.7,2),
   gh(50,24,'hgaho',17,41300,{atk:36,hp:126,def:54,regen:6,acc:2,eva:1,block:1,cres:5},.55,3),gh(65,44,'hgaho',22,54400,{atk:40,hp:133,def:55,regen:10,acc:2,eva:1,block:1,cres:4},.4,4)],
- LDK=[{c:{yohon:300,yeop:3750000,gaho:90},cp:cpOf({atk:66,hp:250,def:103,regen:16,acc:2,eva:1,block:3,cres:10}),atk:66,note:'개방 3 포함'},{c:{yohon:400,yeop:4450000,gaho:98},cp:cpOf({atk:81,hp:263,def:106,regen:18,acc:5,eva:4,block:2,cres:9}),atk:81,note:'개방 4 포함'}];
+ LDK=[{c:{yohon:300,yeop:3750000,gaho:90},cp:cpOf({atk:66,hp:250,def:103,regen:16,acc:2,eva:1,block:3,cres:10}),atk:66,note:'개방 3 포함'},{c:{yohon:400,yeop:4450000,gaho:98},cp:cpOf({atk:81,hp:263,def:106,regen:18,acc:5,eva:4,block:2,cres:9}),atk:81,note:'개방 4 포함'},
+  // 12-27 깨비지지 가호 성장 계산기(슬롯 4·도깨비·전설): +49→50은 개방 5 값만 듦. ★은 개방 5부터 열림(전설 최대 ★10, ★5까지 잼)
+  {c:{yohon:500,yeop:2500000},cp:cpOf({atk:25,hp:69,def:24,regen:4,acc:1,block:1,cres:3}),atk:25,note:'개방 5 포함. 해야 ★ 돌파가 열려요'},
+  gh(110,5.5,'gaho',11,550000,{atk:48,hp:156,def:66,regen:10,acc:3,eva:3,block:2,cres:4,mv:.04},.9,2),gh(120,10.5,'gaho',12,600000,{atk:42,hp:162,def:71,regen:11,acc:3,eva:3,block:3,cres:8,mv:.04},.8,2),gh(130,13,'gaho',13,650000,{atk:52,hp:176,def:72,regen:15,acc:3,eva:3,block:2,cres:6,mv:.03},.7,2),
+  gh(166,24,'gaho',17,826250,{atk:49,hp:186,def:84,regen:12,acc:3,eva:3,block:4,cres:7,mv:.05},.55,3),gh(217,44,'gaho',22,1088000,{atk:57,hp:196,def:78,regen:13,acc:3,eva:3,block:3,cres:8,mv:.05},.4,4)];
 const ghs=(lv,T,label)=>({lv,max:T.length,name:s=>`${label} ★${s}→${s+1}`,step:s=>T[s]||null});
 Object.assign(ETC,{'가호 희귀 도깨비1':ghs(1,RDK,'가호 희귀 도깨비(1번 칸)'),'가호 희귀 나비2':ghs(1,RNB,'가호 희귀 나비(2번 칸)'),'가호 희귀 나비3':ghs(1,RNB,'가호 희귀 나비(3번 칸)'),'가호 영웅 도깨비5':ghs(0,HDK,'가호 영웅 도깨비(5번 칸)'),
- '가호 전설 도깨비4':{lv:0,max:2,name:s=>`가호 전설 도깨비(4번 칸) +${s?39:29}→${s?49:39}`,step:s=>LDK[s]||null}});
+ '가호 전설 도깨비4':{lv:0,max:LDK.length,name:s=>'가호 전설 도깨비(4번 칸) '+(['+29→39','+39→49','+49→50 개방'][s]||`★${s-3}→${s-2}`),step:s=>LDK[s]||null}});
 // 12-26 본인 '요귀 도감 즉시 완료 효율 따져 봐': 깨비지지 요귀도감 계산기(12/17 비용 90% 인하 뒤) 지역별 합계. 직접 잡으면 우물동굴부터 금전 1개 = 4,000마리라 못 할 양. [이름, 금전, 능력치, 즉시 완료 전투력]
 // 낙화의 전장(3,750금전, 전투력 약 +1,257)은 효율이 생명의 정수와 비슷해서 뺌. 다음은 요기의 동굴 720,000
 const DOG=[['안개 기슭 지하 동굴',160,{atk:120,def:120,hp:700},102000],['산신의 영역',160,{atk:120,def:120,hp:700},136000],['산신의 영역 지하 동굴',160,{atk:120,def:120,hp:700},189000],['황무지마을',140,{atk:48,def:60,hp:300},270000],['황무지마을 깊은 곳',240,{atk:72,def:90,hp:600},300000],['우물동굴',350,{atk:72,def:30,hp:300},340000],['우물동굴 깊은 곳',550,{atk:72,def:90,hp:500},430000],['음산한 폐광 깊은 곳',1200,{atk:96,def:60,hp:600},580000],['음산한 폐광',1000,{atk:72,def:90,hp:400},520000],['독기 지대',1100,{atk:72,def:90,hp:500},620000],['독기 지대 깊은 곳',1200,{atk:96,def:90,hp:500},670000]];
@@ -829,7 +843,7 @@ function plan1(){
       if(sh>0&&(10*W.yohon+50000*W.yeop<mp('cheon')*W.geum||NOGOLD.cheon||(base.geum||0)-(o.geum||0)<sh*mp('cheon'))){const k=Math.max(0,Math.min(sh,Math.floor(base.dosa||0),Math.floor((Math.max(base.yohon||0,0)-(o.yohon||0))/10),Math.floor((Math.max(base.yeop||0,0)-(o.yeop||0))/50000)));
         if(k>0){o.cheon-=k;o.yohon=(o.yohon||0)+10*k;o.yeop=(o.yeop||0)+50000*k;o.dosa=k;buy.dosa=k}}}
     {const sh=(o.heuk||0)-Math.max(base.heuk||0,0);if(sh>1e-6){const n=Math.ceil(sh-1e-6);o.heuk-=n;o.dan=(o.dan||0)+12*n;buy.heukd=n}} // 12-23: 흑전 = 단각 12개
-    {let bx=Math.max(base.box||0,0)-(o.box||0);for(const k of (S.lv['여명 돌파']||0)<11?['yeo']:['life','yeo','mong']){const sh=(o[k]||0)-Math.max(base[k]||0,0);if(sh>1e-6&&bx>0){const m=Math.min(Math.ceil(sh),Math.floor(bx));if(m>0){o[k]-=m;o.box=(o.box||0)+m;bx-=m;buy.ebox=(buy.ebox||0)+m;eb[k]=m}}}}
+    {let bx=Math.max(base.box||0,0)-(o.box||0);for(const k of (x=>x<11||x>11&&x<22)(S.lv['여명 돌파']||0)?['yeo']:['life','yeo','mong']){const sh=(o[k]||0)-Math.max(base[k]||0,0);if(sh>1e-6&&bx>0){const m=Math.min(Math.ceil(sh),Math.floor(bx));if(m>0){o[k]-=m;o.box=(o.box||0)+m;bx-=m;buy.ebox=(buy.ebox||0)+m;eb[k]=m}}}}
     for(const k in MKT){if(NOGOLD[k])continue;const have=Math.max(base[k]||0,0);if(o[k]>have+1e-6&&mp(k)>0){const n=Math.ceil(o[k]-have);o[k]-=n;o.geum=(o.geum||0)+n*mp(k);buy[k]=n}}
     // 노랑 제작 재료: 가진 것 → 보라 선택 상자(모자란 종류 아무거나) → 모자란 만큼 파랑을 사서 합성
     let bx=Math.max(base.cf_box||0,0),bb=Math.max(base.cf_bbox||0,0);for(const t in CFT){const k='cf_'+t;if(!(o[k]>0))continue;let sh=o[k]-Math.max(base[k]||0,0);if(sh<=1e-6)continue;
@@ -843,7 +857,7 @@ function plan1(){
   // 정렬 기준(본인 12-22): 깡공 1순위, 전투력 2순위 → 재화당 공격력이 큰 것 먼저, 같거나 둘 다 0이면 재화당 전투력
   const better=(x,y)=>{if(!y)return true;if(!x)return false;if(S.view==='cp'){if(Math.abs(x.c-y.c)>1e-9*Math.max(x.c,y.c))return x.c>y.c;return x.a>y.a}if(S.view==='dps'&&Math.abs(x.d-y.d)>1e-9*Math.max(x.d,y.d))return x.d>y.d;if(Math.abs(x.a-y.a)>1e-9*Math.max(x.a,y.a))return x.a>y.a;return x.c>y.c};
   // 기운은 돌파 뒤 레벨 10번까지 묶어 봄(돌파만 비싸고 뒤는 정수만 듦). 비용은 묶음 전체에서 모자란 몫만 따짐
-  const score=t=>{let cp=0,at=0,dd=0,best=null;const cu={};for(let k=0,n=/^(생명 레벨|여명 돌파|몽환 돌파)$/.test(t.key)?11:3;k<n;k++){const st=t.next(lv[t.key]+k);if(!st)break;cp+=st.cp;at+=st.atk||0;const dv=dpsOf(t.key,lv[t.key]+k,st);dd+=dv?dv.v:0;for(const m in st.c)cu[m]=(cu[m]||0)+st.c[m];if(st.back)cu.yohon=(cu.yohon||0)-st.back;const w=Math.max(1e-7,wcost(adj(cu).c)),sc={d:dd/w,a:at/w,c:cp/w};if(better(sc,best))best=sc}
+  const score=t=>{let cp=0,at=0,dd=0,best=null;const cu={};for(let k=0,n=/^(생명 레벨|여명 돌파|몽환 돌파)$/.test(t.key)?11:t.key.startsWith('가호 전설')?6:3;k<n;k++){const st=t.next(lv[t.key]+k);if(!st)break;cp+=st.cp;at+=st.atk||0;const dv=dpsOf(t.key,lv[t.key]+k,st);dd+=dv?dv.v:0;for(const m in st.c)cu[m]=(cu[m]||0)+st.c[m];if(st.back)cu.yohon=(cu.yohon||0)-st.back;const w=Math.max(1e-7,wcost(adj(cu).c)),sc={d:dd/w,a:at/w,c:cp/w};if(better(sc,best))best=sc}
     if(t.key.endsWith('|돌파')){const B=bundleW(t.key.slice(0,-3),lv[t.key]);if(B){const sc={d:B.g/wcost(adj(B.c).c),a:0,c:B.cp/wcost(adj(B.c).c)};if(better(sc,best))best=sc}}return best};
   // ★2~5는 재사용 대기시간만 조금 줄고 ★6에서 피해가 뛰므로(깨비지지 도감), ★6까지 갈 재료가 없으면 시작하지 않음
   const half=t=>{if(S.view==='cp'||!t.key.endsWith('|돌파'))return false; // 전투력은 ★ 하나마다 바로 오르므로 전투력 기준에선 안 막음
@@ -975,7 +989,7 @@ function draw(){drawSw();$('upd').innerHTML=Date.now()>=Date.UTC(2027,0,5,20)?'<
   const bi=$('binfo');if(bi)bi.onclick=e=>{e.stopPropagation();bi.classList.toggle('open')};
   $('later').innerHTML=P.goals.length?P.goals.map((x,i)=>`<div class="it"><b>${x.n}${tg(x.key)}</b>${gain(x)}${badge(x)}<button class="done" data-g="${i}">${x.per?'성공·실패 적기':'이미 했어요'}</button><span class="cost">평균 ${costText(x.c)}</span>${x.miss.length?`<span class="miss">모자람: ${x.miss.join(', ')}${etaText(x.lack)?` · <span class="good">${etaText(x.lack)}</span>`:''}</span>`:''}</div>`).join(''):'<div class="empty">없어요.</div>';
   {const bl=P.bundles||[];$('bund').innerHTML=bl.length?bl.map((x,i)=>`<div class="it open${x.fit?'':' far'}"><b>${i+1}. ${x.n} ★${x.from}→6${tg(x.n+'|돌파')}</b><span class="eff"><span class="dps">${dd(x.gh,x.gb,1)}</span><small>전투력 +${x.cp.toLocaleString()}${dk()==='aoe'&&x.gh&&TGT[x.n]?' · 맞히는 수 '+TGT[x.n]:''}${dk()==='aoe'&&x.n==='요기 폭발'?' · 1마리 값, 몹 여럿이면 덜 올라요':''}${dk()==='aoe'&&x.n==='대검 강타'?' · 몹 10마리까지 1마리 값과 같음':''}${dk()==='aoe'&&x.n==='돌풍 강격'?' · 몹 10마리까지 1마리 값과 같음':''}</small></span><span class="cost">재료 총 ${costText(x.c)}${x.fit?'':' · 지금 재료로는 모자람'}</span></div>`).join(''):'<div class="empty">이 덱은 잰 묶음이 없어요.</div>'}
-  $('nodata').innerHTML=P.nodata.length?P.nodata.join('<br>'):'없어요.';
+  $('ndC').hidden=!P.nodata.length;$('nodata').innerHTML=P.nodata.join('<br>');
   {const fi=$('fsinfo');if(fi)fi.onclick=e=>{e.stopPropagation();fi.classList.toggle('open')};const fb=$('fsdone');if(fb)fb.onclick=e=>{e.stopPropagation();snap('파멸 덱으로 바꾸기');fs.mv.forEach(m=>S.lv[m[0]+'|돌파']=m[2]);S.hd='pm';setRaid();save();draw();drawState()}}
   document.querySelectorAll('.done[data-i],.done[data-g]').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const g=btn.dataset.g!=null?LASTP.goals[+btn.dataset.g]:null,x=g?{...g,c:g.need,raw:g.c}:LASTP.steps[+btn.dataset.i];
     const pity=x.rate&&(x.worst>1||x.fl);if(!pity&&!x.per){doneStep(x,0);return}
@@ -1152,8 +1166,8 @@ function drawState(){
   const pp=(t,l)=>{const g=pairs(l);return `<div class="msg">${t} 맞바꿀 수 있는 짝(같은 종류끼리): 특별 ${g['특'].join('·')||'없음'} / 일반 ${g['일'].join('·')||'없음'}</div>`};
   $('state').innerHTML=`<div class="st"><span>사냥 덱</span><span class="pm"><button id="hdB">${S.hd==='pm'?'파멸 → 천벌로':'천벌 → 파멸로'}</button></span></div>`+'<h3>도술 돌파(★) · 사냥 덱</h3>'+DECK.aoe.map(n=>row(n+'|돌파',n,n)).join('')+pp('사냥 덱',DECK.aoe)+'<h3>도술 돌파(★) · 보스 덱에만 있는 것</h3>'+BOSSONLY.map(n=>row(n+'|돌파',n,n)).join('')+pp('보스 덱',DECK.single)
    +'<h3>전설 장비 돌파(★)</h3>'+Object.keys(GEAR).map(n=>row(n+'|돌파',n)).join('')
-   +'<h3>요귀 도감 즉시 완료</h3>'+row('요귀 도감',DOG[S.lv['요귀 도감']]?`다음: ${DOG[S.lv['요귀 도감']][0]}(전투력 ${DOG[S.lv['요귀 도감']][3].toLocaleString()}부터)`:'끝')+'<h3>기운 발현</h3>'+row('생명 레벨','생명(7단계 레벨, 돌파하면 11, 그 뒤 8단계 레벨+11)')+row('여명 돌파','여명(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('몽환 돌파','몽환(돌파하면 1, 그 뒤 8단계 레벨+1)')+row('태양 레벨','태양(1단계 레벨, 2단계 돌파하면 11, 그 뒤 2단계 레벨+11)')+row('무기 각성','무기 각성 단계')+row('연단','연단(0 = 30레벨까지, 1 = 31레벨 열림, 2 = 공격력 40)')
-   +'<h3>가호</h3>'+Object.keys(ETC).filter(n=>n.startsWith('가호 ')).map(n=>row(n,n.slice(3)+(n.includes('전설')?'(0 = +29, 1 = +39, 2 = +49)':' ★'))).join('')
+   +'<h3>요귀 도감 즉시 완료</h3>'+row('요귀 도감',DOG[S.lv['요귀 도감']]?`다음: ${DOG[S.lv['요귀 도감']][0]}(전투력 ${DOG[S.lv['요귀 도감']][3].toLocaleString()}부터)`:'끝')+'<h3>기운 발현</h3>'+row('생명 레벨',`다음: ${ETC['생명 레벨'].name(S.lv['생명 레벨']||0)}`)+row('여명 돌파',`다음: ${ETC['여명 돌파'].name(S.lv['여명 돌파']||0)}`)+row('몽환 돌파',`다음: ${ETC['몽환 돌파'].name(S.lv['몽환 돌파']||0)}`)+row('태양 레벨','태양(1단계 레벨, 2단계 돌파하면 11, 그 뒤 2단계 레벨+11)')+row('무기 각성','무기 각성 단계')+row('연단','연단(0 = 30레벨까지, 1 = 31레벨 열림, 2 = 공격력 40)')
+   +'<h3>가호</h3>'+Object.keys(ETC).filter(n=>n.startsWith('가호 ')).map(n=>row(n,n.slice(3)+(n.includes('전설')?'(0 = +29, 1 = +39, 2 = +49, 3 = +50, 4부터 ★1)':' ★'))).join('')
    +'<h3>강화(+)</h3>'+Object.keys(ENH).map(n=>row(n,n)).join('')
    +'<h3>영웅 → 전설 교체(0 안 함 · 1 함)</h3>'+Object.keys(SWAP).map(n=>row(n+' 교체',n)).join('')
    +Object.keys(SWLV).filter(n=>S.lv[n+' 교체']).map(n=>{const E=ETC['전설 '+n],s=S.lv['전설 '+n];return row('전설 '+n,`전설 ${n} (${E.T[s]?'다음: '+E.T[s].n.replace(/^전설 \S+ /,''):'끝'})`)}).join('');
@@ -1262,7 +1276,7 @@ function gearRows(G){const o=[],q=G.slots,ad=(k,n,v,ok,t)=>o.push({k:'lv:'+k,l:n
   for(const [n,e] of [['무기','무기 강화'],['투구','투구 강화'],['신발','장화 강화'],['목걸이','목걸이 강화']]){const x=q[n];if(!x||x.g!=='Y')continue;if(x.p>=50)ad(e,n+' +강화',x.p,x.ok);if(x.s<=7)ad(n+'|돌파',n+' ★',x.s,x.ok)}
   for(const n of GEQ){const x=q[n];if(!x||x.g!=='Y')continue;const L=[19,29,39,49,50].filter(l=>l>=SWLV[n]),i=L.filter(l=>l<=x.p).length-1;if(i<0)continue;ad('전설 '+n,'전설 '+n,i+(x.p>=50?Math.min(5,x.s):0),x.ok&&L.includes(x.p)&&!(x.s&&x.p<50),{no:!S.lv[n+' 교체'],ops:[...L.map(l=>'+'+l),...[1,2,3,4,5].map(a=>'+50 ★'+a)]})}
   for(const [g,k,n,c] of [['g1','가호 희귀 도깨비1','가호 1번 칸 ★','B'],['g2','가호 희귀 나비2','가호 2번 칸 ★','B'],['g3','가호 희귀 나비3','가호 3번 칸 ★','B'],['g5','가호 영웅 도깨비5','가호 5번 칸 ★','P']])if(q[g]&&q[g].g===c&&q[g].s<=5)ad(k,n,q[g].s,q[g].ok);
-  if(q.g4&&q.g4.g==='Y'&&q.g4.p>=29)ad('가호 전설 도깨비4','가호 4번 칸',q.g4.p>=49?2:q.g4.p>=39?1:0,q.g4.ok,{ops:['+29','+39','+49']});
+  if(q.g4&&q.g4.g==='Y'&&q.g4.p>=29)ad('가호 전설 도깨비4','가호 4번 칸',q.g4.p>=50?3+Math.min(5,q.g4.s):q.g4.p>=49?2:q.g4.p>=39?1:0,q.g4.ok,{ops:['+29','+39','+49','+50',...[1,2,3,4,5].map(a=>'+50 ★'+a)]});
   return o}
 // 여러 장 합치기: 같은 칸이 겹쳐 보이면 한 번만. 값이 다르면(엽전은 1% 넘게) 확인 필요
 function capMerge(list){const o={};for(const x of list)for(const id in x.r){const a=x.r[id],b=o[id];if(!b)o[id]={...a};else{const big=Math.max(a.v,b.v),same=id==='yeop'?Math.abs(a.v-b.v)<=big*.01:a.v===b.v;o[id]={v:a.ok&&!b.ok?a.v:b.ok&&!a.ok?b.v:big,ok:same?a.ok||b.ok:false}}}
@@ -1283,17 +1297,25 @@ const CAPN=[...MATS.map(([k,l])=>[k,l]),['cf_box','보라 선택 상자'],['cf_b
 const capCf=k=>/^(cheol|ot|pi|bo)[012]$/.test(k)?[k.slice(0,-1),+k.slice(-1)]:null;
 const capGet=k=>{const c=capCf(k);if(c)return +((S.cf[c[0]]||[])[c[1]])||0;if(k==='cf_box')return +S.cf.box||0;if(k==='cf_bbox')return +S.cf.bbox||0;if(k==='danbox'||k==='luck')return +(S.so[k]??SELL.find(x=>x.id===k).o)||0;return parseFloat(S.m[k])||0};
 const capSet=(k,v)=>{const c=capCf(k);if(c){const a=S.cf[c[0]]=(S.cf[c[0]]||[]).slice();while(a.length<3)a.push('0');a[c[1]]=String(v)}else if(k==='cf_box')S.cf.box=String(v);else if(k==='cf_bbox')S.cf.bbox=String(v);else if(k==='danbox'||k==='luck')S.so[k]=String(v);else{S.m[k]=String(v);delete S.autoK[k]}};
-$('capF').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;const out=$('capOut');out.innerHTML='<div class="msg">읽는 중…</div>';await new Promise(r=>setTimeout(r,30));
-  const L=[],GR=[];let bad=0,none=0;for(const f of fs){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const x=capRead(i),g=capGear(i);if(g)GR.push(gearRows(g));if(x.bad)bad++;else if(!Object.keys(x.r).length){if(!g)none++}else L.push(x)}catch(_){bad++}URL.revokeObjectURL(u)}
-  const warn=[bad?`${bad}장은 사진을 못 열었어요.`:'',none?`${none}장은 가방 칸을 못 찾아서 뺐어요(가방이 보이게 찍거나, 절전 화면이면 '사냥터 기록'에 올리세요).`:''].filter(Boolean).join('<br>');
+$('capF').onchange=e=>{const fs=[...e.target.files];e.target.value='';capFiles(fs)};
+// 12-27 본인 '어디에 올리는지 모르겠다': 올리는 곳을 맨 위 하나로. 가방·장비창·절전 화면을 알아서 가름
+async function capFiles(fs){if(!fs.length)return;const out=$('capOut');out.scrollIntoView({block:'center'});out.innerHTML='<div class="msg">읽는 중…</div>';await new Promise(r=>setTimeout(r,30));
+  const L=[],GR=[],HQ=[];let bad=0,none=0;for(const f of fs){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const x=capRead(i),g=capGear(i);if(g)GR.push(gearRows(g));if(x.bad)bad++;else if(!Object.keys(x.r).length){if(!g){const h=capHunt(i);if(h)HQ.push({...h,t:f.lastModified||Date.now()});else none++}}else L.push(x)}catch(_){bad++}URL.revokeObjectURL(u)}
+  const warn=[bad?`${bad}장은 사진을 못 열었어요.`:'',none?`${none}장은 못 읽어서 뺐어요(가방·장비창·절전 화면 원본만 읽어요).`:''].filter(Boolean).join('<br>');
   const R=capMerge(L),rows=CAPN.filter(([k])=>R[k]).map(([k,l])=>{const v=k==='yeop'?Math.floor(R[k].v/10000):R[k].v,o=capGet(k);return {k,l,v,o,ok:R[k].ok}}).sort((a,b)=>a.ok-b.ok||(a.v===a.o)-(b.v===b.o)),miss=L.length?CAPN.filter(([k])=>!R[k]).map(x=>x[1]):[];
   const GM={};for(const a of GR.flat()){const b=GM[a.k];GM[a.k]=!b?a:b.v===a.v?{...a,ok:a.ok||b.ok}:{...(b.ok&&!a.ok?b:a),ok:false}}const gr=Object.values(GM),up=gr.some(x=>x.k!=='cp'&&x.v>x.o);rows.push(...gr);rows.sort((a,b)=>a.ok-b.ok||(a.v===a.o)-(b.v===b.o));
-  if(!rows.length){out.innerHTML=`<div class="msg">${warn||'읽을 수 있는 칸이 없어요.'}</div><button class="btn" id="capX">닫기</button>`;$('capX').onclick=()=>out.innerHTML='';return}
+  if(HQ.length){$('huntC').open=true;huntForm(HQ);if(!rows.length&&!warn){out.innerHTML='';$('hForm').scrollIntoView({behavior:'smooth',block:'center'});return}}
+  const hn=HQ.length?`<div class="msg">사냥 기록 ${HQ.length}장은 '사냥터 기록' 칸에 넣어 뒀어요. 거기서 확인하고 저장하세요.</div>`:'';
+  if(!rows.length){out.innerHTML=hn+`<div class="msg">${warn||'읽을 수 있는 칸이 없어요.'}</div><button class="btn" id="capX">닫기</button>`;$('capX').onclick=()=>out.innerHTML='';return}
   const ch=rows.filter(r=>r.v!==r.o).length,ck=rows.filter(r=>!r.ok).length;
-  out.innerHTML=`<b>${rows.length}칸 읽음 · 바뀐 것 ${ch}${ck?` · <span style="color:var(--warn)">확인 ${ck}</span>`:''}</b>${warn?`<div class="msg">${warn}</div>`:''}`+rows.map(r=>`<label class="cr${r.ok?'':' chk'}${r.ok&&r.v===r.o?' same':''}"><span>${r.l}${r.ok?'':' <span class="est">확인</span>'}</span><small>${r.ops?r.ops[r.o]??'영웅':r.o.toLocaleString()} →</small>${r.ops?`<select data-k="${r.k}">${r.ops.map((t,i)=>`<option value="${i}"${i===r.v?' selected':''}>${t}</option>`).join('')}</select>`:`<input inputmode="numeric" data-k="${r.k}" value="${r.v}">`}</label>`).join('')+(up&&!R.yohon?'<div class="msg">강화 단계가 올랐는데 요혼석이 안 찍혔어요. 요혼석 칸도 게임과 맞추세요.</div>':'')
+  out.innerHTML=`<b>${rows.length}칸 읽음 · 바뀐 것 ${ch}${ck?` · <span style="color:var(--warn)">확인 ${ck}</span>`:''}</b>${hn}${warn?`<div class="msg">${warn}</div>`:''}`+rows.map(r=>`<label class="cr${r.ok?'':' chk'}${r.ok&&r.v===r.o?' same':''}"><span>${r.l}${r.ok?'':' <span class="est">확인</span>'}</span><small>${r.ops?r.ops[r.o]??'영웅':r.o.toLocaleString()} →</small>${r.ops?`<select data-k="${r.k}">${r.ops.map((t,i)=>`<option value="${i}"${i===r.v?' selected':''}>${t}</option>`).join('')}</select>`:`<input inputmode="numeric" data-k="${r.k}" value="${r.v}">`}</label>`).join('')+(up&&!R.yohon?'<div class="msg">강화 단계가 올랐는데 요혼석이 안 찍혔어요. 요혼석 칸도 게임과 맞추세요.</div>':'')
    +(miss.length?`<div class="msg">안 보여서 그대로 둠: ${miss.join(', ')}</div>`:'')+'<div class="crb"><button class="btn" id="capX">취소</button><button class="btn go" id="capGo">앱에 넣기</button></div>';
   $('capX').onclick=()=>out.innerHTML='';
   $('capGo').onclick=()=>{snap('캡처로 채우기');S.undo[S.undo.length-1].so={...S.so};out.querySelectorAll('[data-k]').forEach(i=>{const v=parseFloat(i.value.replace(/,/g,'')),k=i.dataset.k;if(!(v>=0))return;if(k==='cp')S.cp=v;else if(k.startsWith('lv:')){const n=k.slice(3);S.lv[n]=v;if(n.startsWith('전설 '))S.lv[n.slice(3)+' 교체']=1}else capSet(k,v)});if(L.length)S.syncAt=Date.now();KEEP=null;MSG=`캡처로 ${rows.length}칸 맞춤`;out.innerHTML='';save();fillInputs();draw();drawState()}};
+document.addEventListener('paste',e=>{const fs=[...(e.clipboardData||{}).files||[]].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();capFiles(fs)}});
+{let n=0;const on=v=>document.body.classList.toggle('drg',v),has=e=>[...(e.dataTransfer||{}).types||[]].includes('Files');
+ document.addEventListener('dragenter',e=>{if(has(e)){n++;on(true)}});document.addEventListener('dragleave',e=>{if(has(e)&&--n<=0){n=0;on(false)}});document.addEventListener('dragover',e=>{if(has(e))e.preventDefault()});
+ document.addEventListener('drop',e=>{if(!has(e))return;e.preventDefault();n=0;on(false);capFiles([...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')))})}
 {const ci=$('capI');ci.onclick=e=>{e.stopPropagation();ci.classList.toggle('open')};document.addEventListener('click',()=>ci.classList.remove('open'))}
 fillInputs();
 document.querySelectorAll('.seg.v button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;save();draw()});
