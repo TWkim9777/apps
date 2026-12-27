@@ -175,7 +175,7 @@ h3{font-size:13.5px;color:var(--muted);margin:12px 0 4px}
 
   <details class="card">
     <summary>사고팔기(거래소 vs 상점 · 팔기 vs 쓰기)</summary>
-    <div id="trade"></div><h3>안 연 상자 쓰는 법</h3><div id="bxs"></div>
+    <div id="trade"></div><h3>안 연 상자 쓰는 법</h3><div id="bxs"></div><h3>연단술에 녹일 것 <span class="i" id="ydI">i<span class="tip">· 1번에 10,000점 + 신기 가루 2,400 + 엽전 15만(깨비위키 12/23).<br>· 75%는 혼탁 500~700, 25%는 정제 250~300.<br>· 점수: 영웅 도안 400 · 영웅 비법서와 영웅 가호 정수 40 · 희귀 5.<br>· 전설 도안, 전설 비법서, 요령서, 전설 가호 정수, 재조율권은 녹이지 마세요. 자동 등록에서 전설 등급과 거래 가능한 것을 빼세요.<br>· 신기 가루 5,000은 다음 전설 제작 몫으로 남겨요.</span></span></h3><div id="ydB"></div>
   </details>
 
   <details class="card">
@@ -1072,8 +1072,16 @@ function drawRt(){const L=rtO(),left=boxN('rejo'),by=[...L].sort((a,b)=>(b.no?1:
   document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{RSEL=b.dataset.rs===by[0].k?'':b.dataset.rs;RIN={};drawRt()});
   document.querySelectorAll('.rtv').forEach(i=>i.onchange=()=>{const v=rtNum(i.value);const o={...(S.rt[i.dataset.k]||{}),c:v};delete o.ask;delete o.l;S.rt={...S.rt,[i.dataset.k]:o};save();drawRt()})}
 let BXALL=0;function drawBx(){S.bx=S.bx||{};const Z=BXS.filter(x=>!(+(S.bx[x[0]]??x[2]))),V=BXALL?BXS:BXS.filter(x=>!Z.includes(x));$('bxs').innerHTML=V.map(([k,n,o,t,c])=>`<div class="st sl"><span>${n}${c?' <span class="est">이름 확인</span>':''}</span><span><input class="bx" data-id="${k}" inputmode="numeric" value="${S.bx[k]??o}">개</span><span class="v">${t()}</span></div>`).join('')+(Z.length&&!BXALL?`<div class="st"><button class="gr" id="bxA">0개인 상자 ${Z.length}종 보기</button></div>`:'');if($('bxA'))$('bxA').onclick=()=>{BXALL=1;drawBx()};
-  document.querySelectorAll('.bx').forEach(i=>i.onchange=()=>{S.bx[i.dataset.id]=i.value.replace(/,/g,'');save();draw()})}
-function drawTrade(){drawBx();
+  document.querySelectorAll('.bx[data-id]').forEach(i=>i.onchange=()=>{S.bx[i.dataset.id]=i.value.replace(/,/g,'');save();draw()})}
+// 12-27 11:04 본인 캡처(가방·도안)와 '연단술로 녹일 것': 점수는 깨비위키 연단 재료 표(12/23 반영). 영웅 가호 정수는 5번 칸 ★5까지 최악으로 드는 만큼 남김
+const YDD={bi:1114,do:59,pw:''},ydN=k=>+((S.yd||{})[k]??YDD[k])||0;
+const ydKeep=()=>HDK.slice(S.lv['가호 영웅 도깨비5']||0).reduce((a,x)=>a+x.worst*10,0);
+function drawYd(){const k=ydKeep(),g=Math.max(0,(+S.m.hgaho||0)-k),pt=ydN('bi')*40+ydN('do')*400+g*40,n=Math.floor(pt/1e4),pw=ydN('pw'),w=Math.max(0,Math.floor((pw-5000)/2400)),m=Math.min(n,w),has=String((S.yd||{}).pw??YDD.pw)!=='';
+  const L=(t,id,v)=>`<div class="st sl"><span>${t}</span><span><input class="bx" data-yd="${id}" inputmode="numeric" value="${v}">개</span></div>`;
+  $('ydB').innerHTML=L('영웅 비법서(귀속)','bi',ydN('bi'))+L('영웅 도안(귀속)','do',ydN('do'))+`<div class="st sl"><span>영웅 가호 정수</span><span>${g.toLocaleString()}개</span><span class="v">${k}개는 5번 칸 ★5까지 쓸 몫으로 남김</span></div>`+L('신기 가루','pw',has?pw:'')
+   +`<div class="hold">재료로는 <b>${n}번</b>${has?` · 가루로는 ${w}번 → <b class="good">지금 ${m}번</b>${m?` (엽전 ${m*15}만, 평균 혼탁 ${m*450}·정제 ${Math.round(m*68.75)})`:''}`:' · 신기 가루 수를 넣으면 몇 번 할지 나와요'}</div>`;
+  document.querySelectorAll('[data-yd]').forEach(i=>i.onchange=()=>{const v=i.value.replace(/,/g,'');S.yd={...(S.yd||{}),[i.dataset.yd]:v===''?'':String(Math.max(0,parseInt(v)||0))};save();drawYd()})}
+function drawTrade(){drawBx();drawYd();
   const cp=cheonP(),fee=(+S.fee||0)/100,ce=g=>Math.round(g/cp*10)/10;
   const buy=Object.keys(MKT).map(k=>{const [n,,shop]=MKT[k],m=mp(k);
     const v=!shop?'거래소에서만 팔아요':m&&m<shop?`<b class="good">거래소가 ${Math.round((1-m/shop)*100)}% 싸요</b>`:'<b>상점이 싸거나 같아요</b>';
@@ -1322,6 +1330,7 @@ $('capV').onclick=async()=>{let fs=[];try{for(const it of await navigator.clipbo
 {let n=0;const on=v=>document.body.classList.toggle('drg',v);
  document.addEventListener('dragenter',e=>{e.preventDefault();n++;on(true)});document.addEventListener('dragleave',()=>{if(--n<=0){n=0;on(false)}});document.addEventListener('dragover',e=>{e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy'});
  document.addEventListener('drop',e=>{e.preventDefault();n=0;on(false);const fs=dtImgs(e.dataTransfer);fs.length?capFiles(fs):capMsg('사진 파일이 아니에요. 저장된 캡처 파일을 끌어다 놓으세요.')})}
+{const yi=$('ydI');yi.onclick=e=>{e.stopPropagation();e.preventDefault();yi.classList.toggle('open')};document.addEventListener('click',()=>yi.classList.remove('open'))}
 {const ci=$('capI');ci.onclick=e=>{e.stopPropagation();ci.classList.toggle('open')};document.addEventListener('click',()=>ci.classList.remove('open'))}
 fillInputs();
 document.querySelectorAll('.seg.v button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;save();draw()});
