@@ -922,7 +922,7 @@ function qrLoad(){return qrRun('list').then(function(a){QS=a;drawQr();});}
 function renderQr(){var c=qrConf();if(c.url&&c.key&&QS===null){drawQr();qrLoad().catch(function(e){$('qr-card').innerHTML='<div class="row" style="justify-content:space-between"><b>QR 시음</b><button class="btn" id="qr-conn">연결 고치기</button></div><div class="warn">'+esc(e.message)+'</div>';$('qr-conn').onclick=qrConnect;});}else drawQr();}
 function drawQr(){
   var c=qrConf(),on=c.url&&c.key;
-  $('qr-card').innerHTML='<div class="row" style="justify-content:space-between"><b>QR 시음<i class="i" tabindex="0">i<span class="tip">QR을 찍은 사람은 로그인 없이 5점 점수와 메모를 남겨요. 평가자에게는 제목과 샘플 이름표만 보이고 배합·도수는 안 보여요. 14일이 지나면 저절로 마감돼요.</span></i></b><button class="btn" id="qr-new">'+(on?'+ 새 시음':'연결하기')+'</button></div>'+
+  $('qr-card').innerHTML='<div class="row" style="justify-content:space-between"><b>QR 시음<i class="i" tabindex="0">i<span class="tip">QR을 찍은 사람은 로그인 없이 5점 점수와 메모를 남겨요. 평가자에게는 제목과 샘플 이름표만 보이고 배합·도수는 안 보여요. 마감하기를 누를 때까지 계속 받아요.</span></i></b><button class="btn" id="qr-new">'+(on?'+ 새 시음':'연결하기')+'</button></div>'+
     (!on?'':QS===null?'<div class="sub">불러오는 중…</div>':QS.map(function(q){var n=qrPeople(qrRows(q));return '<div class="frow" style="grid-template-columns:1fr auto auto'+(q.open?'':';opacity:.6')+'" data-q="'+esc(q.id)+'"><span>'+esc(q.title)+'</span><span class="sub">'+n+'명</span><span class="pill'+(q.open?'':' no')+'">'+(q.open?'받는 중':'마감')+'</span></div>';}).join(''));
   $('qr-new').onclick=on?function(){qrNew();}:qrConnect;
   $('qr-card').querySelectorAll('[data-q]').forEach(function(el){el.onclick=function(){qrShow(el.dataset.q);};});

@@ -8,7 +8,6 @@
 const 시트ID = ''; // 비워 두면 스크립트 속성 SHEET_ID를 쓴다
 const 시음칸 = ['시음ID', '샘플ID', '시음일', '평가자', '쓴맛', '바디', '향', '단맛', '전체', '메모', '기록일시'];
 const 시음회칸 = ['세션ID', '제목', '만든날', '상태', '샘플', '만든일시'];
-const 열림일수 = 14;
 const 최대줄 = 600;
 
 function 처음설정() {
@@ -131,9 +130,7 @@ function 만들기_(p) {
 }
 
 function 열고닫기_(id, 열기) {
-  const i = 줄번호_(id), sh = 책_().getSheetByName('시음회');
-  sh.getRange(i, 4).setValue(열기 ? '열림' : '닫힘');
-  if (열기) sh.getRange(i, 3).setValue(시각_('yyyy-MM-dd')); // 다시 열면 14일을 새로 센다
+  책_().getSheetByName('시음회').getRange(줄번호_(id), 4).setValue(열기 ? '열림' : '닫힘');
   return true;
 }
 
@@ -151,10 +148,9 @@ function 줄들_(탭) {
 }
 function 풀기_(v) {
   const d = v[2] instanceof Date ? Utilities.formatDate(v[2], 'Asia/Seoul', 'yyyy-MM-dd') : String(v[2]);
-  const 지남 = (Date.now() - new Date(d + 'T00:00:00+09:00').getTime()) / 864e5 > 열림일수;
   let ss = [];
   try { ss = JSON.parse(v[4]); } catch (e) {}
-  return { id: String(v[0]), title: String(v[1]), date: d, open: v[3] === '열림' && !지남, samples: ss };
+  return { id: String(v[0]), title: String(v[1]), date: d, open: v[3] === '열림', samples: ss };
 }
 function 세션_(id) {
   const v = 줄들_('시음회').filter(r => String(r[0]) === String(id))[0];
