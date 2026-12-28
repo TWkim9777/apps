@@ -55,6 +55,8 @@ button{font:inherit;cursor:pointer}
 .seg{display:flex;gap:4px}
 .seg button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:6px;padding:7px 0}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg.big5 button{min-height:44px;padding:3px 0;line-height:1.15}
+.seg.big5 small{display:block;font-size:11px;font-weight:400;opacity:.75}
 .srow{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;margin:6px 0}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{border-bottom:1px solid var(--line);padding:6px;text-align:right;white-space:nowrap}
@@ -169,7 +171,7 @@ tr.diff td:first-child{background:var(--diff)}
 <section id="tab-find" class="hide">
   <div class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:8px">
-      <b>어떻게 바꿔 달래요?<i class="i" tabindex="0">i<span class="tip">평가 메모 끝의 #묽음 같은 태그로 찾아요. 점수는 양 끝만 태그로 쳐요(바디 1 묽음·5 진함, 쓴맛 5, 단맛 5, 향 1 약함·5 좋음). 평가자가 여럿이면 3명 중 1명 이상 말한 것만 세요. 샘플마다 향료·탄산도 달라서 비율 하나 때문이라고 단정하면 안 돼요.</span></i></b>
+      <b>어떻게 바꿔 달래요?<i class="i" tabindex="0">i<span class="tip">평가 메모 끝의 #묽음 같은 태그로 찾아요. 쓴맛·바디·향 점수는 3을 딱 좋음, 1~2를 약함, 4~5를 강함으로 쳐요. 평가자가 여럿이면 3명 중 1명 이상 말한 것만 세요. 샘플마다 향료·탄산도 달라서 비율 하나 때문이라고 단정하면 안 돼요.</span></i></b>
       <select id="find-project" style="width:auto;max-width:55%"></select>
     </div>
     <div id="find-req" class="tagrow"></div>
@@ -591,6 +593,11 @@ $('save-taste').onclick=function(){doSave(this).then(function(id){if(id)openTast
 
 /* ---------- 기록 ---------- */
 var SC=[['bitter','쓴맛'],['body','바디'],['aroma','향'],['sweet','단맛'],['overall','전체']];
+var SCI=[SC[4],SC[0],SC[1],SC[2]]; // 입력받는 점수(단맛은 예전 기록만 보여 줌). t.html과 같게
+/** 점수 칸: 전체는 1 별로~5 좋음, 나머지는 1 약함·3 딱 좋음·5 강함 */
+function segHtml(k,val){var w=k==='overall'?{1:'별로',5:'좋음'}:{1:'약함',3:'딱 좋음',5:'강함'};return '<div class="seg big5" data-k="'+k+'">'+[1,2,3,4,5].map(function(n){return '<button type="button" data-n="'+n+'"'+(String(val)===String(n)?' class="on"':'')+'>'+n+(w[n]?'<small>'+w[n]+'</small>':'')+'</button>';}).join('')+'</div>';}
+/** 매긴 점수만 한 줄로 */
+function scoreLine(o){return [SC[4],SC[0],SC[1],SC[2],SC[3]].filter(function(k){return o[k[0]]!==''&&o[k[0]]!==null&&o[k[0]]!==undefined;}).map(function(k){return k[1]+' '+o[k[0]];}).join(' · ');}
 function avgScores(s){
   var o={n:s.tastings.length};
   SC.forEach(function(k){var v=s.tastings.map(function(t){return toNum(t[k[0]]);}).filter(function(x){return x!==null;});o[k[0]]=v.length?round(v.reduce(function(a,b){return a+b;},0)/v.length,1):null;});
@@ -648,7 +655,7 @@ function openDetail(id){
   var a=avgScores(s);
   var tastes=s.tastings.slice().sort(function(x,y){return (y.date||'').localeCompare(x.date||'');}).map(function(x){
     return '<div class="line"><div class="row" style="justify-content:space-between"><b>'+esc(x.who||'이름 없음')+'</b><span class="sub">'+esc(x.date)+'</span></div>'+
-      (SC.some(function(k){return x[k[0]]!=='';})?'<div class="scores">'+SC.map(function(k){return k[1]+' '+(x[k[0]]===''?'-':x[k[0]]);}).join(' · ')+'</div>':'')+
+      (SC.some(function(k){return x[k[0]]!=='';})?'<div class="scores">'+scoreLine(x)+'</div>':'')+
       (x.memo?memoHtml(x.memo):'')+
       '<div class="row" style="margin-top:4px"><button class="btn t-edit" data-t="'+x.id+'">고치기</button><button class="btn del t-del" data-t="'+x.id+'">지우기</button></div></div>';
   }).join('');
@@ -665,7 +672,7 @@ function openDetail(id){
       '<button class="btn" id="d-edit">고치기</button>'+
       '<button class="btn del" id="d-del">삭제</button>'+
     '</div>'+
-    '<div class="card"><b>시음</b>'+untappdLine(s.project)+(SC.some(function(k){return a[k[0]]!==null;})?' <span class="sub">평균 '+SC.map(function(k){return k[1]+' '+(a[k[0]]===null?'-':a[k[0]]);}).join(' · ')+'</span>':'')+
+    '<div class="card"><b>시음</b>'+untappdLine(s.project)+(SC.some(function(k){return a[k[0]]!==null;})?' <span class="sub">평균 '+scoreLine(a)+'</span>':'')+
     (tastes||'<div class="sub" style="margin-top:6px">아직 시음 기록이 없어요</div>')+'</div>';
   $('m-detail').classList.add('on');
   $('detail').querySelector('[data-close]').onclick=closeModals;
@@ -688,15 +695,14 @@ function openTaste(sampleId, tid){
   $('taste').innerHTML=
     '<div class="row" style="justify-content:space-between"><b style="font-size:17px">시음 · '+esc(title(s))+'</b><button class="x" data-close>×</button></div>'+
     '<div class="grid g2" style="margin:8px 0"><div><label>시음일</label><input id="t-date" type="date" value="'+esc(v.date)+'"></div><div><label>평가자</label><input id="t-who" value="'+esc(v.who)+'"></div></div>'+
-    '<div class="sub">1 약함 ~ 5 강함 (전체는 1 별로 ~ 5 좋음)<i class="i" tabindex="0">i<span class="tip">같은 번호를 다시 누르면 지워져요. 안 매긴 항목은 평균에서 빠져요.</span></i></div>'+
-    SC.map(function(k){return '<div class="srow"><span>'+k[1]+'</span><div class="seg" data-k="'+k[0]+'">'+[1,2,3,4,5].map(function(n){return '<button type="button" data-n="'+n+'"'+(String(v[k[0]])===String(n)?' class="on"':'')+'>'+n+'</button>';}).join('')+'</div></div>';}).join('')+
+    SCI.map(function(k){return '<div class="srow"><span>'+k[1]+'</span>'+segHtml(k[0],v[k[0]])+'</div>';}).join('')+
     '<label style="margin-top:8px">메모</label><textarea id="t-memo" placeholder="예: 묽음, 후미 쓴맛, 매케한 풋내">'+esc(v.memo)+'</textarea>'+
     '<button class="btn pri" id="t-save" style="width:100%;margin-top:10px">시음 저장</button>';
   $('m-taste').classList.add('on');
   $('taste').querySelector('[data-close]').onclick=function(){$('m-taste').classList.remove('on');};
   $('taste').querySelectorAll('.seg').forEach(function(seg){seg.querySelectorAll('button').forEach(function(b){b.onclick=function(){var was=b.classList.contains('on');seg.querySelectorAll('button').forEach(function(z){z.classList.remove('on');});if(!was)b.classList.add('on');};});});
   $('t-save').onclick=function(){
-    var p={id:tid||null,sampleId:sampleId,date:$('t-date').value,who:$('t-who').value.trim(),memo:$('t-memo').value};
+    var p={id:tid||null,sampleId:sampleId,date:$('t-date').value,who:$('t-who').value.trim(),memo:$('t-memo').value,sweet:x?x.sweet:''};
     var any=false;
     $('taste').querySelectorAll('.seg').forEach(function(seg){var on=seg.querySelector('.on');p[seg.dataset.k]=on?+on.dataset.n:'';if(on)any=true;});
     if(!any&&!p.memo.trim()){toast('점수나 메모를 넣어 주세요');return;}
@@ -707,20 +713,17 @@ function openTaste(sampleId, tid){
 }
 
 /* ---------- 한 차수를 한 화면에서 시음 ---------- */
-var CHIPS=[['묽음','묽음'],['진함','너무 진함'],['쓴맛강함','쓴맛 강함'],['신맛','신맛 남'],['향약함','향 약함'],['향좋음','향 좋음'],['탄산아쉬움','탄산 아쉬움'],['이취','거슬리는 냄새'],['깔끔함','깔끔함']]; // t.html과 같게
 function openGroupTaste(arr){
   var who=localStorage.getItem(LS_WHO)||'', d=today();
   function mine(s,w,dt){return w?s.tastings.filter(function(t){return t.who===w&&t.date===dt;})[0]:null;}
   var V=arr.map(function(s){var x=mine(s,who,d),m=tagSplit(x&&x.memo);var v={id:x?x.id:null,tags:m.tags,memo:m.text};SC.forEach(function(k){v[k[0]]=x?x[k[0]]:'';});return v;});
-  var order=[SC[4],SC[0],SC[1],SC[2],SC[3]];
   $('taste').innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="font-size:17px">시음 · '+esc((arr[0].project||'')+' '+arr[0].round+'차')+'</b><button class="x" data-close aria-label="닫기">×</button></div>'+
     '<div class="grid g2" style="margin:8px 0"><div><label>평가자</label><input id="g-who" value="'+esc(who)+'"></div><div><label>시음일</label><input id="g-date" type="date" value="'+d+'"></div></div>'+
-    '<div class="sub" style="margin-bottom:8px">1 약함 ~ 5 강함 (전체는 1 별로 ~ 5 좋음)</div>'+
-    arr.map(function(s,i){var v=V[i],known=CHIPS.map(function(c){return c[0];}),extra=v.tags.filter(function(t){return known.indexOf(t)<0;}).map(function(t){return [t,tagName(t)];});
+    arr.map(function(s,i){var v=V[i];
       return '<div class="card" data-i="'+i+'"><b style="font-size:16px">'+esc(s.name||'-')+'</b>'+
-        order.map(function(k){return '<div class="srow"><span>'+k[1]+'</span><div class="seg" data-k="'+k[0]+'">'+[1,2,3,4,5].map(function(n){return '<button type="button" data-n="'+n+'"'+(String(v[k[0]])===String(n)?' class="on"':'')+'>'+n+'</button>';}).join('')+'</div></div>';}).join('')+
-        '<div class="tagrow" style="margin:10px 0 8px">'+CHIPS.concat(extra).map(function(c){return '<button type="button" data-t="'+esc(c[0])+'"'+(v.tags.indexOf(c[0])>=0?' class="on"':'')+'>'+esc(c[1])+'</button>';}).join('')+'</div>'+
-        '<textarea style="min-height:44px" rows="1" placeholder="메모">'+esc(v.memo)+'</textarea></div>';}).join('')+
+        SCI.map(function(k){return '<div class="srow"><span>'+k[1]+'</span>'+segHtml(k[0],v[k[0]])+'</div>';}).join('')+
+        '<textarea style="margin-top:6px" placeholder="신맛, 탄산, 냄새처럼 느낀 점">'+esc(v.memo)+'</textarea>'+
+        (v.tags.length?'<div style="margin-top:6px">'+v.tags.map(function(t){return '<span class="pill">'+esc(tagName(t))+'</span>';}).join('')+'</div>':'')+'</div>';}).join('')+
     '<button class="btn pri" id="g-save" style="width:100%">'+arr.length+'개 한 번에 저장</button>';
   $('m-taste').classList.add('on'); var T=$('taste'); T.scrollTop=0;
   var dirty=false;
@@ -728,7 +731,6 @@ function openGroupTaste(arr){
   T.querySelector('[data-close]').onclick=close;
   T.querySelectorAll('[data-i]').forEach(function(c){var v=V[+c.dataset.i];
     c.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){var was=b.classList.contains('on');b.parentNode.querySelectorAll('button').forEach(function(z){z.classList.remove('on');});if(!was)b.classList.add('on');v[b.parentNode.dataset.k]=was?'':+b.dataset.n;dirty=true;};});
-    c.querySelectorAll('.tagrow button').forEach(function(b){b.onclick=function(){var i=v.tags.indexOf(b.dataset.t);if(i>=0)v.tags.splice(i,1);else v.tags.push(b.dataset.t);b.classList.toggle('on',i<0);dirty=true;};});
     c.querySelector('textarea').oninput=function(){v.memo=this.value;dirty=true;};
   });
   $('g-save').onclick=function(){
@@ -783,6 +785,7 @@ function renderCmp(){
     h+=row(esc(n),arr.map(function(s){var l=s.lines.filter(function(x){return x.name===n;})[0];return l?l.pct:null;}).concat(nb),function(v){return trim(v,3)+'%';});
   });
   SC.forEach(function(k){
+    if(k[0]==='sweet'&&!avg.some(function(a){return a.sweet!==null;})&&!bs.some(function(b){return b.sweet!=='';})) return;
     h+=row(k[1],avg.map(function(a){return a[k[0]];}).concat(bs.map(function(b){return k[0]==='overall'||b[k[0]]===''?null:b[k[0]];})),function(v){return v+'<span class="bar" style="width:'+(v*8)+'px"></span>';});
   });
   if(bs.length) h+=row('내 점수',arr.map(function(){return null;}).concat(bs.map(function(b){return b.myScore;})),function(v){return v;});
@@ -823,18 +826,18 @@ function renderIng(newRow){
 $('ing-add').onclick=function(){renderIng(true);$('ing-list').querySelector('.g-name').focus();};
 
 /* =================== 찾기: 요청 → 지난 배합과 평가 =================== */
-var TAGN={'쓴맛강함':'쓴맛 강함','단맛강함':'단맛 강함','향약함':'향 약함','향좋음':'향 좋음','커피향약함':'커피향 약함','커피향좋음':'커피향 좋음','홉향좋음':'홉 향 좋음','탄산아쉬움':'탄산 아쉬움','흑맥주느낌':'흑맥주 느낌','이취':'거슬리는 냄새'};
-var REQ=[['더 진하게',['묽음'],['진함','흑맥주느낌']],['덜 진하게',['진함'],[]],['쓴맛 줄이기',['쓴맛강함'],[]],['신맛 줄이기',['신맛'],[]],['단맛 줄이기',['단맛강함'],[]],
-  ['향 더 나게',['향약함','커피향약함'],['향좋음','커피향좋음']],['거슬리는 냄새 없애기',['이취'],[]],['탄산 청량하게',['탄산아쉬움'],[]],['깔끔하게',[],['깔끔함']]];
+var TAGN={'쓴맛강함':'쓴맛 강함','쓴맛약함':'쓴맛 약함','쓴맛좋음':'쓴맛 딱 좋음','바디좋음':'바디 딱 좋음','향강함':'향 강함','단맛강함':'단맛 강함','향약함':'향 약함','향좋음':'향 좋음','커피향약함':'커피향 약함','커피향좋음':'커피향 좋음','홉향좋음':'홉 향 좋음','탄산아쉬움':'탄산 아쉬움','흑맥주느낌':'흑맥주 느낌','이취':'거슬리는 냄새'};
+var REQ=[['더 진하게',['묽음'],['바디좋음','진함','흑맥주느낌']],['덜 진하게',['진함'],['바디좋음']],['쓴맛 줄이기',['쓴맛강함'],['쓴맛좋음']],['쓴맛 살리기',['쓴맛약함'],['쓴맛좋음']],['신맛 줄이기',['신맛'],[]],['단맛 줄이기',['단맛강함'],[]],
+  ['향 더 나게',['향약함','커피향약함'],['향좋음','커피향좋음']],['향 줄이기',['향강함'],['향좋음']],['거슬리는 냄새 없애기',['이취'],[]],['탄산 청량하게',['탄산아쉬움'],[]],['깔끔하게',[],['깔끔함']]];
 var find={req:'',project:'',ing:''};
 function tagName(t){return TAGN[t]||t;}
 function tagSplit(m){var tags=[],text=String(m||'').replace(/(^|\s)#([^\s#]+)/g,function(_,a,t){if(tags.indexOf(t)<0)tags.push(t);return '';}).trim();return {text:text,tags:tags};}
 function memoHtml(m){var x=tagSplit(m);return (x.text?'<div style="white-space:pre-wrap">'+esc(x.text)+'</div>':'')+(x.tags.length?'<div style="margin-top:4px">'+x.tags.map(function(t){return '<span class="pill">'+esc(tagName(t))+'</span>';}).join('')+'</div>':'');}
 function tasteTags(t){
   var a=tagSplit(t.memo).tags;function add(x){if(a.indexOf(x)<0)a.push(x);}
-  var b=toNum(t.body);if(b===1)add('묽음');if(b===5)add('진함');
-  if(toNum(t.bitter)===5)add('쓴맛강함');if(toNum(t.sweet)===5)add('단맛강함');
-  var r=toNum(t.aroma);if(r===1)add('향약함');if(r===5)add('향좋음');
+  var b=toNum(t.body);if(b!==null)add(b<3?'묽음':b>3?'진함':'바디좋음');
+  var c=toNum(t.bitter);if(c!==null)add(c<3?'쓴맛약함':c>3?'쓴맛강함':'쓴맛좋음');
+  var r=toNum(t.aroma);if(r!==null)add(r<3?'향약함':r>3?'향강함':'향좋음');
   return a;
 }
 /** 평가 내용이 있는 시음만 세서, 1/3 이상이 말한 태그만 남긴다 */
@@ -865,7 +868,7 @@ function renderFind(){
   if(projs.indexOf(find.project)<0) find.project=projs.filter(function(p){return DATA.samples.some(function(s){return s.project===p&&s.tastings.length;});})[0]||projs[0]||'';
   $('find-project').innerHTML=projs.map(function(p){return '<option'+(p===find.project?' selected':'')+'>'+esc(p)+'</option>';}).join('');
   var arr=DATA.samples.filter(function(s){return s.project===find.project;}).map(function(s){return {s:s,i:sampleTags(s)};});
-  var reqs=REQ.filter(function(q){return arr.some(function(x){return hit(x.i,q[1].concat(q[2])).length;});});
+  var reqs=REQ.filter(function(q){return arr.some(function(x){return hit(x.i,q[1].length?q[1]:q[2]).length;});});
   if(!reqs.length){$('find-req').innerHTML='';$('find-out').innerHTML='<div class="empty">'+(arr.length?'이 프로젝트에는 아직 태그가 붙은 평가가 없어요':'아직 저장한 샘플이 없어요')+'</div>';return;}
   if(!reqs.some(function(q){return q[0]===find.req;})) find.req=reqs[0][0];
   $('find-req').innerHTML=reqs.map(function(q){return '<button type="button" data-q="'+q[0]+'"'+(q[0]===find.req?' class="on"':'')+'>'+q[0]+'</button>';}).join('');
@@ -999,7 +1002,7 @@ function qrResult(q){
   var a=q.samples.map(function(x){var r=rows.filter(function(z){return z.c===x.c;}),fake={tastings:r.map(function(z){return z.t;})};return {x:x,avg:avgScores(fake),tags:sampleTags(fake)};});
   var best=Math.max.apply(null,a.map(function(z){return z.avg.overall===null?-1:z.avg.overall;}));
   $('q-res').innerHTML='<b>결과</b> <span class="sub">'+n+'명 평균</span><table style="margin-top:6px"><tr><th></th>'+a.map(function(z){return '<th>'+esc(z.x.c)+'</th>';}).join('')+'</tr>'+
-    [SC[4],SC[0],SC[1],SC[2],SC[3]].map(function(k){return '<tr><td>'+k[1]+'</td>'+a.map(function(z){var v=z.avg[k[0]],b=k[0]==='overall'&&v!==null&&v===best;return '<td>'+(v===null?'-':b?'<b style="color:var(--accent)">'+v+'</b>':v)+'</td>';}).join('')+'</tr>';}).join('')+
+    SCI.map(function(k){return '<tr><td>'+k[1]+'</td>'+a.map(function(z){var v=z.avg[k[0]],b=k[0]==='overall'&&v!==null&&v===best;return '<td>'+(v===null?'-':b?'<b style="color:var(--accent)">'+v+'</b>':v)+'</td>';}).join('')+'</tr>';}).join('')+
     '<tr><td>많이 나온 말</td>'+a.map(function(z){var t=z.tags.tags;return '<td style="white-space:normal">'+(Object.keys(t).sort(function(x,y){return t[y]-t[x];}).slice(0,3).map(function(k){return esc(tagName(k))+' '+t[k];}).join('<br>')||'-')+'</td>';}).join('')+'</tr></table>'+
     '<div style="margin-top:10px">'+rows.filter(function(r){return tagSplit(r.t.memo).text;}).map(function(r){return '<div class="line"><b>'+esc(r.c)+'</b> <span class="sub">'+esc(r.t.who)+'</span><div style="white-space:pre-wrap">'+esc(tagSplit(r.t.memo).text)+'</div></div>';}).join('')+'</div>';
 }
