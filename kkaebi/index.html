@@ -1343,14 +1343,17 @@ $('bkIn').onclick=()=>{const t=$('bkText').value.trim();try{if(!t.startsWith('KK
   if(!confirm('지금 이 폰의 기록을 백업 내용으로 바꿀까요?'))return;GONE=1;localStorage.setItem('kkaebi',JSON.stringify(o));location.reload()}catch(e){$('bkMsg').textContent='백업 글이 아니에요. 내보내기로 만든 글 전체를 붙여 넣어 주세요.'}};
 const pinfo=$('pinfo');pinfo.onclick=e=>{e.stopPropagation();pinfo.classList.toggle('open')};document.addEventListener('click',()=>{const v=$('vinfo');if(v)v.classList.remove('open')});document.addEventListener('click',()=>{pinfo.classList.remove('open');const bi=$('binfo');if(bi)bi.classList.remove('open')});
 const info=$('info');info.onclick=e=>{e.stopPropagation();info.classList.toggle('open')};document.onclick=()=>info.classList.remove('open');
-// ── 구글 시트 연동(12-23 본인 요청): 폰·컴퓨터가 같은 기록을 씀. 주소·키는 이 기기에만 저장하고 저장소에는 안 올림 ──
+// ── 구글 시트 연동(12-23 본인 요청): 폰·컴퓨터가 같은 기록을 씀 ──
 const GS="// 깨비 앱 기록 저장. 이 코드에는 내 비밀 키가 들어 있으니 다른 사람에게 주지 마세요.\nconst KEY = '__KEY__';\nfunction doGet() { return ContentService.createTextOutput('준비됐어요. 이 주소를 깨비 앱에 붙여 넣으세요.'); }\nfunction doPost(e) {\n  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n  const lock = LockService.getScriptLock();\n  try {\n    const q = JSON.parse(e.postData.contents);\n    if (q.key !== KEY) return out({ ok: false, err: 'key' });\n    lock.waitLock(15000);\n    const ss = book_(), sh = tab_(ss, '저장');\n    if (!sh.getLastRow()) sh.getRange(1, 1, 1, 4).setValues([['저장한 시각', '기기', '번호', '기록(고치지 마세요)']]);\n    const top = sh.getLastRow() > 1 ? sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].map(String) : null;\n    const rev = top ? top[2].slice(1) : '';\n    const info = { rev: rev, at: top ? top[0].slice(1) : '', by: top ? top[1] : '', url: ss.getUrl() };\n    if (q.op === 'get') return out(Object.assign({ ok: true, data: rev && rev !== q.rev ? top.slice(3).map(x => x.slice(1)).join('') : null }, info));\n    if (q.op !== 'put') return out({ ok: false, err: 'op' });\n    if (rev !== String(q.base || '') && !q.force) return out(Object.assign({ ok: false, err: 'conflict' }, info));\n    const parts = [];\n    for (let i = 0; i < q.data.length; i += 45000) parts.push('~' + q.data.slice(i, i + 45000));\n    const next = String((Number(rev) || 0) + 1), at = Utilities.formatDate(new Date(), 'Asia/Seoul', 'MM/dd HH:mm');\n    const row = ['~' + at, q.by || '', '#' + next].concat(parts);\n    sh.insertRowAfter(1);\n    sh.getRange(2, 1, 1, row.length).setValues([row]);\n    if (sh.getLastRow() > 31) sh.deleteRows(32, sh.getLastRow() - 31);\n    Object.keys(q.view || {}).forEach(n => {\n      const v = q.view[n], t = tab_(ss, n);\n      t.clearContents();\n      if (v.length) t.getRange(1, 1, v.length, v[0].length).setValues(v);\n    });\n    return out({ ok: true, rev: next, at: at, url: ss.getUrl() });\n  } catch (x) { return out({ ok: false, err: String(x) }); }\n  finally { try { lock.releaseLock(); } catch (x) {} }\n}\nfunction book_() {\n  const P = PropertiesService.getScriptProperties(), id = P.getProperty('SID');\n  if (id) try { return SpreadsheetApp.openById(id); } catch (x) {}\n  const ss = SpreadsheetApp.create('깨비 앱 기록');\n  P.setProperty('SID', ss.getId());\n  return ss;\n}\nfunction tab_(ss, n) { return ss.getSheetByName(n) || ss.insertSheet(n); }\n";
 const Y=JSON.parse(localStorage.getItem('kkaebiSync')||'{}'),ySave=()=>localStorage.setItem('kkaebiSync',JSON.stringify(Y));
+// 12-28 본인 요청 '어디서 켜든 자동으로': 혼자 쓰는 앱이라 주소·키를 코드에 넣기로 함(공개되는 것 알고 정함). 이 주소를 남에게 주면 본인 기록이 보이고 바뀜 → 공유용은 따로 만들고 YDEF를 빼기
+// 진짜 앱 주소에서만 연동함. check.py 같은 로컬 시험이 진짜 시트에 저장하지 않게 이 조건을 지우지 말 것
+const YDEF=['https://script.google.com/macros/s/AKfycbzH7FnmGQGCWfGa8E5_uuGvcbpynRK6ylMBZzkWIVYsXBUvojPincdsVaB_AQF_kxU-/exec','3bdf856c2a2c8369713abbd9c12c57e6b5e3'];
+if(!Y.url&&!Y.off&&location.hostname==='twkim9777.github.io'){Y.url=YDEF[0];Y.key=YDEF[1];delete Y.rev;Y.dirty=0;Y.auto=1;ySave()} // auto = 처음 켠 브라우저: 묻지 않고 시트 기록을 씀
 const YRE=/^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[\w-]+\/exec$/,yBy=/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)?'폰':'컴퓨터';
 let yT=null,yBusy=false,yMsg='',yAsk=null,yOff=false;
 const yPack=()=>{const {undo,...o}=S;return JSON.stringify(o)};let yLast=yPack();
 const yHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+'.'+t.length};
-const yCode=()=>'https://twkim9777.github.io/apps/kkaebi/#c='+btoa(JSON.stringify([Y.url,Y.key])).replace(/=+$/,'');
 const yRead=t=>{const m=t.trim().match(/#c=([\w+\/]+)/);if(!m)return null;try{const [u,k]=JSON.parse(atob(m[1]));return YRE.test(u)&&k?[u,k]:null}catch(e){return null}};
 function yView(){const D=t=>{const d=new Date(t+9*36e5);return `${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 ${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`};
   return {'사냥 기록':[['날짜','단계','덱','분','잡은 수','분당','엽전','메모'],...S.hunt.map(h=>[D(h.t),h.st,HN[h.hd]||'',Math.round(h.sec/6)/10,h.kill,Math.round(h.kill/h.sec*600)/10,h.yeop||'',h.bad?'물약 없이 못 버팀':''])],
@@ -1377,7 +1380,7 @@ function yAskHtml(){let df=[];try{df=yDiff(JSON.parse(yAsk.data),S)}catch(e){}
     :ac?`이 ${yBy}에서 고친 시각은 안 남아 있어요(이번 업데이트부터 남아요). 마지막으로 누른 것: ${ac}. 아래 다른 값을 보고 골라 주세요.`:`이 ${yBy}에서 고친 시각은 안 남아 있어요(이번 업데이트부터 남아요). '했어요'나 체크를 누른 흔적이 없어서 <b class="good">시트 쪽이 최신으로 보여요</b>.`;
   const row=(a,b,c,h)=>`<div class="yr${h?' yh':''}"><span>${a}</span><span>${b}</span><span>${c}</span></div>`,R=df.map(x=>row(...x)),tag=k=>!tl?'':nw===k?' <em>최신</em>':nw?' <i>이전</i>':'';
   return `<div class="box"><b>시트와 이 기기 기록이 달라요</b><div>${say}</div><div class="yt">${row('',`시트(${yAsk.by})${tag('s')}`,`이 ${yBy}${tag('l')}`,1)}${row('고친 때',ts?yWhen(ts):yAsk.at,tl?yWhen(tl):'모름')}${R.slice(0,6).join('')}</div>${R.length>6?`<details><summary>다른 값 ${R.length-6}개 더</summary><div class="yt">${R.slice(6).join('')}</div></details>`:''}<div class="crb"><button class="btn${nw==='s'?' go':''}" id="syG">시트 기록 쓰기</button><button class="btn${nw==='l'?' go':''}" id="syP">이 ${yBy} 기록 쓰기</button></div><div class="msg">잘못 골라도 '구글 시트' 칸에서 안 고른 쪽으로 되돌릴 수 있어요. 12-24 09:47 캡처 값은 어느 쪽을 골라도 들어가요.</div></div>`}
-function yApply(d,rev,at){const o=JSON.parse(d);if(!o||!o.m)throw 0;o.undo=[];GONE=1;localStorage.setItem('kkaebi',JSON.stringify(o));Y.rev=rev;Y.dirty=0;Y.at=at||'';Y.mod=yTs(at);ySave();location.reload()}
+function yApply(d,rev,at){const o=JSON.parse(d);if(!o||!o.m)throw 0;o.undo=[];GONE=1;localStorage.setItem('kkaebi',JSON.stringify(o));Y.rev=rev;delete Y.auto;Y.dirty=0;Y.at=at||'';Y.mod=yTs(at);ySave();location.reload()}
 async function yPush(force,keep){if(!Y.url||yBusy||(yAsk&&!force))return;clearTimeout(yT);yBusy=true;yDraw();let again=false,pull=false;const p=yPack();Y.sent=yHash(p);ySave();
   try{const r=await yCall({op:'put',base:Y.rev||'',force:!!force,data:p,view:yView()},keep);
     if(r.ok){Y.rev=r.rev;Y.at=r.at;Y.sheet=r.url;yMsg='';yAsk=null;again=yPack()!==p;Y.dirty=again?1:0;ySave()}
@@ -1387,13 +1390,14 @@ async function yPull(){if(!Y.url||yBusy||yAsk)return;yBusy=true;yDraw();let push
   try{const r=await yCall({op:'get',rev:Y.rev||''});
     if(!r.ok)yErr(r.err);else{yMsg='';Y.sheet=r.url;ySave();
       if(!r.rev)push=true;else if(r.data==null)push=!!Y.dirty;else if(r.data===yPack()||yHash(r.data)===Y.sent){Y.rev=r.rev;Y.at=r.at;push=r.data!==yPack();Y.dirty=push?1:0;ySave()} // 내가 보낸 기록(답만 못 받은 경우 포함)
+      else if(Y.auto&&!Y.rev){if(Y.mod)yBak(yPack(),'이 '+yBy);yApply(r.data,r.rev,r.at);return}
       else if(Y.rev&&!Y.dirty){yApply(r.data,r.rev,r.at);return}else{let same=false;try{same=!yDiff(JSON.parse(r.data),S).length}catch(e){}if(same){yApply(r.data,r.rev,r.at);return}yAsk=r}}}catch(e){yErr()}
   yBusy=false;yDraw();if(push)yPush()}
 const yTouch0=()=>{const p=yPack(),au=self.yAuto;self.yAuto=0;if(p===yLast)return;yLast=p;if(au)return;Y.mod=Date.now();ySave();if(!Y.url)return;Y.dirty=1;ySave();clearTimeout(yT);yT=setTimeout(yPush,2000);yDraw()};
 const yCopy=(t,ok)=>(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('syM').textContent=ok},()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const k=document.execCommand('copy');a.remove();$('syM').textContent=k?ok:'복사가 안 됐어요. 크롬에서 열어 주세요.'});
 // 12-25 본인 요청 '내 기록 복사': 클로드가 저장소 초기값 말고 본인 실제 기록으로 답하게. 읽는 법은 내기록.py. 시트 주소·비밀 키(kkaebiSync)는 안 들어감
 let cpT=0;const recText=()=>`[깨비 앱 기록] ${new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace('T',' ')} ${yBy}\n전투력 ${(+S.cp||0).toLocaleString()} · ${S.view==='cp'?'전투력':S.view==='atk'?'공격력':'총 딜량'} 기준\n지금 할 것: ${LASTP?LASTP.steps.map(x=>x.n).join(' > '):''}\n${yPack()}`;
-function yDraw(){const st=!Y.url?'안 됨':yBusy?'저장 중…':yAsk?'골라 주세요':yOff?'연결 안 됨':Y.dirty?'곧 저장':'저장됨'+(Y.at?' '+Y.at:'');$('sySt').textContent=st;
+function yDraw(){const st=!Y.url?'안 됨':yBusy?(Y.auto&&!Y.rev?'기록 불러오는 중…':'저장 중…'):yAsk?'골라 주세요':yOff?'연결 안 됨':Y.dirty?'곧 저장':'저장됨'+(Y.at?' '+Y.at:'');$('sySt').textContent=st;
   $('syTop').innerHTML=yAsk?yAskHtml()
     :`<button class="pill ${!Y.url?'off':yOff?'bad':''}" id="syO">구글 시트 ${Y.url?st:'연동하기'}</button><button class="cpb" id="cpB">내 기록 복사</button>`;
   if($('cpB'))$('cpB').onclick=async()=>{const t=recText(),b=$('cpB');let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
@@ -1401,22 +1405,22 @@ function yDraw(){const st=!Y.url?'안 됨':yBusy?'저장 중…':yAsk?'골라 �
   const g=$('syG');if(g){g.onclick=async()=>{g.disabled=true;try{const r=await yCall({op:'get',rev:''});if(r.ok&&r.data){yBak(yPack(),'이 '+yBy);yApply(r.data,r.rev,r.at)}else yErr(r.err)}catch(e){yErr()}yDraw()};$('syP').onclick=()=>{yBak(yAsk.data,`시트(${yAsk.by} ${yAsk.at})`);yPush(true).then(()=>{if(Y.url)yForm()})}}
   const o=$('syO');if(o)o.onclick=()=>{$('syC').open=true;$('syC').scrollIntoView({behavior:'smooth'})}}
 function yForm(){const b=$('syB');
-  if(Y.url){b.innerHTML=`<div class="msg">바꾸면 2초 뒤 시트에 저장되고, 다른 기기에서 앱을 열면 그 기록이 떠요.</div>${Y.sheet?`<a class="btn" style="display:inline-block;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${Y.sheet}">시트 열기</a> `:''}<button class="btn go" id="syL">다른 기기 연결 링크 복사</button> <button class="btn" id="syN">지금 맞추기</button> <button class="btn" id="syX">연동 끊기</button><div id="syR"></div><div class="msg" id="syM">링크에 비밀 키가 들어 있어요. 나에게 보내기로만 옮기세요.</div>`;
+  if(Y.url){b.innerHTML=`<div class="msg">어디서 켜든 이 기록이 떠요. 바꾸면 2초 뒤 시트에 저장돼요.</div>${Y.sheet?`<a class="btn" style="display:inline-block;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${Y.sheet}">시트 열기</a> `:''}<button class="btn" id="syN">지금 맞추기</button> <button class="btn" id="syX">연동 끊기</button><div id="syR"></div><div class="msg" id="syM"></div>`;
     {let k=null;try{k=JSON.parse(localStorage.getItem('kkaebi_bak')||'null')}catch(e){}if(k&&Date.now()-k.t<7*864e5){$('syR').innerHTML=`<button class="btn" id="syU2">안 고른 기록으로 되돌리기</button><div class="msg">${k.who} 기록 · ${yWhen(k.t).replace('<small>',' (').replace('</small>',')')}에 안 고름</div>`;
       $('syU2').onclick=()=>{if(!confirm(`${k.who} 기록으로 되돌릴까요? 지금 기록과 자리를 바꿔요.`))return;const now=yPack();try{const o=JSON.parse(k.data);if(!o.m)throw 0;o.undo=[];GONE=1;localStorage.setItem('kkaebi',JSON.stringify(o))}catch(e){GONE=0;return}yBak(now,'되돌리기 전');Y.dirty=1;Y.mod=Date.now();ySave();self.yTouch=null;location.reload()}}}
-    $('syL').onclick=()=>yCopy(yCode(),'복사했어요. 다른 기기의 크롬에서 열면 바로 연결돼요.');
     $('syN').onclick=async()=>{await yPull();$('syM').textContent=yMsg||'맞췄어요.'};
-    $('syX').onclick=()=>{if(!confirm('이 기기만 연동을 끊을까요? 시트와 이 기기 기록은 그대로 남아요.'))return;for(const k in Y)delete Y[k];ySave();yAsk=null;yForm();yDraw()}}
+    $('syX').onclick=()=>{if(!confirm('이 기기만 연동을 끊을까요? 시트와 이 기기 기록은 그대로 남아요.'))return;for(const k in Y)delete Y[k];Y.off=1;ySave();yAsk=null;yForm();yDraw()}}
+  else if(Y.off){b.innerHTML='<div class="msg">이 기기만 연동을 끊어 뒀어요.</div><button class="btn go" id="syA">다시 연결</button><div class="msg" id="syM"></div>';$('syA').onclick=()=>yJoin('#c='+btoa(JSON.stringify(YDEF)))}
   else{b.innerHTML=`<div class="msg">처음 한 번만 하면 돼요. 컴퓨터에서 하는 게 편해요.</div><ol><li><button class="btn go" id="syK" style="margin-top:0">코드 복사</button></li><li><a href="https://script.new" target="_blank" rel="noopener" style="color:var(--accent)">Apps Script 새 창 열기</a> → 있던 글 다 지우고 붙여 넣기 → 저장(Ctrl+S)</li><li>오른쪽 위 <b>배포 → 새 배포</b> → 톱니바퀴에서 <b>웹 앱</b> → 실행은 <b>나</b>, 액세스 권한은 <b>모든 사용자</b>('Google 계정이 있는' 붙은 것 말고) → 배포 → 액세스 승인 → 고급 → 이동 → 허용</li><li>나온 <b>웹 앱 URL</b>을 여기에 붙여 넣기<br><input id="syU" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></li></ol><button class="btn go" id="syE">연결</button><div class="msg" id="syM">이미 연결한 기기가 있으면, 거기서 복사한 연결 링크를 위 칸에 붙여 넣어도 돼요.</div>`;
     $('syK').onclick=()=>{if(!Y.key){Y.key=[...crypto.getRandomValues(new Uint8Array(18))].map(x=>x.toString(16).padStart(2,'0')).join('');ySave()}yCopy(GS.replace('__KEY__',Y.key),'코드를 복사했어요. 2번으로 가세요.')};
     $('syE').onclick=()=>yJoin($('syU').value)}}
 async function yJoin(t){const c=yRead(t),u=t.trim(),M=x=>{const m=$('syM');if(m)m.textContent=x};
   if(!c&&!YRE.test(u)){M('…/exec 로 끝나는 주소나 연결 링크를 넣어 주세요.');return}
   if(!c&&!Y.key){M('1번 코드 복사부터 해 주세요.');return}
-  const old=Y.key;if(c)Y.key=c[1];Y.url=c?c[0]:u;delete Y.rev;Y.dirty=0;M('확인 중…');await yPull();
-  if(yOff){const m=yMsg;delete Y.url;Y.key=old;yOff=false;ySave();yForm();yDraw();M(m);return}
+  const old=Y.key,off=Y.off;delete Y.off;delete Y.auto;if(c)Y.key=c[1];Y.url=c?c[0]:u;delete Y.rev;Y.dirty=0;M('확인 중…');await yPull();
+  if(yOff){const m=yMsg;delete Y.url;Y.key=old;if(off)Y.off=1;yOff=false;ySave();yForm();yDraw();M(m);return}
   ySave();yForm();yDraw()}
-draw();drawState();yForm();yDraw();yLast=yPack();self.yTouch=yTouch0; // 켤 때 저절로 바뀌는 것(날짜 초기화 등)은 '이 기기에서 고침'으로 안 침
+draw();drawState();yForm();yDraw();yLast=yPack();self.yAuto=0;self.yTouch=yTouch0; // yAuto=0: 켤 때 날짜 초기화가 남긴 표시를 지움(안 지우면 그날 첫 수정이 시트에 안 올라감, 12-28 고침). 켤 때 저절로 바뀌는 것(날짜 초기화 등)은 '이 기기에서 고침'으로 안 침
 if(location.hash.startsWith('#c=')){const h=location.hash;history.replaceState(null,'',location.pathname);const c=yRead(h);$('syC').open=true;if(c&&(c[0]!==Y.url||c[1]!==Y.key))yJoin(h);else yPull()}else yPull();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(Y.dirty)yPush(false,true)}else yPull()});addEventListener('online',yPull);
 setInterval(()=>{const d=S.ck.day,w=S.ck.week;resetCheck();if(d!==S.ck.day||w!==S.ck.week)draw()},60000);
