@@ -70,6 +70,22 @@ tr.diff td:first-child{background:var(--diff)}
 .stars span{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap;color:var(--accent)}
 .stale{color:var(--sub);font-size:12px}
 .bad{color:var(--warn);font-size:12px}
+.tagrow{display:flex;flex-wrap:wrap;gap:6px}
+.tagrow button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:99px;padding:8px 13px;font-size:14px}
+.tagrow button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.pill.bad{background:var(--warnbg);color:var(--warn)}.pill.ok{background:none;border:1px solid var(--ok);color:var(--ok)}.pill.no{background:none;border:1px solid var(--line);color:var(--sub)}
+.frow{display:grid;grid-template-columns:84px 1fr 112px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.frow>.pill{justify-self:end;margin:0;text-align:center}
+.frow .track{height:12px;border-radius:6px;background:var(--accent2);overflow:hidden}
+.frow .track i{display:block;height:100%;background:var(--accent)}
+.frow .v{font-size:12px;color:var(--sub)}
+.sumline{padding:3px 0}
+.chg{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;margin:6px 0}
+.chg span:nth-child(2n){text-align:right;font-variant-numeric:tabular-nums}
+.qrimg{display:block;width:min(74vw,300px);margin:12px auto;background:#fff;border-radius:12px;image-rendering:pixelated}
+.pick{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;color:var(--text);margin:0}
+.pick input{width:20px;height:20px;flex:none}
+@media (max-width:420px){.tabs button{font-size:14px}}
 .bar{display:inline-block;height:6px;background:var(--accent);border-radius:3px;vertical-align:middle;margin-left:4px}
 </style>
 </head>
@@ -78,6 +94,7 @@ tr.diff td:first-child{background:var(--diff)}
   <div class="tabs">
     <button data-tab="mix" class="on">배합</button>
     <button data-tab="list">기록</button>
+    <button data-tab="find">찾기</button>
     <button data-tab="cmp">비교</button>
     <button data-tab="ing">원료</button>
     <button data-tab="beer">도감</button>
@@ -141,7 +158,20 @@ tr.diff td:first-child{background:var(--diff)}
     <select id="flt-project"><option value="">모든 프로젝트</option></select>
     <input id="flt-q" placeholder="검색(원료·메모·이름)">
   </div>
+  <div class="card" id="qr-card"></div>
   <div id="list" class="list"></div>
+</section>
+
+<!-- ===== 찾기 ===== -->
+<section id="tab-find" class="hide">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <b>어떻게 바꿔 달래요?<i class="i" tabindex="0">i<span class="tip">평가 메모 끝의 #묽음 같은 태그로 찾아요. 점수는 양 끝만 태그로 쳐요(바디 1 묽음·5 진함, 쓴맛 5, 단맛 5, 향 1 약함·5 좋음). 평가자가 여럿이면 3명 중 1명 이상 말한 것만 세요. 샘플마다 향료·탄산도 달라서 비율 하나 때문이라고 단정하면 안 돼요.</span></i></b>
+      <select id="find-project" style="width:auto;max-width:55%"></select>
+    </div>
+    <div id="find-req" class="tagrow"></div>
+  </div>
+  <div id="find-out"></div>
 </section>
 
 <!-- ===== 비교 ===== -->
@@ -195,6 +225,8 @@ tr.diff td:first-child{background:var(--diff)}
 <div class="modal" id="m-detail"><div class="sheet" id="detail"></div></div>
 <!-- 시음 입력 -->
 <div class="modal" id="m-taste"><div class="sheet" id="taste"></div></div>
+<!-- QR 시음 -->
+<div class="modal" id="m-qr"><div class="sheet" id="qr"></div></div>
 <!-- 도감 입력 -->
 <div class="modal" id="m-beer"><div class="sheet" id="beer"></div></div>
 
@@ -224,6 +256,7 @@ tr.diff td:first-child{background:var(--diff)}
   <div class="btns"><button type="button" id="pwaCancel">닫기</button><button type="button" class="go" id="pwaSave">연결</button></div>
 </div></div>
 <div class="pwa-foot"><button type="button" id="pwaOpen">앱 연결 설정</button></div>
+<script src="qr.js"></script>
 <script>
 (function () {
   var APP = 'blend', KU = APP + '.apiUrl', KK = APP + '.apiKey';
@@ -244,6 +277,7 @@ tr.diff td:first-child{background:var(--diff)}
         return j.result;
       });
   }
+  window.blendPost = post;
   function api(fn, args) {
     return ready.then(function () { var c = get(); return post(c.url, c.key, fn, args); })
       .catch(function (e) { if (e.auth) show('비밀 키가 맞지 않아요. 다시 넣어 주세요.'); throw e; });
@@ -357,8 +391,8 @@ function fail(e){toast('오류: '+(e&&e.message||e));}
 document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){showTab(b.dataset.tab);};});
 function showTab(t){
   document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t);});
-  ['mix','list','cmp','ing','beer'].forEach(function(k){$('tab-'+k).classList.toggle('hide',k!==t);});
-  if(t==='list') renderList(); if(t==='cmp') renderCmp(); if(t==='ing') renderIng(); if(t==='beer') renderBeers();
+  ['mix','list','find','cmp','ing','beer'].forEach(function(k){$('tab-'+k).classList.toggle('hide',k!==t);});
+  if(t==='list') renderList(); if(t==='find') renderFind(); if(t==='cmp') renderCmp(); if(t==='ing') renderIng(); if(t==='beer') renderBeers();
   window.scrollTo(0,0);
 }
 document.addEventListener('click',function(e){
@@ -369,7 +403,7 @@ document.addEventListener('click',function(e){
 
 /* ---------- 불러오기 ---------- */
 function load(){
-  return run('getAll').then(function(d){DATA=d;DATA.beers=d.beers||[];fillLists();renderList();renderCmp();renderIng();renderBeers();}).catch(fail);
+  return run('getAll').then(function(d){DATA=d;DATA.beers=d.beers||[];fillLists();renderList();renderFind();renderQr();renderCmp();renderIng();renderBeers();}).catch(fail);
 }
 function fillLists(){
   var projs={};DATA.samples.forEach(function(s){if(s.project)projs[s.project]=1;});
@@ -565,8 +599,8 @@ function openDetail(id){
   var a=avgScores(s);
   var tastes=s.tastings.slice().sort(function(x,y){return (y.date||'').localeCompare(x.date||'');}).map(function(x){
     return '<div class="line"><div class="row" style="justify-content:space-between"><b>'+esc(x.who||'이름 없음')+'</b><span class="sub">'+esc(x.date)+'</span></div>'+
-      '<div class="scores">'+SC.map(function(k){return k[1]+' '+(x[k[0]]===''?'-':x[k[0]]);}).join(' · ')+'</div>'+
-      (x.memo?'<div style="white-space:pre-wrap">'+esc(x.memo)+'</div>':'')+
+      (SC.some(function(k){return x[k[0]]!=='';})?'<div class="scores">'+SC.map(function(k){return k[1]+' '+(x[k[0]]===''?'-':x[k[0]]);}).join(' · ')+'</div>':'')+
+      (x.memo?memoHtml(x.memo):'')+
       '<div class="row" style="margin-top:4px"><button class="btn t-edit" data-t="'+x.id+'">고치기</button><button class="btn del t-del" data-t="'+x.id+'">지우기</button></div></div>';
   }).join('');
   $('detail').innerHTML=
@@ -582,13 +616,13 @@ function openDetail(id){
       '<button class="btn" id="d-edit">고치기</button>'+
       '<button class="btn del" id="d-del">삭제</button>'+
     '</div>'+
-    '<div class="card"><b>시음</b>'+untappdLine(s.project)+(a.n?' <span class="sub">평균 '+SC.map(function(k){return k[1]+' '+(a[k[0]]===null?'-':a[k[0]]);}).join(' · ')+'</span>':'')+
+    '<div class="card"><b>시음</b>'+untappdLine(s.project)+(SC.some(function(k){return a[k[0]]!==null;})?' <span class="sub">평균 '+SC.map(function(k){return k[1]+' '+(a[k[0]]===null?'-':a[k[0]]);}).join(' · ')+'</span>':'')+
     (tastes||'<div class="sub" style="margin-top:6px">아직 시음 기록이 없어요</div>')+'</div>';
   $('m-detail').classList.add('on');
   $('detail').querySelector('[data-close]').onclick=closeModals;
   $('d-taste').onclick=function(){openTaste(s.id);};
   $('d-edit').onclick=function(){if(!dirtyConfirm())return;setForm(s,false);closeModals();showTab('mix');};
-  $('d-next').onclick=function(){if(!dirtyConfirm())return;var c=JSON.parse(JSON.stringify(s));c.round=s.round+1;c.date=today();c.memo='';setForm(c,true);closeModals();showTab('mix');toast((s.round+1)+'차로 복사했어요. 고친 뒤 저장하세요');};
+  $('d-next').onclick=function(){if(!dirtyConfirm())return;var c=JSON.parse(JSON.stringify(s));c.round=s.round+1;c.date=today();c.memo='[기준] '+s.round+'차 '+(s.name||'')+'\n';setForm(c,true);closeModals();showTab('mix');toast((s.round+1)+'차로 복사했어요. 고친 뒤 저장하세요');};
   $('d-copy').onclick=function(){if(!dirtyConfirm())return;var c=JSON.parse(JSON.stringify(s));c.name=(s.name||'')+' 변형';c.date=today();c.memo='';setForm(c,true);closeModals();showTab('mix');toast('복사했어요. 고친 뒤 저장하세요');};
   $('d-cmp').onclick=function(){var k=state.cmp.indexOf(id);if(k>=0)state.cmp.splice(k,1);else state.cmp.push(id);saveCmp();openDetail(id);renderList();toast(k>=0?'비교에서 뺐어요':'비교에 담았어요');};
   $('d-del').onclick=function(){if(!confirm(title(s)+' 샘플과 시음 기록을 모두 지울까요?'))return;run('deleteSample',id).then(function(){state.cmp=state.cmp.filter(function(x){return x!==id;});saveCmp();if(state.editId===id){state.editId=null;saveDraft();recalc();}closeModals();toast('지웠어요');return load();}).catch(fail);};
@@ -661,7 +695,7 @@ function renderCmp(){
   if(ut.some(function(v){return v!==null&&v!=='';})) h+=row('Untappd',ut,function(v){return trim(v,2)+'<span class="bar" style="width:'+(v*8)+'px"></span>';});
   h+=row('시음 수',avg.map(function(a){return a.n||null;}).concat(nb),function(v){return v+'명';});
   h+='<tr><td>메모</td>'+arr.map(function(s){
-    var m=[s.memo].concat(s.tastings.map(function(t){return t.memo?(t.who?t.who+': ':'')+t.memo:'';})).filter(Boolean);
+    var m=[s.memo].concat(s.tastings.map(function(t){var x=tagSplit(t.memo),w=x.text||x.tags.map(tagName).join(', ');return w?(t.who?t.who+': ':'')+w:'';})).filter(Boolean);
     return '<td class="memo">'+esc(m.join(' / '))+'</td>';}).join('')+bs.map(function(b){return '<td class="memo">'+esc(myMemo(b.id))+'</td>';}).join('')+'</tr></table>';
   $('cmp-table').innerHTML=h;
 }
@@ -692,6 +726,181 @@ function renderIng(newRow){
   });
 }
 $('ing-add').onclick=function(){renderIng(true);$('ing-list').querySelector('.g-name').focus();};
+
+/* =================== 찾기: 요청 → 지난 배합과 평가 =================== */
+var TAGN={'쓴맛강함':'쓴맛 강함','단맛강함':'단맛 강함','향약함':'향 약함','향좋음':'향 좋음','커피향약함':'커피향 약함','커피향좋음':'커피향 좋음','홉향좋음':'홉 향 좋음','탄산아쉬움':'탄산 아쉬움','흑맥주느낌':'흑맥주 느낌','이취':'거슬리는 냄새'};
+var REQ=[['더 진하게',['묽음'],['진함','흑맥주느낌']],['덜 진하게',['진함'],[]],['쓴맛 줄이기',['쓴맛강함'],[]],['신맛 줄이기',['신맛'],[]],['단맛 줄이기',['단맛강함'],[]],
+  ['향 더 나게',['향약함','커피향약함'],['향좋음','커피향좋음']],['거슬리는 냄새 없애기',['이취'],[]],['탄산 청량하게',['탄산아쉬움'],[]],['깔끔하게',[],['깔끔함']]];
+var find={req:'',project:'',ing:''};
+function tagName(t){return TAGN[t]||t;}
+function tagSplit(m){var tags=[],text=String(m||'').replace(/(^|\s)#([^\s#]+)/g,function(_,a,t){if(tags.indexOf(t)<0)tags.push(t);return '';}).trim();return {text:text,tags:tags};}
+function memoHtml(m){var x=tagSplit(m);return (x.text?'<div style="white-space:pre-wrap">'+esc(x.text)+'</div>':'')+(x.tags.length?'<div style="margin-top:4px">'+x.tags.map(function(t){return '<span class="pill">'+esc(tagName(t))+'</span>';}).join('')+'</div>':'');}
+function tasteTags(t){
+  var a=tagSplit(t.memo).tags;function add(x){if(a.indexOf(x)<0)a.push(x);}
+  var b=toNum(t.body);if(b===1)add('묽음');if(b===5)add('진함');
+  if(toNum(t.bitter)===5)add('쓴맛강함');if(toNum(t.sweet)===5)add('단맛강함');
+  var r=toNum(t.aroma);if(r===1)add('향약함');if(r===5)add('향좋음');
+  return a;
+}
+/** 평가 내용이 있는 시음만 세서, 1/3 이상이 말한 태그만 남긴다 */
+function sampleTags(s){
+  var c={},n=0;s.tastings.forEach(function(t){var a=tasteTags(t);if(!a.length&&!t.memo&&SC.every(function(k){return t[k[0]]==='';}))return;n++;a.forEach(function(x){c[x]=(c[x]||0)+1;});});
+  var o={};Object.keys(c).forEach(function(k){if(c[k]*3>=n)o[k]=c[k];});
+  return {n:n,tags:o};
+}
+function hit(info,arr){return arr.filter(function(t){return info.tags[t];});}
+function shortName(s){return s.round+'차 '+(s.name||'');}
+function baseOf(s){
+  var m=/\[기준\]\s*(\d+)차[ \t]*([^\n]*)/.exec(s.memo||'');if(!m)return null;
+  return DATA.samples.filter(function(x){return x.project===s.project&&Number(x.round)===+m[1]&&String(x.name||'').trim()===m[2].trim()&&x.id!==s.id;})[0]||null;
+}
+function pctOf(s,n){var v=null;s.lines.forEach(function(l){if(l.name===n)v=(v||0)+(toNum(l.pct)||0);});return v;}
+/** 견줄 원료: 5% 이상 쓴 것 중 가장 많은 샘플에 들어갔고, 비율이 가장 많이 달라진 것 */
+function ingChoices(arr){
+  var o={};arr.forEach(function(s){s.lines.forEach(function(l){(o[l.name]=o[l.name]||[]).push(pctOf(s,l.name));});});
+  return Object.keys(o).map(function(n){var v=o[n],mx=Math.max.apply(null,v);return {name:n,cnt:v.length,max:mx,range:mx-Math.min.apply(null,v)};})
+    .sort(function(a,b){return (b.max>=5)-(a.max>=5)||b.cnt-a.cnt||b.range-a.range;});
+}
+function pcts(a){var u=[];a.forEach(function(x){var t=x===null?'안 넣음':trim(x,2);if(u.indexOf(t)<0)u.push(t);});return u.map(function(t){return t==='안 넣음'?t:t+'%';}).join(' · ');}
+function renderFind(){
+  if(!$('find-req')) return;
+  var projs=[];sorted().forEach(function(s){if(s.project&&projs.indexOf(s.project)<0)projs.push(s.project);});
+  if(projs.indexOf(find.project)<0) find.project=projs.filter(function(p){return DATA.samples.some(function(s){return s.project===p&&s.tastings.length;});})[0]||projs[0]||'';
+  $('find-project').innerHTML=projs.map(function(p){return '<option'+(p===find.project?' selected':'')+'>'+esc(p)+'</option>';}).join('');
+  var arr=DATA.samples.filter(function(s){return s.project===find.project;}).map(function(s){return {s:s,i:sampleTags(s)};});
+  var reqs=REQ.filter(function(q){return arr.some(function(x){return hit(x.i,q[1].concat(q[2])).length;});});
+  if(!reqs.length){$('find-req').innerHTML='';$('find-out').innerHTML='<div class="empty">'+(arr.length?'이 프로젝트에는 아직 태그가 붙은 평가가 없어요':'아직 저장한 샘플이 없어요')+'</div>';return;}
+  if(!reqs.some(function(q){return q[0]===find.req;})) find.req=reqs[0][0];
+  $('find-req').innerHTML=reqs.map(function(q){return '<button type="button" data-q="'+q[0]+'"'+(q[0]===find.req?' class="on"':'')+'>'+q[0]+'</button>';}).join('');
+  $('find-req').querySelectorAll('button').forEach(function(b){b.onclick=function(){find.req=b.dataset.q;renderFind();};});
+  var q=reqs.filter(function(x){return x[0]===find.req;})[0];
+  arr.forEach(function(x){
+    var bad=hit(x.i,q[1]),good=hit(x.i,q[2]);
+    x.st=!x.i.n?'none':bad.length?'bad':good.length?'good':'mute'; x.w=bad.length?bad:good;
+  });
+  var ch=ingChoices(arr.map(function(x){return x.s;}));
+  if(!ch.some(function(c){return c.name===find.ing;})) find.ing=ch.length?ch[0].name:'';
+  arr.forEach(function(x){x.p=pctOf(x.s,find.ing);});
+  arr.sort(function(a,b){return (a.p===null)-(b.p===null)||a.p-b.p||a.s.round-b.s.round||(a.s.name||'').localeCompare(b.s.name||'');});
+  var mx=Math.max.apply(null,arr.map(function(x){return x.p||0;}))||1;
+  function word(x){return x.w.map(function(t){return tagName(t)+(x.i.n>1?' '+x.i.tags[t]+'/'+x.i.n+'명':'');}).join(', ');}
+  function pill(x){return x.st==='none'?'<span class="pill no">평가 전</span>':x.st==='bad'?'<span class="pill bad">'+esc(word(x))+'</span>':x.st==='good'?'<span class="pill ok">'+esc(word(x))+'</span>':'<span class="pill no">말 없음</span>';}
+  function sum(label,st){var v=arr.filter(function(x){return x.st===st;});return v.length?'<div class="sumline">'+label+' <b>'+pcts(v.map(function(x){return x.p;}))+'</b></div>':'';}
+  var h='<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>비율과 평가</b><select id="find-ing" style="width:auto;max-width:60%">'+ch.map(function(c){return '<option'+(c.name===find.ing?' selected':'')+'>'+esc(c.name)+'</option>';}).join('')+'</select></div>'+
+    (q[1].length?sum('<span class="pill bad">'+esc(q[1].map(tagName).join(', '))+'</span>','bad'):'')+
+    (q[2].length?sum('<span class="pill ok">'+esc(q[2].map(tagName).join(', '))+'</span>','good'):'')+sum('<span class="pill no">말 없음</span>','mute')+sum('<span class="pill no">평가 전</span>','none')+
+    '<div style="margin-top:8px">'+arr.map(function(x){return '<div class="frow" data-id="'+esc(x.s.id)+'"><span>'+esc(shortName(x.s))+'</span><span><span class="track" style="display:block"><i style="width:'+round((x.p||0)/mx*100,1)+'%"></i></span><span class="v">'+(x.p===null?'안 넣음':trim(x.p,3)+'%')+'</span></span>'+pill(x)+'</div>';}).join('')+'</div></div>';
+  var by={};arr.forEach(function(x){by[x.s.id]=x;});
+  var moves=arr.map(function(x){var b=baseOf(x.s);return b&&by[b.id]?{a:by[b.id],b:x}:null;}).filter(function(m){return m&&(m.a.st==='bad'||m.b.st==='bad'||m.b.st==='good');})
+    .sort(function(m,n){return n.b.s.round-m.b.s.round||(m.b.s.name||'').localeCompare(n.b.s.name||'');});
+  h+='<div class="row" style="margin:14px 2px 8px"><b>바꾸기 전과 후</b><i class="i" tabindex="0">i<span class="tip">샘플 메모에 [기준] 2차 3번처럼 적힌 것만 나와요. 기록에서 \'다음 차수로 복사\'를 누르면 저절로 적혀요.</span></i></div>';
+  if(!moves.length) h+='<div class="empty">이 요청과 이어지는 기록이 없어요</div>';
+  h+=moves.map(function(m){
+    var A=m.a,B=m.b,names=[];A.s.lines.concat(B.s.lines).forEach(function(l){if(names.indexOf(l.name)<0)names.push(l.name);});
+    var ch=names.map(function(n){return {n:n,x:pctOf(A.s,n),y:pctOf(B.s,n)};}).filter(function(c){return Math.abs((c.x||0)-(c.y||0))>0.0005;}).sort(function(c,d){return Math.abs((d.y||0)-(d.x||0))-Math.abs((c.y||0)-(c.x||0));});
+    var lost=Object.keys(A.i.tags).filter(function(t){return !B.i.tags[t];}),got=Object.keys(B.i.tags).filter(function(t){return !A.i.tags[t];});
+    var res=B.st==='none'?'<span class="pill no">평가 전</span>':B.st==='bad'?'<span class="pill bad">'+(A.st==='bad'?'그대로 ':'새로 ')+esc(word(B))+'</span>':A.st==='bad'?'<span class="pill ok">'+esc(A.w.map(tagName).join(', '))+' 없어짐</span>':pill(B);
+    return '<div class="card item" data-id="'+esc(B.s.id)+'"><div class="row" style="justify-content:space-between"><span class="t">'+esc(shortName(A.s))+' → '+esc(shortName(B.s))+'</span>'+res+'</div>'+
+      '<div class="chg">'+ch.map(function(c){return '<span>'+esc(c.n)+'</span><span>'+(c.x===null?'없음':trim(c.x,3)+'%')+' → <b>'+(c.y===null?'뺌':trim(c.y,3)+'%')+'</b></span>';}).join('')+'</div>'+
+      (B.i.n?'<div class="sub">'+(lost.length?'없어진 말: '+esc(lost.map(tagName).join(', ')):'')+(lost.length&&got.length?'<br>':'')+(got.length?'새로 나온 말: '+esc(got.map(tagName).join(', ')):'')+'</div>':'')+'</div>';
+  }).join('');
+  $('find-out').innerHTML=h;
+  $('find-ing').onchange=function(){find.ing=this.value;renderFind();};
+  $('find-out').querySelectorAll('[data-id]').forEach(function(el){el.onclick=function(){openDetail(el.dataset.id);};});
+}
+$('find-project').onchange=function(){find.project=this.value;find.ing='';find.req='';renderFind();};
+
+/* =================== QR 시음 (서버: blend/server/시음회.gs, 평가자 화면: t.html) =================== */
+var LS_QU='blend.qrUrl', LS_QK='blend.qrKey', QS=null, qrOpenId=null, qrTimer=null;
+function qrConf(){return {url:localStorage.getItem(LS_QU)||'',key:localStorage.getItem(LS_QK)||''};}
+function qrRun(fn){var c=qrConf();return window.blendPost(c.url,c.key,fn,[].slice.call(arguments,1));}
+function qrDep(u){var m=/\/s\/([\w-]{20,})\/exec/.exec(u||'');return m?m[1]:'';}
+function qrLink(id){return new URL('t.html',location.href.split('#')[0].split('?')[0]).href+'#'+qrDep(qrConf().url)+'.'+id;}
+function qrRows(q){var pre='qr-'+q.id+'-',out=[];q.samples.forEach(function(x){var s=byId(x.id);if(s)s.tastings.forEach(function(t){if(String(t.id).indexOf(pre)===0)out.push({c:x.c,s:s,t:t,d:String(t.id).slice(pre.length).split('-')[0]});});});return out;}
+function qrPeople(rows){var o={};rows.forEach(function(r){o[r.d]=1;});return Object.keys(o).length;}
+function qrLoad(){return qrRun('list').then(function(a){QS=a;drawQr();});}
+function renderQr(){var c=qrConf();if(c.url&&c.key&&QS===null){drawQr();qrLoad().catch(function(e){$('qr-card').innerHTML='<div class="row" style="justify-content:space-between"><b>QR 시음</b><button class="btn" id="qr-conn">연결 고치기</button></div><div class="warn">'+esc(e.message)+'</div>';$('qr-conn').onclick=qrConnect;});}else drawQr();}
+function drawQr(){
+  var c=qrConf(),on=c.url&&c.key;
+  $('qr-card').innerHTML='<div class="row" style="justify-content:space-between"><b>QR 시음<i class="i" tabindex="0">i<span class="tip">QR을 찍은 사람은 로그인 없이 5점 점수와 메모를 남겨요. 평가자에게는 제목과 샘플 이름표만 보이고 배합·도수는 안 보여요. 14일이 지나면 저절로 마감돼요.</span></i></b><button class="btn" id="qr-new">'+(on?'+ 새 시음':'연결하기')+'</button></div>'+
+    (!on?'':QS===null?'<div class="sub">불러오는 중…</div>':QS.map(function(q){var n=qrPeople(qrRows(q));return '<div class="frow" style="grid-template-columns:1fr auto auto'+(q.open?'':';opacity:.6')+'" data-q="'+esc(q.id)+'"><span>'+esc(q.title)+'</span><span class="sub">'+n+'명</span><span class="pill'+(q.open?'':' no')+'">'+(q.open?'받는 중':'마감')+'</span></div>';}).join(''));
+  $('qr-new').onclick=on?qrNew:qrConnect;
+  $('qr-card').querySelectorAll('[data-q]').forEach(function(el){el.onclick=function(){qrShow(el.dataset.q);};});
+}
+function qrSheet(html){$('qr').innerHTML=html;$('m-qr').classList.add('on');$('qr').querySelector('[data-close]').onclick=function(){$('m-qr').classList.remove('on');};}
+function qrHead(t){return '<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="font-size:17px">'+esc(t)+'</b><button class="x" data-close aria-label="닫기">×</button></div>';}
+function qrConnect(){
+  var c=qrConf();qrOpenId=null;
+  qrSheet(qrHead('QR 시음 연결')+'<label style="margin-top:10px">웹 앱 주소</label><input id="q-url" autocomplete="off" placeholder="https://script.google.com/…/exec" value="'+esc(c.url)+'"><label style="margin-top:8px">QR 비밀 키</label><input id="q-key" type="password" autocomplete="off" value="'+esc(c.key)+'"><div class="bad" id="q-msg" style="min-height:20px;margin-top:6px"></div><button class="btn pri" id="q-go" style="width:100%">연결</button>');
+  $('q-go').onclick=function(){
+    var d=qrDep($('q-url').value.trim()),k=$('q-key').value.trim(),b=this;
+    if(!d){$('q-msg').textContent='주소는 /exec로 끝나야 해요.';return;} if(!k){$('q-msg').textContent='비밀 키를 넣어 주세요.';return;}
+    var u='https://script.google.com/macros/s/'+d+'/exec';b.disabled=true;$('q-msg').textContent='';
+    window.blendPost(u,k,'ping',[]).then(function(){localStorage.setItem(LS_QU,u);localStorage.setItem(LS_QK,k);QS=null;$('m-qr').classList.remove('on');renderQr();toast('연결했어요');},function(e){b.disabled=false;$('q-msg').textContent=e.message;});
+  };
+}
+function qrNew(){
+  qrOpenId=null;
+  var projs=[];sorted().forEach(function(s){if(projs.indexOf(s.project)<0)projs.push(s.project);});
+  if(!projs.length){toast('샘플을 먼저 저장해 주세요');return;}
+  qrSheet(qrHead('새 QR 시음')+'<label style="margin-top:10px">프로젝트</label><select id="q-pj">'+projs.map(function(p){return '<option>'+esc(p)+'</option>';}).join('')+'</select><label style="margin-top:8px">제목 (평가자에게 보여요)</label><input id="q-title" maxlength="40"><div id="q-list" style="margin-top:10px"></div>'+
+    '<label class="pick"><input type="checkbox" id="q-blind" checked>이름 가리기 (순서를 섞어 A·B·C로)</label><div class="sub" id="q-hint"></div><button class="btn pri" id="q-make" style="width:100%;margin-top:10px">QR 만들기</button>');
+  function hint(){$('q-hint').textContent=$('q-blind').checked?'만든 뒤 어느 게 A인지 보고 컵에 적어 주세요.':'평가자에게 샘플명이 그대로 보여요.';}
+  function fill(){
+    var a=sorted().filter(function(s){return s.project===$('q-pj').value;}).sort(function(x,y){return y.round-x.round||(x.name||'').localeCompare(y.name||'');}),top=a[0].round;
+    $('q-title').value=($('q-pj').value+' '+top+'차 시음').slice(0,40);
+    $('q-list').innerHTML=a.map(function(s){return '<label class="pick"><input type="checkbox" value="'+esc(s.id)+'"'+(s.round===top?' checked':'')+'>'+esc(shortName(s))+'</label>';}).join('');
+  }
+  $('q-pj').onchange=fill;$('q-blind').onchange=hint;fill();hint();
+  $('q-make').onclick=function(){
+    var ids=[].map.call($('q-list').querySelectorAll('input:checked'),function(i){return i.value;}),b=this;
+    if(!ids.length){toast('샘플을 골라 주세요');return;} if(ids.length>12){toast('샘플은 12개까지예요');return;}
+    if(!$('q-title').value.trim()){toast('제목을 넣어 주세요');return;}
+    var key=ids.slice().sort().join();
+    if((QS||[]).some(function(q){return q.open&&q.samples.map(function(x){return x.id;}).sort().join()===key;})&&!confirm('같은 샘플로 받는 중인 시음이 있어요. 하나 더 만들까요?'))return;
+    var list;
+    if($('q-blind').checked){for(var i=ids.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=ids[i];ids[i]=ids[j];ids[j]=t;}list=ids.map(function(id,k){return {c:'ABCDEFGHIJKL'[k],id:id};});}
+    else{var one={};ids.forEach(function(id){one[byId(id).round]=1;});var multi=Object.keys(one).length>1;list=ids.map(function(id){var s=byId(id);return {c:((multi||!s.name)?shortName(s):s.name).trim().slice(0,20),id:id};});}
+    b.disabled=true;
+    qrRun('create',{title:$('q-title').value,samples:list}).then(function(id){return qrLoad().then(function(){qrShow(id);});}).catch(function(e){b.disabled=false;fail(e);});
+  };
+}
+function qrCanvas(text){
+  var q=qrcode(0,'M');q.addData(text);q.make();var n=q.getModuleCount(),k=12,m=4,c=document.createElement('canvas');c.width=c.height=(n+m*2)*k;
+  var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.width);g.fillStyle='#000';
+  for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+m)*k,(y+m)*k,k,k);
+  return c;
+}
+function qrShow(id){
+  var q=(QS||[]).filter(function(x){return x.id===id;})[0];if(!q)return;
+  qrOpenId=id;var url=qrLink(id),cv=qrCanvas(url);
+  qrSheet(qrHead(q.title)+'<img class="qrimg" id="q-img" alt="시음 QR" src="'+cv.toDataURL()+'"'+(q.open?'':' style="opacity:.25"')+'>'+
+    '<div class="row" style="justify-content:center"><button class="btn" id="q-copy">링크 복사</button><button class="btn" id="q-save">QR 그림 저장</button></div>'+
+    '<div class="card" style="margin-top:12px"><b>이름표</b>'+q.samples.map(function(x){var s=byId(x.id);return '<div class="row" style="justify-content:space-between;padding:4px 0"><b>'+esc(x.c)+'</b><span>'+esc(s?shortName(s):'지운 샘플')+'</span></div>';}).join('')+'</div>'+
+    '<div class="card scroll" id="q-res"></div><div class="row"><button class="btn" id="q-toggle">'+(q.open?'마감하기':'다시 받기')+'</button><button class="btn del" id="q-del">목록에서 지우기</button></div>');
+  qrResult(q);
+  $('q-copy').onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){toast('링크를 복사했어요');},function(){prompt('이 주소를 복사하세요',url);});};
+  $('q-save').onclick=function(){var a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='QR_'+q.title.replace(/[^0-9A-Za-z가-힣 _-]/g,'')+'.png';a.click();};
+  $('q-toggle').onclick=function(){var b=this;b.disabled=true;qrRun('setOpen',id,!q.open).then(qrLoad).then(function(){qrShow(id);}).catch(function(e){b.disabled=false;fail(e);});};
+  $('q-del').onclick=function(){if(!confirm('이 QR을 지울까요? 이미 받은 평가는 시음 기록에 그대로 남아요.'))return;qrRun('remove',id).then(qrLoad).then(function(){$('m-qr').classList.remove('on');toast('지웠어요');}).catch(fail);};
+  clearInterval(qrTimer);
+  qrTimer=setInterval(function(){
+    if(!$('m-qr').classList.contains('on')||qrOpenId!==id){clearInterval(qrTimer);return;}
+    if(!document.hidden) run('getAll').then(function(d){DATA=d;DATA.beers=d.beers||[];renderList();renderFind();drawQr();if(qrOpenId===id)qrResult(q);}).catch(function(){});
+  },20000);
+}
+function qrResult(q){
+  if(!$('q-res')) return;
+  var rows=qrRows(q),n=qrPeople(rows);
+  if(!n){$('q-res').innerHTML='<b>결과</b><div class="sub" style="margin-top:6px">아직 들어온 평가가 없어요</div>';return;}
+  var a=q.samples.map(function(x){var r=rows.filter(function(z){return z.c===x.c;}),fake={tastings:r.map(function(z){return z.t;})};return {x:x,avg:avgScores(fake),tags:sampleTags(fake)};});
+  var best=Math.max.apply(null,a.map(function(z){return z.avg.overall===null?-1:z.avg.overall;}));
+  $('q-res').innerHTML='<b>결과</b> <span class="sub">'+n+'명 평균</span><table style="margin-top:6px"><tr><th></th>'+a.map(function(z){return '<th>'+esc(z.x.c)+'</th>';}).join('')+'</tr>'+
+    [SC[4],SC[0],SC[1],SC[2],SC[3]].map(function(k){return '<tr><td>'+k[1]+'</td>'+a.map(function(z){var v=z.avg[k[0]],b=k[0]==='overall'&&v!==null&&v===best;return '<td>'+(v===null?'-':b?'<b style="color:var(--accent)">'+v+'</b>':v)+'</td>';}).join('')+'</tr>';}).join('')+
+    '<tr><td>많이 나온 말</td>'+a.map(function(z){var t=z.tags.tags;return '<td style="white-space:normal">'+(Object.keys(t).sort(function(x,y){return t[y]-t[x];}).slice(0,3).map(function(k){return esc(tagName(k))+' '+t[k];}).join('<br>')||'-')+'</td>';}).join('')+'</tr></table>'+
+    '<div style="margin-top:10px">'+rows.filter(function(r){return tagSplit(r.t.memo).text;}).map(function(r){return '<div class="line"><b>'+esc(r.c)+'</b> <span class="sub">'+esc(r.t.who)+'</span><div style="white-space:pre-wrap">'+esc(tagSplit(r.t.memo).text)+'</div></div>';}).join('')+'</div>';
+}
+/* =================== QR 시음 끝 =================== */
 
 /* =================== 맥주 도감 (이 블록과 도감 탭·시트만 떼면 따로 쓸 수 있음) =================== */
 function beerById(id){return (DATA.beers||[]).filter(function(b){return b.id===id;})[0];}
