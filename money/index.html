@@ -1163,11 +1163,11 @@
     $('#rSave').onclick = async () => {
       const nv = []; for (let i = 0; i <= 15; i++) nv.push(($('#r' + i).value || '').trim());
       nv.push(v[16] || '화면에서 추가');
-      await call('saveRule', x.row, nv); closeSheet(); toast('규칙을 저장했어요. 필요하면 다시 분류를 누르세요.'); loadRules();
+      await call('saveRule', x.row, nv, x.row ? x.v : null); closeSheet(); toast('규칙을 저장했어요. 필요하면 다시 분류를 누르세요.'); loadRules();
     };
     if ($('#rDel')) $('#rDel').onclick = async () => {
       if (!confirm('이 규칙을 지울까요?')) return;
-      await call('deleteRule', x.row); closeSheet(); toast('지웠어요.'); loadRules();
+      await call('deleteRule', x.row, x.v); closeSheet(); toast('지웠어요.'); loadRules();
     };
   }
   $('#btnReclass').onclick = async () => {
