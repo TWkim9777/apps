@@ -118,6 +118,11 @@
     .tx .a { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
     .tx .a.in { color: var(--accent-2); }
     .tx.dim { opacity: .5; }
+    .tx .cand { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px;
+      padding: 6px 6px 6px 10px; border-radius: 10px; background: var(--badge-bg); }
+    .tx .cand .c1 { font-size: 14px; font-weight: 700; color: var(--badge-fg); overflow-wrap: anywhere; }
+    .tx .cand .c2 { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+    .tx .cand .btn { flex: none; min-height: 40px; min-width: 60px; }
     .tx.check .t1::before { content: '확인 필요 · '; color: var(--warn); font-size: 12px; }
     .tx.dflt .t1::before { content: '기본값 · '; color: var(--link); font-size: 12px; }
     input, select, textarea { width: 100%; min-height: 44px; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
@@ -326,7 +331,8 @@
    </div>
    <div class="col">
     <div class="card" id="checkCard" style="order:3">
-      <h2><span>확인 필요 <span class="badge warn" id="checkCnt">0</span><span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">눌러서 그룹을 골라 주세요.</span></span></span></h2>
+      <h2><span>확인 필요 <span class="badge warn" id="checkCnt">0</span><span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop" id="checkTip">눌러서 그룹을 골라 주세요.</span></span><span class="sub hidden" id="candState" style="margin-left:6px;display:inline-block;white-space:nowrap"></span></span>
+        <button class="btn sm hidden" id="btnCandAll"></button></h2>
       <div id="checkList"></div>
     </div>
 
@@ -545,7 +551,7 @@
   }
 
   /* ───── 상태 ───── */
-  const F = { key: 0, date: 1, time: 2, type: 3, name: 4, amt: 5, pay: 6, val: 7, grp: 8, sub: 9, item: 10, st: 11, why: 12, pair: 13, c1: 14, memo: 15 };
+  const F = { key: 0, date: 1, time: 2, type: 3, name: 4, amt: 5, pay: 6, val: 7, grp: 8, sub: 9, item: 10, st: 11, why: 12, pair: 13, c1: 14, memo: 15, cand: 16 };   // cand: [그룹, 세부, 이유, 확실, 출처] (옛 서버는 없음)
   let L = null, NAT = {}, unit = 'm', cursor = null, shown = 10, focus = null, foldOpen = false;
   const PAGE = 10;
 
@@ -575,6 +581,7 @@
     gs.innerHTML = '<option value="">모든 그룹</option>' + Object.keys(L.groups).map(n =>
       '<optgroup label="' + n + '">' + L.groups[n].map(g => '<option>' + g + '</option>').join('') + '</optgroup>').join('');
     render();
+    askCand();
   }
 
   /* ───── 기간 ───── */
@@ -769,10 +776,61 @@
   function tag(r) { const s = r[F.sub]; return s && s !== label(r) ? s : ''; }
 
   /* ───── 확인 필요 / 기본값 ───── */
+  const candOf = r => r[F.st] === '확인 필요' && Array.isArray(r[F.cand]) && NAT[r[F.cand][0]] ? r[F.cand] : null;
+  const candName = c => c[0] + (c[1] && c[1] !== c[0] ? ' · ' + c[1] : '');
+  let sureRows = [], candBusy = false, candFail = false, candTried = '';
+  function candHtml(c) {
+    return '<div class="cand"><div><div class="c1">' + (c[3] ? '' : '아마 ') + esc(candName(c)) + '</div>' + (c[2] ? '<div class="c2">' + esc(c[2]) + '</div>' : '') +
+      '</div><button class="btn sm" data-ok="1">맞음</button></div>';
+  }
+  // 아직 안 물어본 확인 필요 거래가 있으면 뒤에서 물어보고, 답이 오면 목록만 바꿈
+  async function askCand() {
+    const a = L.ai; if (!a || !a.on || !a.wait || candBusy || candFail) return;
+    const key = L.rows.filter(r => r[F.st] === '확인 필요' && !candOf(r)).map(r => r[F.key]).join('\n');
+    if (key === candTried) return;   // 같은 목록을 되풀이해 묻지 않음
+    candTried = key; candBusy = true; renderCheck();
+    let got = 0;
+    try {
+      for (let i = 0; i < 10; i++) {
+        const r = await new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no).suggestTx());
+        got += r.n || 0; if (!r.left) { if (r.err) { a.err = r.err; candFail = true; } break; }
+      }
+    } catch (e) { a.err = e.message || String(e); candFail = true; }   // 이번에 연 동안은 다시 안 물음
+    candBusy = false;
+    if (!got) { renderCheck(); return; }
+    try {
+      const n = await call('getLedger');
+      const by = {}; n.rows.forEach(r => by[r[F.key]] = r[F.cand]);
+      L.rows.forEach(r => { r[F.cand] = by[r[F.key]] || ''; });
+      L.ai = n.ai;
+    } catch (e) { }
+    renderCheck();
+  }
+  async function applyCand(rows, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const n = await call('applySuggest', rows.map(r => ({ key: r[F.key], group: r[F.cand][0], sub: r[F.cand][1] })));
+      toast(rows.length === 1 && n ? '넣었어요: ' + candName(rows[0][F.cand]) : n + '건을 넣었어요.');
+      await loadLedger();
+    } catch (e) { } finally { if (btn) btn.disabled = false; }
+  }
+  $('#btnCandAll').onclick = () => {
+    if (!sureRows.length || !confirm('후보 ' + sureRows.length + '건을 그대로 넣을까요?')) return;
+    applyCand(sureRows.slice(), $('#btnCandAll'));
+  };
   function renderCheck() {
     const list = L.rows.filter(r => r[F.st] === '확인 필요').sort((a, b) => (b[F.date] + b[F.time]).localeCompare(a[F.date] + a[F.time]));
     $('#checkCnt').textContent = list.length;
     $('#checkCard').classList.toggle('hidden', !list.length);
+    const a = L.ai || {}, seen = list.slice(0, 30);
+    sureRows = seen.filter(r => candOf(r) && candOf(r)[3]);
+    $('#btnCandAll').classList.toggle('hidden', candBusy || sureRows.length < 2);   // 고르는 중엔 목록이 바뀌니 숨김
+    $('#btnCandAll').textContent = '확실한 ' + sureRows.length + '건 모두 맞음';
+    $('#candState').classList.toggle('hidden', !candBusy && !(a.on && a.err));
+    $('#candState').textContent = candBusy ? '후보 고르는 중…' : '후보 못 받음';
+    $('#checkTip').innerHTML = !a.on ? '눌러서 그룹을 골라 주세요.' :
+      "후보가 맞으면 '맞음', 아니면 그 줄을 눌러 고르세요. '아마'는 짐작이라 '모두 맞음'에서 빠져요.<br>전에 고른 적 없는 가게만 소넷에 물어보고, 가게 이름과 금액만 보내요. 사람 이름은 빼요." +
+      (a.err ? '<br><span style="color:var(--danger)">오류 ' + esc(a.err) + '</span>' : '');
     $('#checkList').innerHTML = list.slice(0, 30).map(r => txHtml(r, 'check')).join('') + (list.length > 30 ? '<p class="sub">외 ' + (list.length - 30) + '건</p>' : '');
   }
   function renderDefault(rows) {
@@ -913,7 +971,8 @@
     const right = mode ? '' : n;
     return '<div class="tx ' + cls + dim + '" data-k="' + esc(r[F.key]) + '"><div class="t1">' + esc(label(r)) + (tag(r) ? '<span class="tg"> · ' + esc(tag(r)) + '</span>' : '') + split + '</div>' +
       '<div class="a ' + (r[F.val] > 0 ? 'in' : '') + '">' + (r[F.val] > 0 ? '+' : '') + won(Math.abs(r[F.val])) + '</div>' +
-      '<div class="t2">' + esc(sub) + '</div><div class="t2" style="text-align:right">' + esc(right) + '</div></div>';
+      '<div class="t2">' + esc(sub) + '</div><div class="t2" style="text-align:right">' + esc(right) + '</div>' +
+      (mode === 'check' && candOf(r) ? candHtml(candOf(r)) : '') + '</div>';
   }
   document.addEventListener('click', e => {
     const fd = e.target.closest('[data-fold]');
@@ -921,7 +980,10 @@
     const pk = e.target.closest('[data-ft]');
     if (pk) { setFocus(pk.dataset.ft, pk.dataset.fv, pk.dataset.fl || pk.dataset.fv); return; }
     const t = e.target.closest('.tx'); if (!t || !t.dataset.k) return;
-    const r = L.rows.find(x => x[F.key] === t.dataset.k); if (r) openEdit(r);
+    const r = L.rows.find(x => x[F.key] === t.dataset.k); if (!r) return;
+    const ok = e.target.closest('[data-ok]');
+    if (ok) { if (candOf(r)) applyCand([r], ok); return; }
+    openEdit(r);
   });
 
   /* ───── 편집 시트 ───── */
@@ -934,13 +996,14 @@
   $('#sheetBg').onclick = closeSheet;
 
   function openEdit(r) {
+    const cand = candOf(r);   // 후보가 있으면 미리 골라 둠
     const manual = r[F.pay] === '직접 입력' || String(r[F.key]).includes('#m');
     openSheet(
       '<h2><span>' + esc(r[F.name]) + '</span><button class="btn sm" id="eClose">닫기</button></h2>' +
       '<p class="sub">' + r[F.date] + ' ' + r[F.time] + ' · ' + esc(r[F.pay]) + ' · ' + esc(r[F.type]) + (r[F.c1] ? ' · 뱅샐 ' + esc(r[F.c1]) : '') + '</p>' +
       '<p class="sub">원래 금액 ' + won(r[F.amt]) + (r[F.memo] ? ' · 메모 ' + esc(r[F.memo]) : '') + (r[F.why] ? ' · ' + esc(r[F.why]) : '') + '</p>' +
-      '<label>그룹</label><select id="eGrp">' + groupOptions(r[F.st] === '확인 필요' && r[F.grp] === '기타' && !r[F.sub] ? '' : r[F.grp]) + '</select>' +
-      '<div class="grid2"><div><label>세부</label><input id="eSub" value="' + esc(r[F.sub]) + '"></div>' +
+      '<label>그룹</label><select id="eGrp">' + groupOptions(cand ? cand[0] : r[F.st] === '확인 필요' && r[F.grp] === '기타' && !r[F.sub] ? '' : r[F.grp]) + '</select>' +
+      '<div class="grid2"><div><label>세부</label><input id="eSub" value="' + esc(cand ? cand[1] : r[F.sub]) + '"></div>' +
       '<div><label>내 몫(N빵이면 줄이기)</label><input id="eShare" inputmode="numeric" value="' + Math.abs(r[F.val]) + '"></div></div>' +
       '<label>상품명 (가게 이름 대신 보여요)</label><input id="eItem" value="' + esc(r[F.item]) + '" placeholder="예: 하루견과 100봉">' +
       '<label class="chk"><input type="checkbox" id="eRule"> 다음부터 자동으로 이렇게<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">같은 내용의 확인 필요·자동 거래도 바로 다시 분류해요.</span></span></label>' +
@@ -950,6 +1013,7 @@
       (r[F.st] === '기본값' ? '<button class="btn" id="eOk">기본값 맞음</button>' : '') +
       (manual ? '<button class="btn danger" id="eDel">삭제</button>' : '') + '</div>');
     $('#eClose').onclick = closeSheet;
+    if (cand) $('#eGrp').onchange = () => { if ($('#eSub').value === cand[1]) $('#eSub').value = ''; };   // 후보와 다른 그룹이면 후보 세부도 비움
     $('#eRule').onchange = e => $('#eRuleBox').classList.toggle('hidden', !e.target.checked);
     $('#eSave').onclick = async () => {
       const g = $('#eGrp').value; if (!g) return toast('그룹을 골라 주세요.');
