@@ -12,7 +12,7 @@ function noticeInfo_(r, types) {
   try {
     const page = UrlFetchApp.fetch(r.PBLANC_URL, { muteHttpExceptions: true });
     const m = page.getContentText('UTF-8').replace(/&amp;/g, '&').match(/(?:https?:)?\/\/static\.applyhome\.co\.kr\/ai\/aia\/getAtchmnfl\.do\?[^"'\s<>)]+/);
-    if (page.getResponseCode() !== 200 || !m) throw new Error('공고 화면에서 공고문 링크를 못 찾음');
+    if (!m) throw new Error(/apply\.lh\.or\.kr/.test(page.getContentText('UTF-8')) ? '공고문이 LH청약플러스에 있음' : '공고 화면에서 공고문 링크를 못 찾음');
     const res = UrlFetchApp.fetch(m[0].replace(/^(?:https?:)?\/\//, 'https://'), { muteHttpExceptions: true });
     if (res.getResponseCode() !== 200) throw new Error('공고문 받기 실패 ' + res.getResponseCode());
     t = readTerms_(res.getBlob().getDataAsString('ISO-8859-1'), types.map(x => x.p));
@@ -24,12 +24,13 @@ function noticeInfo_(r, types) {
   const D = { v: 1, n: r.HOUSE_NM, u: r.PBLANC_URL, t: types.map(x => [x.k, x.p]) };
   if (/^\d{4}-\d{2}-\d{2}$/.test(r.CNTRCT_CNCLS_BGNDE || '')) D.cd = r.CNTRCT_CNCLS_BGNDE;
   if (ym) D.md = ymd(new Date(+ym[1], +ym[2], 0));   // 입주 예정은 달까지만 나와서 그 달 말일로 둠
-  if (t && t.ok) { D.c = T.c; if (T.c1) D.c1 = T.c1; D.m = T.m; D.d = T.dates; if (T.free) D.r = 0; }
+  if (t && t.ok) { D.c = T.c; D.m = T.m; D.d = T.dates; if (T.free) D.r = 0; if (T.self) D.s = 1;
+    if (T.c1) { D.c1 = T.c1; if (T.c2) D.c2 = T.c2; else if (D.cd) { const p = D.cd.split('-'); D.c2 = ymd(new Date(+p[0], +p[1] - 1, +p[2] + T.days)); } } }
   out.ok = !!(t && t.ok);
   if (out.ok) {
     out.lines.push('납부(공고문 ' + T.page + '쪽): 계약금 ' + T.c + '%' + (T.c1 ? '(1차 ' + T.c1 / 10000 + '만원)' : '') +
-      (T.m ? ' / 중도금 ' + T.m + '% ' + T.dates.length + '회(' + T.dates[0] + '~' + T.dates[T.dates.length - 1] + ')' : ' / 중도금 없음') + ' / 잔금 ' + T.j + '%');
-    if (T.m) out.lines.push('중도금 이자: ' + (T.free ? '무이자' : T.later ? '후불제' : '공고문에서 확인 필요'));
+      (T.m ? ' / 중도금 ' + T.m + '% ' + T.dates.length + '회(' + T.dates[0].slice(0, 10) + (T.dates.length > 1 ? '~' + T.dates[T.dates.length - 1].slice(0, 10) : '') + ')' : ' / 중도금 없음') + ' / 잔금 ' + T.j + '%');
+    if (T.m) out.lines.push('중도금 이자: ' + (T.free ? '무이자' : T.later ? '후불제' : '공고문에서 확인 필요') + (T.self ? ' / 직접 내야 하는 회차 있음' : ''));
   }
   if (types.length) out.link = GN_APP + '#d=' + Utilities.base64EncodeWebSafe(JSON.stringify(D), Utilities.Charset.UTF_8).replace(/=+$/, '');
   return out;
@@ -37,84 +38,87 @@ function noticeInfo_(r, types) {
 
 // 가격표에서 계약금·중도금·잔금 찾기. raw = PDF를 ISO-8859-1 글자로 읽은 것, tops = 청약홈 API의 주택형별 최고가(만원)
 function readTerms_(raw, tops) {
-  const no = why => ({ ok: false, why: why });
   const pdf = pdfOpen_(raw), n = Math.min(pdf.pages.length, GN_MAX_PAGES);
-  let chars = 0, best = '가격표를 못 찾음', all = '';
+  const flat = i => i < pdf.pages.length ? pdf.text(i).join('\n').replace(/[ \t\u00a0]/g, '') : '';
+  let chars = 0, best = '가격표를 못 찾음';
   for (let i = 0; i < n; i++) {
-    const lines = pdf.text(i), flat = lines.join('\n').replace(/[ \t]/g, '');
-    chars += flat.length; all += flat;
-    if (!/계약금/.test(flat) || !/잔금/.test(flat) || !/(공급금액|분양금액|분양가|공급가격)/.test(flat)) continue;
-    const t = termsOnPage_(lines, tops);
+    const f = flat(i); chars += f.length;
+    if (!/계약금/.test(f) || !/잔금/.test(f)) continue;
+    const t = termsOnPage_(pdf.text(i));
     if (!t) continue;
     if (!t.ok) { best = (i + 1) + '쪽 ' + t.why; continue; }
+    // 청약홈 API 최고가가 이 표(이어지는 쪽까지)에 있어야 같은 공고의 가격표
+    let near = ''; for (let j = i; j < i + 5; j++) near += flat(j);
+    const won = p => String(Math.round(p * 1e4 / t.unit)).replace(/\B(?=(\d{3})+$)/g, ',');
+    if (tops.length && !tops.some(p => near.indexOf(won(p)) >= 0)) { best = (i + 1) + '쪽 청약홈 최고가가 표에 없음'; continue; }
     t.page = i + 1;
-    for (let j = i + 1; j < Math.min(pdf.pages.length, i + 4); j++) all += pdf.text(j).join('').replace(/[ \t]/g, '');
-    t.later = /이자후불제/.test(all);
-    t.free = !t.later && /중도금(대출)?(전액)?(이자)?무이자|무이자(중도금|조건|융자)/.test(all);
+    if (t.m) for (let j = i; j < Math.min(pdf.pages.length, 70) && !t.later && !t.free; j++) {
+      const x = flat(j); if (/이자후불제/.test(x)) t.later = true; else if (/중도금(대출)?(전액)?(이자)?무이자|무이자(중도금|조건|융자)/.test(x)) t.free = true;
+    }
     return t;
   }
-  return no(chars < 200 ? '글자를 못 읽음(그림으로 된 공고문)' : best);
+  return { ok: false, why: chars < 200 ? '글자를 못 읽음(그림으로 된 공고문)' : best };
 }
 
-function termsOnPage_(lines, tops) {
-  const num = s => +s.replace(/,/g, ''), near = (a, b, tol) => Math.abs(a - b) <= tol;
-  // 1) 가격 줄: 앞은 대지비+건축비(+부가세)=계, 뒤는 계약금·중도금·잔금을 더하면 계
-  const rows = [], first = [];
+// 한 쪽의 가격표. 칸 나누기는 숫자로 하고, 나온 비율이 표 머리에 적혀 있는지로 확인
+function termsOnPage_(lines) {
+  const no = why => ({ ok: false, why: why }), sum = a => a.reduce((x, y) => x + y, 0), near = (a, b, t) => Math.abs(a - b) <= t;
+  // 1) 가격 줄: 앞은 대지비+건축비(+부가세)=계, 뒤(계약금·중도금·잔금)를 더해도 계
+  const byLen = {}, seen = {};
   lines.forEach((ln, li) => {
-    let a = (ln.match(/\d{1,3}(?:,\d{3})+/g) || []).map(num);
-    if (a.length < 3) return;
-    for (let s = 0; s < 3 && s < a.length - 2; s++) {   // 앞에 세대수 같은 숫자가 끼면 하나씩 버려 봄
+    const a = (ln.match(/\d{1,3}(?:,\d{3})+/g) || []).map(x => +x.replace(/,/g, ''));
+    for (let s = 0; s < 3 && s + 3 <= a.length; s++) {   // 앞에 다른 숫자가 끼면 하나씩 버려 봄
       const b = a.slice(s);
-      for (let k = 1; k <= 3 && k < b.length - 1; k++) {
-        const tot = b[k], pre = b.slice(0, k).reduce((x, y) => x + y, 0), rest = b.slice(k + 1);
-        if (k > 1 && pre !== tot) continue;
-        if (k === 1 && pre !== tot) continue;
-        if (rest.length >= 2 && near(rest.reduce((x, y) => x + y, 0), tot, 10)) { rows.push({ tot: tot, rest: rest }); first.push(li); return; }
+      for (let k = 3; k >= 0; k--) {
+        if (k === 1 || k >= b.length - 2 || (k && sum(b.slice(0, k)) !== b[k])) continue;
+        const rest = b.slice(k + 1);
+        if (near(sum(rest), b[k], 10)) { (byLen[rest.length] = byLen[rest.length] || []).push({ tot: b[k], rest: rest, li: li }); return; }
       }
-      const tot = b[0], rest = b.slice(1);   // 계만 있고 대지비·건축비가 없는 표
-      if (rest.length >= 2 && near(rest.reduce((x, y) => x + y, 0), tot, 10)) { rows.push({ tot: tot, rest: rest }); first.push(li); return; }
     }
   });
-  if (!rows.length) return null;
-  const unit = Math.max.apply(null, rows.map(r => r.tot)) < 1e7 ? (Math.max.apply(null, rows.map(r => r.tot)) < 1e6 ? 1e4 : 1e3) : 1;   // 원 / 천원 / 만원
-  const len = rows[0].rest.length;
-  if (rows.some(r => r.rest.length !== len)) return { ok: false, why: '가격표 줄마다 칸 수가 다름' };
-  // 2) 표 머리: 비율과 납부일
-  const head = lines.slice(Math.max(0, first[0] - 14), first[0] + 1).concat(lines.slice(first[0] + 1, first[0] + 3)).join('\n').replace(/[ \t]/g, '');
-  const pct = w => { const m = new RegExp(w + '[(（]?(?:총|합계)?(\\d{1,3}(?:\\.\\d+)?)%').exec(head); return m ? +m[1] : null; };
-  const c = pct('계약금'), j = pct('잔금'); let mp = pct('중도금');
-  if (c == null || j == null) return { ok: false, why: '표 머리에서 비율을 못 읽음' };
-  if (mp == null && near(c + j, 100, 0.01)) mp = 0;
-  if (mp == null || !near(c + mp + j, 100, 0.01)) return { ok: false, why: '비율 합이 100%가 아님' };
-  const dates = [];
-  (head.match(/(?:20)?\d{2}[.\-년\/]\d{1,2}[.\-월\/]\d{1,2}(?!\d)/g) || []).forEach(x => {
-    const p = x.split(/[.\-년월\/]/).map(Number), y = p[0] < 100 ? 2000 + p[0] : p[0], d = new Date(y, p[1] - 1, p[2]);
-    if (y > 2020 && d.getMonth() === p[1] - 1 && d.getDate() === p[2]) { const s = y + '-' + ('0' + p[1]).slice(-2) + '-' + ('0' + p[2]).slice(-2); if (dates.indexOf(s) < 0) dates.push(s); }
-  });
+  const len = +Object.keys(byLen).sort((x, y) => byLen[y].length - byLen[x].length)[0]; if (!len) return null;
+  const rows = byLen[len], max = Math.max.apply(null, rows.map(r => r.tot)), unit = max >= 1e7 ? 1 : max >= 1e5 ? 1e3 : 1e4;   // 원 / 천원 / 만원
+  // 2) 표 머리(표 제목이나 단위 줄 아래)
+  let top = Math.max(0, rows[0].li - 14);
+  for (let i = top; i < rows[0].li; i++) if (/■|□|단\s*위/.test(lines[i])) top = i;
+  if (/기존|변경\s*전/.test(lines.slice(Math.max(0, top - 2), rows[0].li).join(''))) return no('정정 전 표');
+  const hl = lines.slice(top, rows[0].li + 2), head = hl.join('\n').replace(/[ \t\u00a0]/g, ''), dates = [];
+  hl.forEach(l => (l.match(/(?:20\d{2}|[‘'’`]\s?\d{2})\s?[.\-\/년]\s?\d{1,2}\s?[.\-\/월]\s?\d{1,2}(?!\d)/g) || []).forEach(x => {
+    const p = x.match(/\d+/g).map(Number), y = p[0] < 100 ? 2000 + p[0] : p[0], d = new Date(y, p[1] - 1, p[2]);
+    if (d.getMonth() !== p[1] - 1 || d.getDate() !== p[2]) return;
+    const s = y + '-' + ('0' + p[1]).slice(-2) + '-' + ('0' + p[2]).slice(-2); if (!seen[s]) { seen[s] = 1; dates.push(s); }
+  }));
   dates.sort();
-  // 3) 칸 나누기: 뒤에서 잔금 → 중도금(날짜 수만큼) → 나머지는 계약금. 모든 줄에서 비율이 맞아야 함
-  const nm = mp ? dates.length : 0, nc = len - 1 - nm;
-  if (mp && !nm) return { ok: false, why: '중도금 납부일을 못 읽음' };
-  if (nc < 1 || nc > 3) return { ok: false, why: '중도금 날짜 수와 칸 수가 안 맞음' };
-  const sum = a => a.reduce((x, y) => x + y, 0);
-  for (const r of rows) {
-    const tol = Math.max(10 / unit, r.tot * 0.0006);   // 끝자리 맞춤 허용
-    if (!near(sum(r.rest.slice(0, nc)), r.tot * c / 100, tol) || !near(sum(r.rest.slice(nc, nc + nm)), r.tot * mp / 100, tol) || !near(r.rest[len - 1], r.tot * j / 100, tol))
-      return { ok: false, why: '금액이 표시된 비율과 안 맞음' };
-    if (nm && r.rest.slice(nc, nc + nm).some(x => !near(x, r.tot * mp / 100 / nm, tol))) return { ok: false, why: '중도금 회차 금액이 서로 다름' };
+  // 3) 계약금 nc칸 + 중도금 nm칸 + 잔금 nj칸 중에서, 모든 줄의 비율이 같고 그 비율이 표 머리에 적힌 것만
+  const pcts = {}; (head.match(/\d{1,3}(?:\.\d+)?(?=%)/g) || []).forEach(x => { pcts[+x] = 1; });
+  const rate = (i, j) => {   // 그 칸들의 합이 모든 줄에서 같은 비율이면 그 비율
+    const p = Math.round(sum(rows[0].rest.slice(i, j)) / rows[0].tot * 1000) / 10;
+    return rows.every(r => near(sum(r.rest.slice(i, j)), r.tot * p / 100, Math.max(10 / unit, r.tot * 0.0006))) ? p : null;
+  };
+  const found = [];
+  for (let nc = 1; nc <= 2; nc++) for (let nj = 1; nj <= 2; nj++) {
+    const nm = len - nc - nj; if (nm < 0) continue;
+    const c = rate(0, nc), m = nm ? rate(nc, nc + nm) : 0, j = rate(len - nj, len);
+    if (c == null || m == null || j == null || !pcts[c] || !pcts[j] || (nm && !pcts[m]) || !near(c + m + j, 100, 0.01) || c > 30 || (nm > 0) !== /중도금/.test(head)) continue;
+    // 중도금 날짜: 회차 수와 같거나, 하나 더 많으면 첫 날짜는 계약금 2차, 하나뿐이면 모두 그날
+    let md = null, c2 = '';
+    if (!nm) md = []; else if (dates.length === nm) md = dates; else if (dates.length === nm + 1 && nc === 2) { md = dates.slice(1); c2 = dates[0]; } else if (dates.length === 1) md = dates;
+    if (!md) { found.push({ bad: '중도금 납부일이 ' + nm + '회와 안 맞음(' + dates.length + '개 읽음)' }); continue; }
+    let ps = null;
+    if (nm > 1 && md.length === nm) { ps = []; for (let i = 0; i < nm; i++) ps.push(rate(nc + i, nc + i + 1)); if (ps.some(x => x == null)) { found.push({ bad: '중도금 회차 비율이 줄마다 다름' }); continue; } if (ps.every(x => x === ps[0])) ps = null; }
+    found.push({ c: c, m: m, j: j, nc: nc, md: md, ps: ps, c2: c2 });
   }
-  // 4) 청약홈 API 최고가가 이 표에 있어야 같은 공고·같은 표
-  const tots = rows.map(r => r.tot * unit);
-  if (tops.length && !tops.some(p => tots.some(t => near(t, p * 1e4, 1e4)))) return { ok: false, why: '청약홈 최고가와 표의 금액이 다름' };
-  let c1 = 0;
-  if (nc === 2) {
-    const a = rows[0].rest[0];
-    if (rows.every(r => r.rest[0] === a) && new Set(tots).size > 1) c1 = a * unit;   // 1차가 정액
-    else if (rows.length && new Set(tots).size === 1 && /정액/.test(head)) c1 = a * unit;
-    else return { ok: false, why: '계약금 1차가 정액이 아님' };
-    if (!/30일/.test(head)) return { ok: false, why: '계약금 2차 납부일을 못 읽음' };
-  } else if (nc === 3) return { ok: false, why: '계약금이 3번 이상으로 나뉨' };
-  return { ok: true, c: c, c1: c1, m: mp, j: j, dates: dates, rows: rows.length };
+  const good = found.filter(x => !x.bad);
+  if (!good.length) return no(found.length ? found[0].bad : '금액이 표 머리의 비율과 안 맞음');
+  if (good.length > 1) return no('칸을 한 가지로 못 나눔');
+  const g = good[0], out = { ok: true, unit: unit, c: g.c, m: g.m, j: g.j, dates: g.md.map((d, i) => g.ps ? d + ' ' + g.ps[i] + '%' : d), rows: rows.length, c1: 0, c2: '', days: 0, later: false, free: false, self: /자납/.test(head) };
+  if (g.nc === 2) {   // 1차 정액 + 나머지. 정액이 아니거나 2차 기한을 모르면 계약일에 전부 내는 것으로 둠(더 엄격한 쪽)
+    const a = rows[0].rest[0], dd = /(\d{1,2})일이내/.exec(head);
+    const flatAmt = rows.every(r => r.rest[0] === a) && (rows.some(r => r.tot !== rows[0].tot) || (a * unit) % 1e6 === 0);
+    if (g.c2) out.c2 = g.c2; else if (dd) out.days = +dd[1]; else if (/1개월이내/.test(head)) out.days = 30;
+    if (flatAmt && (out.c2 || out.days)) out.c1 = a * unit; else { out.c2 = ''; out.days = 0; }
+  }
+  return out;
 }
 
 /* ───── PDF 글자 읽기 ───── */

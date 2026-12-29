@@ -551,8 +551,8 @@
       if (j.v !== 1 || !t.length) return null;
       const mp = n(j.m, 0, 100);
       return { 단지: String(j.n || '').slice(0, 60), 주소: /^https:\/\/www\.applyhome\.co\.kr\//.test(j.u) ? String(j.u).slice(0, 300) : '', 주택형: t,
-        계약률: n(j.c, 0, 100), 계약1차: n(j.c1, 1, 1e9), 계약일: d(j.cd), 중도금률: mp, 중도금일: (Array.isArray(j.d) ? j.d : []).slice(0, 20).map(d).filter(Boolean).join('\n'),
-        중도대출률: mp === '' ? '' : mp ? 100 : 0, 금리: n(j.r, 0, 20) === '' ? 4 : j.r, 입주일: d(j.md) };
+        계약률: n(j.c, 0, 100), 계약1차: n(j.c1, 1, 1e9), 계약일: d(j.cd), 계약2일: d(j.c2), 자납: j.s === 1, 중도금률: mp, 중도금일: (Array.isArray(j.d) ? j.d : []).slice(0, 20).filter(x => /^20\d\d-\d\d-\d\d( \d{1,2}(\.\d+)?%)?$/.test(x)).join('\n'),
+        중도대출률: mp === '' || j.s === 1 ? '' : mp ? 100 : 0, 금리: n(j.r, 0, 20) === '' ? 4 : j.r, 입주일: d(j.md) };
     } catch (e) { return null; }
   }
   let NOTICE = readNotice();
@@ -1363,7 +1363,7 @@
   }
   // 예전에 저장한 공고도 읽을 수 있게 맞춤
   function dealNorm(D) {
-    const o = Object.assign({ 이름: '', 분양가: '', 계약률: '', 계약1차: '', 계약일: '', 중도금률: '', 중도금일: '', 중도대출률: '', 금리: 4, 대출: '', 부대비용: '', 입주일: '' }, D);
+    const o = Object.assign({ 이름: '', 분양가: '', 계약률: '', 계약1차: '', 계약일: '', 계약2일: '', 중도금률: '', 중도금일: '', 중도대출률: '', 금리: 4, 대출: '', 부대비용: '', 입주일: '' }, D);
     if (o.중도금대출 !== undefined) { if (o.중도대출률 === '') o.중도대출률 = o.중도금대출 ? 100 : 0; delete o.중도금대출; }
     return o;
   }
@@ -1381,7 +1381,7 @@
     if (c == null) miss.push('계약금 비율');
     if (!cd) miss.push('계약일');
     if (c != null && cd) {
-      if (c1 > 0 && c1 < c) { add('계약금 1차', cd, c1, liquid(cd)); const d2 = new Date(cd.getTime() + 30 * DAY); add('계약금 2차까지', d2, c, liquid(d2)); }
+      if (c1 > 0 && c1 < c) { add('계약금 1차', cd, c1, liquid(cd)); const d2 = pd(D.계약2일) || new Date(cd.getTime() + 30 * DAY); add('계약금 2차까지', d2, c, liquid(d2)); }
       else add('계약금', cd, c, liquid(cd));
     }
     // 중도금
@@ -1444,7 +1444,7 @@
     const f = (k, l, t) => '<div><label>' + l + '</label><input class="dlF" id="dl_' + k + '" data-k="' + k + '" ' + (t === 'd' ? 'type="date" ' : t === 's' ? '' : 'inputmode="decimal" ') + 'autocomplete="off" value="' + esc(show(k, t)) + '" data-t="' + t + '"></div>';
     box.innerHTML = '<div id="dlNotice"></div><div id="dlOut"></div><div class="grid2" style="margin-top:10px">' + f('분양가', '분양가(만원)', 'm') + f('입주일', '입주 예정', 'd') + '</div>' +
       '<details id="dlMore" style="margin-top:8px"' + (DL_OPEN ? ' open' : '') + '><summary>공고 조건 넣기</summary>' +
-      '<div class="hp-k">계약금</div><div class="grid2">' + f('계약률', '계약금(%)', 'n') + f('계약일', '계약일', 'd') + f('계약1차', '1차 정액(만원, 있으면)', 'm') + '</div>' +
+      '<div class="hp-k">계약금</div><div class="grid2">' + f('계약률', '계약금(%)', 'n') + f('계약일', '계약일', 'd') + f('계약1차', '1차 정액(만원, 있으면)', 'm') + f('계약2일', '2차(비우면 30일 뒤)', 'd') + '</div>' +
       '<div class="hp-k">중도금</div><div class="grid2">' + f('중도금률', '중도금 합계(%)', 'n') + f('중도대출률', '그중 대출(%)', 'n') + f('금리', '대출 금리(%, 가정)', 'n') + '</div>' +
       '<label>납부일(한 줄에 하나)</label><textarea class="dlF" data-k="중도금일" data-t="s" rows="6" placeholder="2027-05-21&#10;2027-09-21">' + esc(DEAL.중도금일) + '</textarea>' +
       '<div class="hp-k">입주</div><div class="grid2">' + f('대출', '집 대출(만원)', 'm') + f('부대비용', '취득세·옵션 등(만원)', 'm') + '</div>' +
@@ -1476,7 +1476,7 @@
     $('#dlNotice').innerHTML = !N.length ? '' : '<div style="font-weight:800">' + esc(DEAL.단지) + (DEAL.주소 ? ' <a href="' + esc(DEAL.주소) + '" target="_blank" rel="noopener" style="font-weight:600;font-size:13px">공고 보기</a>' : '') + '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">' + N.map((t, i) => { const y = dealCalc(Object.assign({}, DEAL, { 분양가: t.p * 1e4 }), R), on = DEAL.분양가 === t.p * 1e4 && DEAL.이름 === (DEAL.단지 + ' ' + t.k).trim();
         return '<button class="btn sm dlTy' + (on ? ' primary' : '') + '" data-i="' + i + '">' + esc(t.k) + ' ' + eok(t.p * 1e4) + (y && y.worst ? '<br>' + (y.worst.gap < 0 ? eok(y.worst.gap) : y.miss.length ? '보류' : '가능') : '') + '</button>'; }).join('') + '</div>' +
-      '<p class="sub" style="margin-bottom:8px">주택형별 최고가 기준. 가정: 입주는 그 달 말일' + (DEAL.중도금률 ? ', 중도금은 전부 대출' : '') + '</p>';
+      '<p class="sub" style="margin-bottom:8px">주택형별 최고가 기준. 가정: 입주는 그 달 말일' + (DEAL.자납 ? '. 직접 내야 하는 중도금 회차가 있어서 대출 비율은 공고를 보고 넣어 주세요' : DEAL.중도금률 ? ', 중도금은 전부 대출' : '') + '</p>';
     document.querySelectorAll('.dlTy').forEach(b => b.onclick = () => { const t = N[+b.dataset.i]; DEAL.분양가 = t.p * 1e4; DEAL.이름 = (DEAL.단지 + ' ' + t.k).trim(); renderDeal(); });
     if ($('#dl_대출')) $('#dl_대출').placeholder = DEAL.분양가 > 0 ? '자동 ' + Math.round(dealLoan(Object.assign({}, DEAL, { 대출: '' })) / 1e4).toLocaleString('ko-KR') : '자동';
     if ($('#dl_부대비용')) $('#dl_부대비용').placeholder = '자동 ' + Math.round((+HP.부대비용 || 0) / 1e4).toLocaleString('ko-KR');
