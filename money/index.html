@@ -395,7 +395,7 @@
       <div id="houseBox"><div class="loading">자산 시트 읽는 중…</div></div>
     </div>
     <div class="card" style="order:0">
-      <h2><span>이 집 살 수 있나<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">계약 때는 바로 쓸 수 있는 투자 자산과 청약통장만, 입주 때는 전세 보증금 중 내 돈과 적금까지 넣어 봐요. 투자 수익은 0%로 봐요.<br>중도금 대출이 안 되면 입주 6개월 전까지 중도금도 내 돈으로 낸다고 봐요. 중도금 이자는 부대비용에 넣어 주세요.<br>대출은 실제 한도와 다를 수 있으니 은행에서 확인하세요. 적은 공고는 이 기기에만 저장돼요.</span></span></span></h2>
+      <h2><span>이 집 살 수 있나<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">예상은 그날 쓸 수 있는 돈이에요. 투자 자산 + 청약통장 + 다달이 모을 돈이고, 적금은 만기 전이면 빼요. 입주 때만 전세 보증금 중 내 돈을 더해요. 투자 수익은 0%로 봐요.<br>대출을 비워 두면 분양가의 70%와 내 집 진행도의 집 대출 중 작은 값이에요. 실제 한도는 은행에서 확인하세요.<br>중도금 이자는 회차마다 낸 날부터 입주일까지 세고, 입주 때 한꺼번에 낸다고 봐요(후불제). 무이자면 금리에 0을 넣으세요. 금리는 가정값이에요.<br>공고에서 확인 못 한 칸은 비워 두세요. 빠진 값이 있으면 가능하다고 판정하지 않아요. 적은 공고는 이 기기에만 저장돼요.</span></span></span></h2>
       <div id="dealBox"><div class="loading">자산 시트 읽는 중…</div></div>
     </div>
     <div class="card" style="order:1">
@@ -1217,19 +1217,24 @@
     const k = Object.keys(X).find(k => /^총자산/.test(k));
     let inv = k != null ? X[k] : null;
     if (inv == null) inv = PF.holdings.reduce((s, h) => s + (h.평가 || 0), 0);
+    // 시트 총자산에는 적금도 들어 있어서, 여기서 빼고 아래 적금 줄에서 한 번만 셈
+    const lk = PF.holdings.filter(h => h.locked).reduce((s, h) => s + (h.평가 || 0), 0);
+    inv -= lk;
     const est = (bal, base, mon) => { const b = pd(base); return (+bal || 0) + (b ? monthsUntil(b, T) * (+mon || 0) : 0); };
     const parts = [
-      { k: '투자 자산', v: inv, c: 'var(--accent)', tip: '자산 시트에서 IRP·SCHD를 뺀 총자산이에요. 비상금·빼둔돈도 빠져 있어요.' },
+      { k: '투자 자산', v: inv, c: 'var(--accent)', tip: '자산 시트에서 IRP·SCHD를 뺀 총자산이에요. 비상금·빼둔돈·적금도 빠져 있어요.' },
       { k: '보증금 중 내 돈', v: (+P.보증금 || 0) - (+P.전세대출 || 0), c: 'var(--c-food)', tip: '이사 나갈 때 전세대출을 갚고 돌려받는 돈이에요.' },
       { k: '청약통장', v: est(P.청약잔액, P.청약기준일, P.청약월납), c: 'var(--c-goods)', tip: '적어 둔 잔액에 그 뒤 달마다 월 납입을 더한 추정치예요.' },
-      { k: P.적금이름 || '적금', v: est(P.적금잔액, P.적금기준일, P.적금월납), c: '#a78bfa', tip: '적어 둔 잔액에 그 뒤 달마다 월 납입을 더한 추정치예요. 정부 기여금은 만기에 받는 돈이라 뺐어요.' }
+      { k: P.적금이름 || '적금', v: lk || est(P.적금잔액, P.적금기준일, P.적금월납), c: '#a78bfa', tip: '지금까지 넣은 원금이에요. 정부 기여금은 만기에 받는 돈이라 뺐어요.' }
     ];
     const cur = parts.reduce((s, p) => s + Math.max(0, p.v || 0), 0);
     const need = Math.max(1, (+P.집값 || 0) - (+P.대출 || 0) + (+P.부대비용 || 0));
     const mon = +P.월저축 || 0;
     const at = d => cur + mon * monthsUntil(T, d);
+    // 한 달에 모을 돈에는 적금 납입이 들어 있음 → 만기 전에는 그만큼 못 꺼내 씀
+    const S = pd(P.적금만기), sMon = S && S > T ? Math.min(mon, +P.적금월납 || 0) : 0;
     const reach = cur >= need ? T : mon > 0 ? addM(T, Math.ceil((need - cur) / mon)) : null;
-    return { T: T, parts: parts, cur: cur, need: need, mon: mon, at: at, E: pd(P.만기), reach: reach };
+    return { T: T, parts: parts, cur: cur, need: need, mon: mon, at: at, E: pd(P.만기), reach: reach, S: S, sMon: sMon };
   }
 
   let HP_OPEN = false;
@@ -1247,14 +1252,14 @@
         : '<input class="hpF" data-k="' + f[0] + '" inputmode="numeric" value="' + Math.round((+v || 0) / 1e4) + '">') + '</div>';
     };
     box.innerHTML = '<div id="hpHead"></div>' +
-      '<div class="grid2" style="margin-top:10px"><div><label>한 달에 모을 돈(만원)</label><input id="hpMon" inputmode="numeric" autocomplete="off" value="' + Math.round((+HP.월저축 || 0) / 1e4) + '"></div>' +
+      '<div class="grid2" style="margin-top:10px"><div><label>한 달에 모을 돈(적금 포함, 만원)</label><input id="hpMon" inputmode="numeric" autocomplete="off" value="' + Math.round((+HP.월저축 || 0) / 1e4) + '"></div>' +
       '<div><label>목표 도달 예상</label><div class="hp-reach" id="hpReach"></div></div></div>' +
       '<div id="hpNext" class="hp-next"></div>' +
       '<details id="hpMore" style="margin-top:8px"' + (HP_OPEN ? ' open' : '') + '><summary>자세히</summary>' +
       '<div class="hp-k">모인 돈</div><div id="hpParts"></div>' +
       (L && L.avg != null ? '<p class="sub" style="margin-top:6px">' + tipWord('최근 6개월 실제로 남은 돈', leftTip) + ' 월 평균 <b class="num">' + (L.avg < 0 ? '−' : '') + man(Math.abs(L.avg)) + '</b></p>' : '') +
       '<div class="hp-k">' + tipWord('일정', '오른쪽 %는 한 달에 모을 돈대로 모았을 때 그날 목표의 몇 %까지 와 있을지예요.') + '</div><div id="hpList"></div>' +
-      '<div class="hp-k">숫자 바꾸기</div><div class="grid2">' + HP_FIELDS.map(field).join('') +
+      '<div class="hp-k">숫자 바꾸기</div><div class="grid2">' + HP_FIELDS.filter(f => !(/^적금(잔액|기준일)$/.test(f[0]) && PF.holdings.some(h => h.locked))).map(field).join('') +
       '<div><label>적금 이름</label><input class="hpF" data-k="적금이름" value="' + esc(HP.적금이름) + '"></div></div>' +
       '<div class="row-btns"><button class="btn primary" id="hpSave">저장</button></div></details>';
     $('#hpMore').ontoggle = e => { HP_OPEN = e.target.open; };
@@ -1327,38 +1332,112 @@
   let DEAL = null, DL_OPEN = false;
   const dealsGet = () => { try { const a = JSON.parse(localStorage.getItem(DEAL_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
   const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  function dealCalc(D, R) {
-    const cd = pd(D.계약일) || R.T, md = pd(D.입주일);
-    if (!(D.분양가 > 0) || !md || md <= cd) return null;
-    const liquid = d => (R.parts[0].v || 0) + (R.parts[2].v || 0) + R.mon * monthsUntil(R.T, d);
-    const rows = [], add = (t, d, need, have) => rows.push({ t: t, d: d, need: need, have: have, gap: have - need });
-    const c = D.분양가 * D.계약률 / 100;
-    add('계약금', cd, c, liquid(cd));
-    if (!D.중도금대출 && D.중도금률 > 0) { let m = addM(md, -6); if (m < cd) m = cd; add('중도금까지', m, c + D.분양가 * D.중도금률 / 100, liquid(m)); }
-    add('입주', md, Math.max(0, D.분양가 - D.대출 + D.부대비용), R.at(md));
-    const worst = rows.reduce((a, b) => b.gap < a.gap ? b : a);
-    return { rows: rows, worst: worst, ok: worst.gap >= 0, more: worst.gap < 0 && R.mon > 0 ? Math.ceil(-worst.gap / R.mon) : 0,
-      early: R.E && md < R.E ? Math.max(1, monthsUntil(md, R.E)) : 0, ltv: D.대출 / D.분양가 * 100 };
+  const DAY = 864e5, LTV = 0.7;
+  const has = v => v !== '' && v != null && isFinite(v);
+  // 중도금 납부일: 한 줄에 하나. "2027.05.21." 처럼 붙여넣어도 됨. 회차 비율이 다르면 "2027-05-21 10%"
+  function parseMid(txt) {
+    const out = [], bad = [];
+    String(txt || '').split(/[\n,;]+/).map(x => x.trim()).filter(Boolean).forEach(x => {
+      const m = /^(\d{2}|\d{4})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})\s*[.일]?\s*(?:\(?\s*(\d+(?:\.\d+)?)\s*%\s*\)?)?$/.exec(x);
+      const y = m && (m[1].length === 2 ? 2000 + +m[1] : +m[1]), d = m && new Date(y, +m[2] - 1, +m[3]);
+      if (!m || d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) bad.push(x); else out.push({ d: d, p: m[4] ? +m[4] : null });
+    });
+    return { list: out.sort((a, b) => a.d - b.d), bad: bad };
+  }
+  // 예전에 저장한 공고도 읽을 수 있게 맞춤
+  function dealNorm(D) {
+    const o = Object.assign({ 이름: '', 분양가: '', 계약률: '', 계약1차: '', 계약일: '', 중도금률: '', 중도금일: '', 중도대출률: '', 금리: 4, 대출: '', 부대비용: '', 입주일: '' }, D);
+    if (o.중도금대출 !== undefined) { if (o.중도대출률 === '') o.중도대출률 = o.중도금대출 ? 100 : 0; delete o.중도금대출; }
+    return o;
+  }
+  const dealLoan = D => has(D.대출) ? +D.대출 : Math.round(Math.min((+D.분양가 || 0) * LTV, +HP.대출 || Infinity));
+  function dealCalc(D0, R) {
+    const D = dealNorm(D0), P = +D.분양가 || 0, cd = pd(D.계약일), md = pd(D.입주일);
+    if (!(P > 0)) return null;
+    const miss = [], rows = [], add = (t, d, need, have) => rows.push({ t: t, d: d, need: need, have: have, gap: have - need });
+    const M = d => monthsUntil(R.T, d), paid = d => M(R.S && d > R.S ? R.S : d);   // paid: 그날까지 남은 적금 납입 횟수
+    // 적금: 만기 전에는 못 씀. saved = 그날까지 넣은 원금
+    const saved = d => (R.parts[3].v || 0) + R.sMon * paid(d), locked = d => !!(R.S && d < R.S);
+    const liquid = d => (R.parts[0].v || 0) + (R.parts[2].v || 0) + (R.mon - R.sMon) * M(d) + R.sMon * (M(d) - paid(d)) + (locked(d) ? 0 : saved(d));
+    // 계약금
+    const c = has(D.계약률) ? P * D.계약률 / 100 : null, c1 = +D.계약1차 || 0;
+    if (c == null) miss.push('계약금 비율');
+    if (!cd) miss.push('계약일');
+    if (c != null && cd) {
+      if (c1 > 0 && c1 < c) { add('계약금 1차', cd, c1, liquid(cd)); const d2 = new Date(cd.getTime() + 30 * DAY); add('계약금 2차까지', d2, c, liquid(d2)); }
+      else add('계약금', cd, c, liquid(cd));
+    }
+    // 중도금
+    const mid = parseMid(D.중도금일), n = mid.list.length, mp = has(D.중도금률) ? +D.중도금률 : null;
+    let interest = 0, stress = null, midOk = mp === 0;
+    const lr = has(D.중도대출률) ? Math.min(100, +D.중도대출률) / 100 : null, rate = has(D.금리) ? +D.금리 : null;
+    if (mp == null) miss.push('중도금 비율');
+    if (mp !== 0) {
+      if (mid.bad.length) miss.push('중도금 납부일(못 읽음: ' + mid.bad[0].slice(0, 20) + ')'); else if (!n) miss.push('중도금 납부일');
+      if (lr == null) miss.push('중도금 대출 비율');
+      if (rate == null && lr !== 0) miss.push('중도금 금리');
+    }
+    if (mp > 0 && n && !mid.bad.length) {
+      const given = mid.list.filter(x => x.p != null), sum = given.reduce((s, x) => s + x.p, 0);
+      if (given.length && (given.length < n || Math.abs(sum - mp) > 0.01)) miss.push('중도금 회차 비율(합이 ' + mp + '%가 아님)');
+      else if ((cd && mid.list[0].d < cd) || (md && mid.list[n - 1].d >= md)) miss.push('날짜 순서(계약 → 중도금 → 입주)');
+      else {
+        midOk = true;
+        let own = c || 0, all = c || 0;
+        mid.list.forEach((x, i) => {
+          const amt = P * (x.p == null ? mp / n : x.p) / 100;
+          own += amt * (1 - (lr || 0)); all += amt;
+          if (lr != null && lr < 1) add('중도금 ' + (i + 1) + '차까지', x.d, own, liquid(x.d));
+          if (lr !== 0 && c != null && !stress && liquid(x.d) < all) stress = { i: i + 1, d: x.d, gap: liquid(x.d) - all };
+          if (md && rate != null && lr) interest += amt * lr * rate / 100 * Math.round((md - x.d) / DAY) / 365;
+        });
+      }
+    }
+    if (c != null && mp != null && +D.계약률 + mp > 100) miss.push('비율(계약금+중도금이 100%를 넘음)');
+    // 입주
+    const loan = dealLoan(D), etc = has(D.부대비용) ? +D.부대비용 : (+HP.부대비용 || 0);
+    const dep = Math.max(0, R.parts[1].v || 0);
+    if (!md) miss.push('입주 예정일'); else if (cd && md <= cd) miss.push('날짜 순서(입주일이 계약일보다 빠름)');
+    else add('입주', md, Math.max(0, P - loan + interest + etc), liquid(md) + dep);
+    const last = md && rows.length && rows[rows.length - 1].t === '입주' ? rows[rows.length - 1] : null;
+    const worst = rows.length ? rows.reduce((a, b) => b.gap < a.gap ? b : a) : null;
+    const cash = PF.holdings.filter(h => h.분류 === PF.cashCls && !h.locked).reduce((s, h) => s + (h.평가 || 0), 0);
+    const free = R.mon - R.sMon;
+    return { D: D, rows: rows, miss: miss, worst: worst, last: last, ok: !!worst && !miss.length && worst.gap >= 0,
+      loan: loan, autoLoan: !has(D.대출), etc: etc, interest: interest, midOk: midOk, rate: rate, dep: dep, c: c, cash: cash, stress: stress,
+      saved: last && locked(md) ? saved(md) : 0, more: worst && worst.gap < 0 && free > 0 ? Math.ceil(-worst.gap / free) : 0,
+      early: R.E && md && md < R.E ? Math.max(1, monthsUntil(md, R.E)) : 0, ltv: loan / P * 100 };
+  }
+  // 한 줄 판정: 빠진 값이 있으면 '가능'이라고 하지 않음(모자란 건 빠진 값이 있어도 '최소 얼마'로 알려 줌)
+  function dealSay(X) {
+    if (!X.rows.length) return { t: '판정 보류', c: '' };
+    if (X.worst.gap < 0) return { t: X.worst.t.replace(/까지$/, '') + ' 때 ' + (X.miss.length ? '최소 ' : '') + eok(-X.worst.gap) + ' 모자람', c: 'sell' };
+    return X.miss.length ? { t: '판정 보류', c: '' } : { t: '지금 계획이면 자금은 가능', c: 'buy' };
   }
   function renderDeal() {
     const box = $('#dealBox'); if (!box) return;
     if (!PF || !PF.house) { box.innerHTML = '<p class="sub">내 집 진행도를 먼저 읽어야 계산할 수 있어요.</p>'; return; }
-    const T = today0();
-    if (!DEAL) DEAL = { 이름: '', 분양가: +HP.집값 || 0, 계약률: 10, 중도금률: 60, 중도금대출: true, 대출: +HP.대출 || 0, 부대비용: +HP.부대비용 || 0, 계약일: isoD(addM(T, 1)), 입주일: isoD(addM(T, 30)) };
-    const f = (k, l, t) => '<div><label>' + l + '</label><input class="dlF" data-k="' + k + '" ' + (t === 'd' ? 'type="date" value="' + esc(DEAL[k]) + '"' : t === 's' ? 'value="' + esc(DEAL[k]) + '"' : 'inputmode="decimal" value="' + (t === 'm' ? Math.round(DEAL[k] / 1e4) : DEAL[k]) + '"') + ' data-t="' + t + '"></div>';
+    DEAL = dealNorm(DEAL || { 분양가: +HP.집값 || '' });
+    const show = (k, t) => !has(DEAL[k]) && t !== 'd' && t !== 's' ? '' : t === 'm' ? Math.round(DEAL[k] / 1e4 * 100) / 100 : DEAL[k];
+    const f = (k, l, t) => '<div><label>' + l + '</label><input class="dlF" id="dl_' + k + '" data-k="' + k + '" ' + (t === 'd' ? 'type="date" ' : t === 's' ? '' : 'inputmode="decimal" ') + 'autocomplete="off" value="' + esc(show(k, t)) + '" data-t="' + t + '"></div>';
     box.innerHTML = '<div id="dlOut"></div><div class="grid2" style="margin-top:10px">' + f('분양가', '분양가(만원)', 'm') + f('입주일', '입주 예정', 'd') + '</div>' +
-      '<details id="dlMore" style="margin-top:8px"' + (DL_OPEN ? ' open' : '') + '><summary>자세히</summary><div class="grid2">' + f('대출', '입주 때 대출(만원)', 'm') + f('부대비용', '취득세·옵션 등(만원)', 'm') +
-      f('계약률', '계약금(%)', 'n') + f('중도금률', '중도금(%)', 'n') + f('계약일', '계약일', 'd') + f('이름', '단지 이름', 's') + '</div>' +
-      '<label class="chk"><input type="checkbox" id="dlMid"' + (DEAL.중도금대출 ? ' checked' : '') + '>중도금 대출 됨</label>' +
-      '<div class="row-btns"><button class="btn primary" id="dlSave">비교 목록에 넣기</button></div></details><div id="dlList"></div>';
+      '<details id="dlMore" style="margin-top:8px"' + (DL_OPEN ? ' open' : '') + '><summary>공고 조건 넣기</summary>' +
+      '<div class="hp-k">계약금</div><div class="grid2">' + f('계약률', '계약금(%)', 'n') + f('계약일', '계약일', 'd') + f('계약1차', '1차 정액(만원, 있으면)', 'm') + '</div>' +
+      '<div class="hp-k">중도금</div><div class="grid2">' + f('중도금률', '중도금 합계(%)', 'n') + f('중도대출률', '그중 대출(%)', 'n') + f('금리', '대출 금리(%, 가정)', 'n') + '</div>' +
+      '<label>납부일(한 줄에 하나)</label><textarea class="dlF" data-k="중도금일" data-t="s" rows="6" placeholder="2027-05-21&#10;2027-09-21">' + esc(DEAL.중도금일) + '</textarea>' +
+      '<div class="hp-k">입주</div><div class="grid2">' + f('대출', '집 대출(만원)', 'm') + f('부대비용', '취득세·옵션 등(만원)', 'm') + '</div>' +
+      '<label>단지 이름</label><input class="dlF" data-k="이름" data-t="s" autocomplete="off" value="' + esc(DEAL.이름) + '">' +
+      '<div class="row-btns"><button class="btn primary" id="dlSave">비교 목록에 넣기</button><button class="btn" id="dlNew">비우기</button></div></details><div id="dlList"></div>';
     $('#dlMore').ontoggle = e => { DL_OPEN = e.target.open; };
     box.querySelectorAll('.dlF').forEach(i => { i.oninput = () => {
-      const t = i.dataset.t, v = i.value; DEAL[i.dataset.k] = t === 's' ? v.trim() : t === 'd' ? v : (Number(v.replace(/[^0-9.]/g, '')) || 0) * (t === 'm' ? 1e4 : 1);
+      const t = i.dataset.t, v = i.value.trim(), num = v.replace(/[^0-9.]/g, '');
+      DEAL[i.dataset.k] = t === 's' || t === 'd' ? v : num === '' || !isFinite(num) ? '' : Number(num) * (t === 'm' ? 1e4 : 1);
       updateDeal(); }; });
-    $('#dlMid').onchange = e => { DEAL.중도금대출 = e.target.checked; updateDeal(); };
+    $('#dlNew').onclick = () => { DEAL = dealNorm({}); renderDeal(); };
     $('#dlSave').onclick = () => {
       if (!DEAL.이름) { toast('단지 이름을 적어 주세요.'); return; }
-      if (!dealCalc(DEAL, houseCalc(HP))) { toast('분양가와 입주 예정일을 확인해 주세요.'); return; }
+      const X = dealCalc(DEAL, houseCalc(HP));
+      if (!X || !X.rows.length) { toast('분양가와 날짜를 넣어 주세요.'); return; }
       const a = dealsGet(), same = a.some(x => x.이름 === DEAL.이름);
       try { localStorage.setItem(DEAL_KEY, JSON.stringify(a.filter(x => x.이름 !== DEAL.이름).concat(Object.assign({}, DEAL)))); toast(same ? '같은 이름이 있어 새 숫자로 바꿨어요.' : '비교 목록에 넣었어요.'); }
       catch (e) { toast('이 기기에 저장하지 못했어요.'); }
@@ -1369,14 +1448,27 @@
   function updateDeal() {
     if (!DEAL || !$('#dlOut')) return;
     const R = houseCalc(HP), X = dealCalc(DEAL, R);
-    $('#dlOut').innerHTML = !X ? '<p class="sub">분양가와 계약일보다 늦은 입주 예정일을 넣으면 계산해요.</p>' :
-      '<div class="hp-top"><div class="move ' + (X.ok ? 'buy' : 'sell') + '">' + (X.ok ? '지금 계획이면 가능' : esc(X.worst.t) + ' 때 ' + eok(-X.worst.gap) + ' 모자람') + '</div>' + (X.more ? '<div class="of">' + X.more + '개월치 저축</div>' : '') + '</div>' +
-      '<table style="margin-top:8px"><tr><th>언제</th><th>필요</th><th>예상</th><th>차이</th></tr>' + X.rows.map(r => '<tr><td>' + esc(r.t) + '<br><span class="muted">' + ymdS(r.d).slice(2) + '</span></td><td>' + eok(r.need) + '</td><td>' + eok(r.have) + '</td><td style="font-weight:800;color:var(' + (r.gap < 0 ? '--danger' : '--accent-2') + ')">' + (r.gap >= 0 ? '+' : '') + eok(r.gap) + '</td></tr>').join('') + '</table>' +
-      (X.ltv > 70 ? '<div class="warn-line">확인 필요: 대출이 분양가의 ' + X.ltv.toFixed(0) + '%예요.</div>' : '') +
-      (X.early ? '<div class="warn-line">입주가 전세 만기보다 ' + X.early + '개월 빨라요. 보증금을 그때 돌려받을 수 있는지 확인하세요.</div>' : '');
-    const L = dealsGet().map(d => ({ d: d, x: dealCalc(d, R) })).filter(o => o.x).sort((a, b) => b.x.worst.gap - a.x.worst.gap);
-    $('#dlList').innerHTML = L.length ? '<div class="hp-k">비교 (여유 많은 순)</div>' + L.map(o => '<div class="tx"><div class="t1 pick dlOpen" data-n="' + esc(o.d.이름) + '">' + esc(o.d.이름) + '</div><div class="a" style="color:var(' + (o.x.ok ? '--accent-2' : '--danger') + ')">' + (o.x.ok ? '가능 +' : '') + eok(o.x.worst.gap) + '</div><div class="t2">' + eok(o.d.분양가) + ' · ' + esc(o.x.worst.t) + ' 기준</div><button class="btn sm dlDel" data-n="' + esc(o.d.이름) + '">삭제</button></div>').join('') : '';
-    document.querySelectorAll('.dlOpen').forEach(b => b.onclick = () => { DEAL = Object.assign({}, dealsGet().find(x => x.이름 === b.dataset.n)); renderDeal(); });
+    const warn = t => '<div class="warn-line">' + t + '</div>';
+    if ($('#dl_대출')) $('#dl_대출').placeholder = DEAL.분양가 > 0 ? '자동 ' + Math.round(dealLoan(Object.assign({}, DEAL, { 대출: '' })) / 1e4).toLocaleString('ko-KR') : '자동';
+    if ($('#dl_부대비용')) $('#dl_부대비용').placeholder = '자동 ' + Math.round((+HP.부대비용 || 0) / 1e4).toLocaleString('ko-KR');
+    if (!X) $('#dlOut').innerHTML = '<p class="sub">분양가를 넣으면 계산해요.</p>';
+    else {
+      const say = dealSay(X), L = X.last;
+      $('#dlOut').innerHTML = '<div class="hp-top"><div class="move ' + say.c + '">' + esc(say.t) + '</div>' + (X.more && X.more <= 60 ? '<div class="of">' + X.more + '개월치 저축</div>' : '') + '</div>' +
+        (X.miss.length ? warn('빠진 값: ' + esc(X.miss.join(', '))) : '') +
+        (X.rows.length ? '<table style="margin-top:8px"><tr><th>언제</th><th>필요</th><th>예상</th><th>차이</th></tr>' + X.rows.map(r => '<tr><td>' + esc(r.t) + '<br><span class="muted">' + ymdS(r.d).slice(2) + '</span></td><td>' + eok(r.need) + '</td><td>' + eok(r.have) + '</td><td style="font-weight:800;color:var(' + (r.gap < 0 ? '--danger' : '--accent-2') + ')">' + (r.gap >= 0 ? '+' : '') + eok(r.gap) + '</td></tr>').join('') + '</table>' : '') +
+        (L ? '<p class="sub" style="margin-top:6px">입주 때 필요 = 분양가 − 대출 ' + eok(X.loan) + (X.interest ? ' + 중도금 이자 ' + eok(X.interest) + '(연 ' + X.rate + '% 가정)' : '') + (X.etc ? ' + 취득세 등 ' + eok(X.etc) : '') + '</p>' : '') +
+        (X.c != null && X.c > X.cash && X.rows.some(r => /^계약금/.test(r.t)) ? warn('계약금 중 ' + eok(X.c - X.cash) + '은 투자한 걸 팔아야 나와요(현금성 자산 ' + eok(X.cash) + ').') : '') +
+        (X.stress ? warn('중도금 대출이 안 나오면 ' + X.stress.i + '차(' + ymdS(X.stress.d).slice(2) + ') 때 ' + eok(-X.stress.gap) + ' 모자라요.') : '') +
+        (X.saved ? warn(esc(HP.적금이름 || '적금') + '은 만기(' + ymdS(R.S).slice(2) + ') 전이라 뺐어요. 깨면 +' + eok(X.saved) + ', 대신 기여금을 못 받아요. 그래도 차이는 ' + (L.gap + X.saved >= 0 ? '+' : '') + eok(L.gap + X.saved) + '.') : '') +
+        (L && X.dep ? warn('입주 예상에 전세 보증금 ' + eok(X.dep) + '이 들어 있어요. 잔금일까지 돌려받아야 해요.' + (X.early ? ' 전세 만기보다 ' + X.early + '개월 빨라요.' : '')) : '') +
+        (X.ltv > LTV * 100 + 0.01 ? warn('확인 필요: 대출이 분양가의 ' + X.ltv.toFixed(0) + '%예요.') : '');
+    }
+    const gapOf = o => o.x.worst ? o.x.worst.gap : -Infinity;
+    const Ls = dealsGet().map(d => ({ d: d, x: dealCalc(d, R) })).filter(o => o.x).sort((a, b) => gapOf(b) - gapOf(a));
+    $('#dlList').innerHTML = Ls.length ? '<div class="hp-k">비교 (여유 많은 순)</div>' + Ls.map(o => { const y = dealSay(o.x);
+      return '<div class="tx"><div class="t1 pick dlOpen" data-n="' + esc(o.d.이름) + '">' + esc(o.d.이름) + '</div><div class="a" style="color:var(' + (y.c === 'buy' ? '--accent-2' : y.c ? '--danger' : '--muted') + ')">' + (y.c === 'buy' ? '가능 +' + eok(o.x.worst.gap) : y.c ? eok(o.x.worst.gap) : '판정 보류') + '</div><div class="t2">' + eok(+o.d.분양가) + (o.x.worst ? ' · ' + esc(o.x.worst.t.replace(/까지$/, '')) + ' 기준' : '') + (o.x.miss.length ? ' · 빠진 값 ' + o.x.miss.length + '개' : '') + '</div><button class="btn sm dlDel" data-n="' + esc(o.d.이름) + '">삭제</button></div>'; }).join('') : '';
+    document.querySelectorAll('.dlOpen').forEach(b => b.onclick = () => { DEAL = dealNorm(dealsGet().find(x => x.이름 === b.dataset.n)); renderDeal(); });
     document.querySelectorAll('.dlDel').forEach(b => b.onclick = () => {
       if (b.textContent === '삭제') { b.textContent = '정말 삭제'; return; }
       try { localStorage.setItem(DEAL_KEY, JSON.stringify(dealsGet().filter(x => x.이름 !== b.dataset.n))); } catch (e) {} updateDeal(); });
