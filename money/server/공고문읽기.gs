@@ -24,13 +24,13 @@ function noticeInfo_(r, types) {
   const D = { v: 1, n: r.HOUSE_NM, u: r.PBLANC_URL, t: types.map(x => [x.k, x.p]) };
   if (/^\d{4}-\d{2}-\d{2}$/.test(r.CNTRCT_CNCLS_BGNDE || '')) D.cd = r.CNTRCT_CNCLS_BGNDE;
   if (ym) D.md = ymd(new Date(+ym[1], +ym[2], 0));   // 입주 예정은 달까지만 나와서 그 달 말일로 둠
-  if (t && t.ok) { D.c = T.c; D.m = T.m; D.d = T.dates; if (T.free) D.r = 0; if (T.self) D.s = 1;
+  if (t && t.ok) { D.c = T.c; D.m = T.m; D.d = T.dates; if (T.kind === '무이자') D.r = 0; if (T.loan) D.l = T.loan; else if (T.self) D.s = 1;
     if (T.c1) { D.c1 = T.c1; if (T.c2) D.c2 = T.c2; else if (D.cd) { const p = D.cd.split('-'); D.c2 = ymd(new Date(+p[0], +p[1] - 1, +p[2] + T.days)); } } }
   out.ok = !!(t && t.ok);
   if (out.ok) {
     out.lines.push('납부(공고문 ' + T.page + '쪽): 계약금 ' + T.c + '%' + (T.c1 ? '(1차 ' + T.c1 / 10000 + '만원)' : '') +
       (T.m ? ' / 중도금 ' + T.m + '% ' + T.dates.length + '회(' + T.dates[0].slice(0, 10) + (T.dates.length > 1 ? '~' + T.dates[T.dates.length - 1].slice(0, 10) : '') + ')' : ' / 중도금 없음') + ' / 잔금 ' + T.j + '%');
-    if (T.m) out.lines.push('중도금 이자: ' + (T.free ? '무이자' : T.later ? '후불제' : '공고문에서 확인 필요') + (T.self ? ' / 직접 내야 하는 회차 있음' : ''));
+    if (T.m) out.lines.push('중도금 이자: ' + ({ 후불제: '후불제(입주 때 한꺼번에)', 유이자: '유이자(입주 전부터 냄)', 무이자: '무이자' }[T.kind] || '공고문에서 확인 필요') + (T.loan && T.loan < T.m ? ' / 대출은 분양가의 ' + T.loan + '%까지' : '') + (T.self ? ' / 직접 내야 하는 회차 있음' : ''));
   }
   if (types.length) out.link = GN_APP + '#d=' + Utilities.base64EncodeWebSafe(JSON.stringify(D), Utilities.Charset.UTF_8).replace(/=+$/, '');
   return out;
@@ -52,8 +52,11 @@ function readTerms_(raw, tops) {
     const won = p => String(Math.round(p * 1e4 / t.unit)).replace(/\B(?=(\d{3})+$)/g, ',');
     if (tops.length && !tops.some(p => near.indexOf(won(p)) >= 0)) { best = (i + 1) + '쪽 청약홈 최고가가 표에 없음'; continue; }
     t.page = i + 1;
-    if (t.m) for (let j = i; j < Math.min(pdf.pages.length, 70) && !t.later && !t.free; j++) {
-      const x = flat(j); if (/이자후불제/.test(x)) t.later = true; else if (/중도금(대출)?(전액)?(이자)?무이자|무이자(중도금|조건|융자)/.test(x)) t.free = true;
+    // 중도금 이자 방식과 대출 알선 한도(분양가의 몇 %)
+    if (t.m) for (let j = i; j < Math.min(pdf.pages.length, 70) && !(t.kind && t.loan); j++) {
+      const x = flat(j).replace(/\n/g, '');
+      if (!t.kind) t.kind = /이자후불제/.test(x) ? '후불제' : /중도금(대출)?(전액)?(이자)?무이자|무이자(중도금|조건|융자)/.test(x) ? '무이자' : /중도금.{0,20}유이자/.test(x) ? '유이자' : '';
+      const l = !t.loan && /(?:공급|분양)(?:대금|금액|가격)의(?:중도금)?(\d{2})%(?:\([^)]{0,20}\))?범위/.exec(x); if (l && +l[1] <= t.m) t.loan = +l[1];
     }
     return t;
   }
@@ -111,7 +114,7 @@ function termsOnPage_(lines) {
   const good = found.filter(x => !x.bad);
   if (!good.length) return no(found.length ? found[0].bad : '금액이 표 머리의 비율과 안 맞음');
   if (good.length > 1) return no('칸을 한 가지로 못 나눔');
-  const g = good[0], out = { ok: true, unit: unit, c: g.c, m: g.m, j: g.j, dates: g.md.map((d, i) => g.ps ? d + ' ' + g.ps[i] + '%' : d), rows: rows.length, c1: 0, c2: '', days: 0, later: false, free: false, self: /자납/.test(head) };
+  const g = good[0], out = { ok: true, unit: unit, c: g.c, m: g.m, j: g.j, dates: g.md.map((d, i) => g.ps ? d + ' ' + g.ps[i] + '%' : d), rows: rows.length, c1: 0, c2: '', days: 0, kind: '', loan: 0, self: /자납/.test(head) };
   if (g.nc === 2) {   // 1차 정액 + 나머지. 정액이 아니거나 2차 기한을 모르면 계약일에 전부 내는 것으로 둠(더 엄격한 쪽)
     const a = rows[0].rest[0], dd = /(\d{1,2})일이내/.exec(head);
     const flatAmt = rows.every(r => r.rest[0] === a) && (rows.some(r => r.tot !== rows[0].tot) || (a * unit) % 1e6 === 0);
