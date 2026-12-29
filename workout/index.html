@@ -204,6 +204,31 @@
     .acc-more summary { color: var(--muted); font-size: 14px; padding: 10px 2px; cursor: pointer; }
     .acc-list .as { font-weight: 800; color: #b7d0ff; white-space: nowrap; }
 
+    /* 성장 그래프 */
+    .gr-tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 12px; }
+    .gr-tabs button { min-height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2);
+      color: var(--text); font-size: 14px; font-weight: 700; padding: 0; }
+    .gr-tabs button.none { color: #6b7790; font-weight: 400; }
+    .gr-tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .gr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+    .gr-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .gr-head b { font-size: 14.5px; }
+    .gr-now { color: var(--muted); font-size: 13.5px; }
+    .gr-diff { margin-left: auto; font-size: 13.5px; font-weight: 700; color: var(--muted); }
+    .gr-diff.up { color: #86efac; }
+    .gr-svg { display: block; width: 100%; height: auto; }
+    .gr-svg text { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+    .gr-svg .v { font-size: 13px; font-weight: 700; fill: var(--text); }
+    .gr-svg .kg { font-weight: 700; fill: #b7d0ff; }
+    .gr-svg .hit { fill: transparent; cursor: pointer; }
+    .gr-svg g:focus { outline: none; }
+    .gr-svg g:focus-visible .hit { stroke: var(--accent); }
+    .gr-detail { background: var(--card-2); border-radius: 11px; padding: 10px 12px; font-size: 13.5px; }
+    .gr-detail .memo { color: var(--muted); font-size: 13px; }
+    .gr-empty { color: var(--muted); font-size: 14px; }
+    .is-desktop .gr-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .is-desktop .gr-detail, .is-desktop .gr-empty { grid-column: 1 / -1; }
+
     /* 화면 아래 떠 있는 타이머 (위 타이머가 안 보일 때만) */
     .float-timer {
       position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50;
@@ -403,6 +428,12 @@
       <div class="st-foot"><button type="button" class="st-done-btn" onclick="markStretchDone()">했어요 ✓</button></div>
     </div>
     <div class="st-restore" id="stretchRestore" hidden><button type="button" onclick="undoStretch()">오늘 스트레칭 다시 보기</button></div>
+
+    <div class="card" id="growthCard" hidden>
+      <h2>성장 그래프<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">요일마다 무게와 횟수가 달라서 같은 요일끼리만 견줘요. 점은 그날 모든 세트를 더한 횟수이고, 풀업은 맨몸 횟수예요.<br>프레스 무게가 바뀐 날은 선을 끊어요. 무게를 올리면 횟수는 줄어도 괜찮아요. 무게를 올리든 같은 무게로 횟수를 늘리든 근육은 비슷하게 늘었어요(Plotkin 2022, PeerJ).<br>최근 12번까지 보여 주고, 점을 누르면 그날 기록이 나와요.</span></span></h2>
+      <div class="gr-tabs" id="growthTabs"></div>
+      <div class="gr-body" id="growthBody"></div>
+    </div>
 
     <div class="card">
       <div class="week-header">
@@ -734,6 +765,7 @@
     }
 
     function selectDay(day) {
+      growthDay = day; growthDate = '';
       if (!restoring && day !== selectedDay) { kgTouched = false; if (!completedSets) repTouched = false; }
       selectedDay = day;
       renderDayTabs();
@@ -766,6 +798,96 @@
         $('lastPressRep').value = plan.press;
         $('lastPullupRep').value = plan.pull;
       }
+      try { renderGrowth(); } catch (e) { $('growthCard').hidden = true; }   // 그래프가 잘못돼도 기록은 할 수 있게
+    }
+
+    /* ---------- 성장 그래프: 같은 요일 기록만 모아 총횟수와 무게를 그림 (읽기만 함) ---------- */
+    let growthDay = '';      // 그래프에서 보는 요일 (운동 중인 요일과 따로 바꿀 수 있음)
+    let growthDate = '';     // 누른 날짜 (비어 있으면 마지막 날)
+
+    function pickGrowthDay(day) { growthDay = day; growthDate = ''; renderGrowth(); }
+    function pickGrowthDate(date) { growthDate = date; renderGrowth(); }
+
+    // 그날 든 무게. 섞어 든 날은 text '18·16', mark '18×2·16×4'이고, 가장 무거운 무게로 한 세트 수(n)까지 같아야 같은 무게로 침(key)
+    function kgInfo(x) {
+      const k = kgsOf(x), all = k.length && k.length === x.press.length ? k : [];
+      const use = all.length ? [...new Set(all)].sort((a, b) => b - a) : Number(x.kg) > 0 ? [Number(x.kg)] : [];
+      const cnt = v => all.filter(a => a === v).length, mixed = use.length > 1, text = use.join('·');
+      return { text, mixed, top: use[0] || 0, n: mixed ? cnt(use[0]) : 0, key: text + (mixed ? '/' + cnt(use[0]) : ''),
+        mark: mixed ? use.map(v => v + '×' + cnt(v)).join('·') : text && text + 'kg' };
+    }
+
+    const mdOf = date => { const [, m, d] = date.split('-'); return Number(m) + '/' + Number(d); };
+
+    function growthPanel(name, color, pts, withKg) {
+      if (!pts.length) return '';
+      const W = 320, H = 132, L = 26, R = 26, T = withKg ? 46 : 28, B = 94;
+      const vals = pts.map(p => p.v), lo = Math.min(...vals), hi = Math.max(...vals);
+      const span = Math.max(10, hi - lo), base = (hi + lo) / 2 - span / 2;   // 한두 번 차이가 크게 보이지 않게 적어도 10회 폭으로
+      const x = i => pts.length === 1 ? W / 2 : L + i * (W - L - R) / (pts.length - 1);
+      const y = v => B - (v - base) / span * (B - T);
+      const step = pts.length > 7 ? 2 : 1, half = pts.length === 1 ? 40 : (W - L - R) / (pts.length - 1) / 2;
+      const last = pts[pts.length - 1], prev = pts[pts.length - 2];
+      let lines = '', marks = '', dots = '', markX = -99, markRow = 1;
+      pts.forEach((p, i) => {
+        const cx = x(i), cy = y(p.v), changed = withKg && i > 0 && p.kg.key !== pts[i - 1].kg.key;
+        if (i > 0 && !changed) lines += `<line x1="${x(i - 1).toFixed(1)}" y1="${y(pts[i - 1].v).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${color}" stroke-width="2" stroke-linecap="round"/>`;
+        if (changed) lines += `<line x1="${(cx - half).toFixed(1)}" y1="25" x2="${(cx - half).toFixed(1)}" y2="${B + 6}" stroke="#4a5874" stroke-dasharray="3 4"/>`;
+        if (withKg && p.kg.mark && (i === 0 || changed)) {
+          markRow = cx - markX < 56 ? 1 - markRow : 1;   // 무게 표시가 붙으면 위아래 두 줄로 엇갈림
+          const mw = p.kg.mark.length * 3.4;   // 글자 폭의 절반: 양 끝에서 잘리지 않게
+          marks += `<text class="kg" x="${Math.max(mw, Math.min(W - mw, cx)).toFixed(1)}" y="${markRow ? 20 : 9}">${p.kg.mark}</text>`;
+          markX = cx;
+        }
+        const on = p.date === growthDate;
+        const tick = (pts.length - 1 - i) % step === 0;
+        dots += `<g tabindex="0" role="button" aria-label="${mdOf(p.date)} ${name} ${p.v}회" onclick="pickGrowthDate('${p.date}')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pickGrowthDate('${p.date}'); }">` +
+          `<rect class="hit" x="${(cx - half).toFixed(1)}" y="0" width="${(half * 2).toFixed(1)}" height="${H}"/>` +
+          `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${on ? 6 : 4.5}" fill="${color}" stroke="${on ? '#f5f7fb' : '#181d27'}" stroke-width="2"/>` +
+          `<text class="v" x="${cx.toFixed(1)}" y="${(cy - 10).toFixed(1)}">${p.v}</text>` +
+          (tick ? `<text x="${cx.toFixed(1)}" y="113">${mdOf(p.date)}</text><text x="${cx.toFixed(1)}" y="127">${p.sets}세트</text>` : '') + '</g>';
+      });
+
+      let diff = '', up = false;
+      if (prev) {
+        const d = last.v - prev.v, sign = n => (n > 0 ? '+' : '') + n;
+        const a = prev.kg, b = last.kg;
+        if (withKg && a.key !== b.key && a.top !== b.top) {
+          const k = Math.round((b.top - a.top) * 10) / 10;
+          diff = `${a.mixed || b.mixed ? '최고 ' : ''}무게 ${sign(k)}kg`; up = k > 0;
+        } else if (withKg && a.key !== b.key) {   // 가장 무거운 무게는 같고 그 무게로 한 세트 수가 달라짐
+          const na = a.n || prev.sets, nb = b.n || last.sets;
+          diff = `${b.top}kg ${na}→${nb}세트`; up = nb > na;
+        } else { diff = d ? `${sign(d)}회` : '그대로'; up = d > 0; }
+        const ds = last.sets - prev.sets;
+        if (ds && !diff.includes('→')) diff += ` (${sign(ds)}세트)`;
+        diff = '지난번보다 ' + diff;
+      }
+      return `<div><div class="gr-head"><b>${name}</b><span class="gr-now">${withKg && last.kg.text ? last.kg.text + 'kg · ' : ''}총 ${last.v}회</span>` +
+        `${diff ? `<span class="gr-diff${up ? ' up' : ''}">${diff}</span>` : ''}</div>` +
+        `<svg class="gr-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="${growthDay}요일 ${name} 총횟수 그래프">${lines}${marks}${dots}</svg></div>`;
+    }
+
+    function renderGrowth() {
+      const card = $('growthCard');
+      const logs = history.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date) && (x.press.length || x.pullup.length));
+      card.hidden = !logs.length;
+      if (!logs.length) return;
+      const has = d => logs.some(x => x.day === d);
+      $('growthTabs').innerHTML = DAYS.map(d =>
+        `<button type="button" class="${[d === growthDay ? 'active' : '', has(d) ? '' : 'none'].join(' ').trim()}" aria-pressed="${d === growthDay}" onclick="pickGrowthDay('${d}')">${d}</button>`).join('');
+
+      const mine = logs.filter(x => x.day === growthDay).slice(-12);
+      if (!mine.length) { $('growthBody').innerHTML = `<div class="gr-empty">${growthDay}요일 기록이 아직 없어요.</div>`; return; }
+      if (!mine.some(x => x.date === growthDate)) growthDate = mine[mine.length - 1].date;
+      const pts = key => mine.filter(x => x[key].length).map(x => ({ date: x.date, v: sum(x[key]), sets: x[key].length, kg: kgInfo(x) }));
+      const pick = mine.find(x => x.date === growthDate);
+      const memo = String(pick.note || '').replace(/^세트별 무게: [\d., ]+(\/ )?/, '').trim();
+      const kgs = kgsOf(pick), kg = isMixed(kgs) && kgs.length === pick.press.length ? kgs.join('·') : kgInfo(pick).text;
+      const day = `<div class="gr-detail"><b>${mdOf(pick.date)}</b> ${kg ? kg + 'kg · ' : ''}프레스 ${pick.press.join(', ') || '-'} · 풀업 ${pick.pullup.join(', ') || '-'}` +
+        `${memo ? `<div class="memo">${esc(memo)}</div>` : ''}</div>`;
+      $('growthBody').innerHTML = growthPanel('프레스', '#22c55e', pts('press'), true) + growthPanel('풀업', '#f59e0b', pts('pullup'), false) +
+        (mine.length === 1 ? `<div class="gr-empty">다음 ${growthDay}요일에 한 번 더 하면 선이 이어져요.</div>` : '') + day;
     }
 
     /* ---------- 기록 기반 자동 추천 ---------- */
