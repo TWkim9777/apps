@@ -2,8 +2,8 @@
 // AI를 쓰지 않고, 가격표의 숫자가 합계·비율·날짜 수까지 모두 맞을 때만 값을 넣는다. 하나라도 안 맞으면 그 칸은 비운다.
 // 링크에는 공고 내용만 들어간다(내 자산 금액 없음). 드라이브 권한은 쓰지 않는다.
 
-const NP_APP = 'https://twkim9777.github.io/apps/money/';
-const NP_MAX_PAGES = 40;   // 앞에서부터 이만큼까지만 가격표를 찾음
+const GN_APP = 'https://twkim9777.github.io/apps/money/';
+const GN_MAX_PAGES = 40;   // 앞에서부터 이만큼까지만 가격표를 찾음
 
 // 공고 한 건 → { ok, lines: 납부 조건 설명, link, why }
 function noticeInfo_(r, types) {
@@ -31,14 +31,14 @@ function noticeInfo_(r, types) {
       (T.m ? ' / 중도금 ' + T.m + '% ' + T.dates.length + '회(' + T.dates[0] + '~' + T.dates[T.dates.length - 1] + ')' : ' / 중도금 없음') + ' / 잔금 ' + T.j + '%');
     if (T.m) out.lines.push('중도금 이자: ' + (T.free ? '무이자' : T.later ? '후불제' : '공고문에서 확인 필요'));
   }
-  if (types.length) out.link = NP_APP + '#d=' + Utilities.base64EncodeWebSafe(JSON.stringify(D), Utilities.Charset.UTF_8).replace(/=+$/, '');
+  if (types.length) out.link = GN_APP + '#d=' + Utilities.base64EncodeWebSafe(JSON.stringify(D), Utilities.Charset.UTF_8).replace(/=+$/, '');
   return out;
 }
 
 // 가격표에서 계약금·중도금·잔금 찾기. raw = PDF를 ISO-8859-1 글자로 읽은 것, tops = 청약홈 API의 주택형별 최고가(만원)
 function readTerms_(raw, tops) {
   const no = why => ({ ok: false, why: why });
-  const pdf = pdfOpen_(raw), n = Math.min(pdf.pages.length, NP_MAX_PAGES);
+  const pdf = pdfOpen_(raw), n = Math.min(pdf.pages.length, GN_MAX_PAGES);
   let chars = 0, best = '가격표를 못 찾음', all = '';
   for (let i = 0; i < n; i++) {
     const lines = pdf.text(i), flat = lines.join('\n').replace(/[ \t]/g, '');
