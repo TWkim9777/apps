@@ -220,6 +220,10 @@
     .rest.done span { color: var(--accent-2); }
     .rest button { min-height: 38px; padding: 4px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 13.5px; font-weight: 700; }
     .to-end { width: 100%; margin-top: 8px; }
+    @keyframes tabIn { from { transform: translateX(var(--from)); opacity: .3; } }
+    .wrap.from-right { --from: 36px; animation: tabIn .18s ease-out; }
+    .wrap.from-left { --from: -36px; animation: tabIn .18s ease-out; }
+    @media (prefers-reduced-motion: reduce) { .wrap.from-right, .wrap.from-left { animation: none; } }
 
     /* 성장 그래프 */
     .gr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
@@ -679,6 +683,8 @@
       restoring = true;
 
       openedOn = todayStr();
+      restoreTab();
+      setupSwipe();
       todayDay = dayOf(new Date());
       selectedDay = todayDay;
       try { useHistory(JSON.parse(localStorage.getItem(HIST_KEY) || '[]')); } catch (e) {}
@@ -750,17 +756,53 @@
     }
 
     /* ---------- 탭 ---------- */
-    const tabScroll = {};    // 탭마다 보던 자리. 앱을 새로 열면 늘 운동 탭부터
-    function goTab(tab) {
-      const now = document.body.dataset.tab;
-      if (tab === now) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-      tabScroll[now] = window.scrollY;
+    const TABS = ['do', 'end', 'log'], TAB_KEY = 'workout.tab';
+    const tabScroll = {};    // 탭마다 보던 자리
+    function showTab(tab) {
       document.body.dataset.tab = tab;
       document.querySelectorAll('#tabBar .tb').forEach(b => {
         b.classList.toggle('on', b.dataset.go === tab);
         b.setAttribute('aria-pressed', String(b.dataset.go === tab));
       });
+    }
+    // 새로고침해도 보던 탭 그대로. 날이 바뀌면 운동 탭부터
+    function restoreTab() {
+      try {
+        const [date, tab] = (localStorage.getItem(TAB_KEY) || '').split(' ');
+        if (date === todayStr() && TABS.includes(tab)) showTab(tab);
+      } catch (e) {}
+    }
+    function goTab(tab) {
+      const now = document.body.dataset.tab;
+      if (tab === now) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      tabScroll[now] = window.scrollY;
+      showTab(tab);
+      try { localStorage.setItem(TAB_KEY, todayStr() + ' ' + tab); } catch (e) {}
+      const wrap = document.querySelector('.wrap');
+      wrap.classList.remove('from-right', 'from-left');
+      void wrap.offsetWidth;   // 연달아 넘겨도 움직임이 다시 시작되게
+      wrap.classList.add(TABS.indexOf(tab) > TABS.indexOf(now) ? 'from-right' : 'from-left');
       window.scrollTo(0, tab === 'do' ? tabScroll.do || 0 : 0);   // 운동 중에 다른 탭을 봤다가 돌아오면 하던 자리로
+    }
+
+    // 손가락으로 옆으로 밀면 옆 탭으로. 위아래로 내리거나 글자 칸을 만질 때, 화면 끝(뒤로 가기)에서 시작할 때는 안 넘어감
+    let swipe = null;
+    function setupSwipe() {
+      document.addEventListener('touchstart', e => {
+        const t = e.touches[0];
+        swipe = e.touches.length === 1 && t.clientX > 24 && t.clientX < window.innerWidth - 24 &&
+          !e.target.closest('input, select, textarea, #pwaSetup')
+          ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+      }, { passive: true });
+      document.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
+      document.addEventListener('touchend', e => {
+        if (!swipe) return;
+        const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, ms = Date.now() - swipe.at;
+        swipe = null;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2 || ms > 700) return;
+        const next = TABS[TABS.indexOf(document.body.dataset.tab) + (dx < 0 ? 1 : -1)];
+        if (next) goTab(next);
+      }, { passive: true });
     }
 
     /* ---------- 요일·루틴 ---------- */
