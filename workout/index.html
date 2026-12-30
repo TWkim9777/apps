@@ -225,6 +225,25 @@
     .wrap.from-left { --from: -36px; animation: tabIn .18s ease-out; }
     @media (prefers-reduced-motion: reduce) { .wrap.from-right, .wrap.from-left { animation: none; } }
 
+    /* 용: 운동한 날마다 레벨이 오름. 그림은 dragon.png 한 장(한 칸 76x56) */
+    .dg { padding: 10px 12px 12px; }
+    .dg-scene { position: relative; display: block; width: 100%; height: 116px; padding: 0; border: 0; border-radius: 12px; background: #2b3550; overflow: hidden; touch-action: manipulation; }
+    .dg-scene:focus-visible { outline: 2px solid var(--accent); }
+    .dg-pet { position: absolute; bottom: 5px; left: 0; width: 76px; height: 56px; background: url(dragon.png) 0 0 no-repeat; image-rendering: pixelated; transform-origin: 50% 100%; pointer-events: none; }
+    .dg-pet.flash { filter: brightness(0) invert(1); }
+    .dg.mini { padding: 8px 12px; }            /* 운동 중: 레벨과 EXP 한 줄만 */
+    .dg.mini .dg-scene { display: none; }
+    .dg-row { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 30px; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; }
+    .dg.mini .dg-row { margin-top: 0; }
+    .dg-row b { font-size: 18px; font-weight: 900; letter-spacing: -.2px; white-space: nowrap; transform-origin: 0 60%; }
+    .dg-row b.up { animation: dgUp .7s ease-out; color: #86efac; }
+    .dg-row small { color: var(--muted); font-size: 12px; font-weight: 800; }
+    .dg-exp { flex: 1; min-width: 0; height: 12px; border-radius: 999px; background: #2b3550; overflow: hidden; }
+    .dg-exp span { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--accent-2); transition: width .9s ease; }
+    .dg-left { font-size: 13.5px; font-weight: 700; color: #86efac; white-space: nowrap; }
+    @keyframes dgUp { 30% { transform: scale(1.45); } }
+    @media (prefers-reduced-motion: reduce) { .dg-row b.up { animation: none; } }
+
     /* 성장 그래프 */
     .gr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
     .gr-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -247,6 +266,7 @@
     body.is-desktop { padding: 75px 24px 40px; }
     .is-desktop .wrap { max-width: 920px; gap: 16px; }
     .is-desktop .card { padding: 20px; }
+    .is-desktop .dg { padding: 12px 14px 14px; }
     .is-desktop h1 { font-size: 22px; }
     .is-desktop .action-grid { grid-template-columns: 1fr 1fr; }
     .is-desktop .form-grid { grid-template-columns: repeat(6, 1fr); }
@@ -307,6 +327,11 @@
     <div class="rest" id="restChip"><span id="restNum">00:00</span><button type="button" onclick="stopTimer()">정지</button></div>
   </div></nav>
   <div class="wrap">
+    <div class="card dg" id="dragonCard" data-in="do" hidden>
+      <button type="button" class="dg-scene" id="dgScene" aria-label="용" onclick="dragon.poke()"><span class="dg-pet" id="dgPet"></span></button>
+      <button type="button" class="dg-row" onclick="dragon.hint()"><b id="dgLv">Lv. 0</b><small>EXP</small><span class="dg-exp"><span id="dgBar"></span></span><span class="dg-left" id="dgLeft" hidden></span></button>
+    </div>
+
     <div class="card" data-in="do">
       <h1>풀업 + 인클라인 프레스</h1>
       <p class="sub">풀업 끝 → 30초 휴식 · 프레스 끝 → 세트 +1, 75초 휴식</p>
@@ -688,6 +713,7 @@
       todayDay = dayOf(new Date());
       selectedDay = todayDay;
       try { useHistory(JSON.parse(localStorage.getItem(HIST_KEY) || '[]')); } catch (e) {}
+      try { dragon.start(); } catch (e) {}   // 용이 잘못돼도 기록은 할 수 있게
       viewMode = (st && st.viewMode) || 'auto';
       applyViewMode();
 
@@ -772,7 +798,7 @@
         if (date === todayStr() && TABS.includes(tab)) showTab(tab);
       } catch (e) {}
     }
-    function goTab(tab) {
+    function goTab(tab, dir) {   // dir: 밀어서 넘길 때 방향(1 다음, -1 이전)
       const now = document.body.dataset.tab;
       if (tab === now) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       tabScroll[now] = window.scrollY;
@@ -781,7 +807,7 @@
       const wrap = document.querySelector('.wrap');
       wrap.classList.remove('from-right', 'from-left');
       void wrap.offsetWidth;   // 연달아 넘겨도 움직임이 다시 시작되게
-      wrap.classList.add(TABS.indexOf(tab) > TABS.indexOf(now) ? 'from-right' : 'from-left');
+      wrap.classList.add((dir || TABS.indexOf(tab) - TABS.indexOf(now)) > 0 ? 'from-right' : 'from-left');
       window.scrollTo(0, tab === 'do' ? tabScroll.do || 0 : 0);   // 운동 중에 다른 탭을 봤다가 돌아오면 하던 자리로
     }
 
@@ -800,8 +826,8 @@
         const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, ms = Date.now() - swipe.at;
         swipe = null;
         if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2 || ms > 700) return;
-        const next = TABS[TABS.indexOf(document.body.dataset.tab) + (dx < 0 ? 1 : -1)];
-        if (next) goTab(next);
+        const dir = dx < 0 ? 1 : -1;
+        goTab(TABS[(TABS.indexOf(document.body.dataset.tab) + dir + TABS.length) % TABS.length], dir);   // 끝과 끝은 이어짐
       }, { passive: true });
     }
 
@@ -957,6 +983,195 @@
         `${tags.length ? `<div class="tag">${tags.join(' · ')}</div>` : ''}${memo ? `<div class="memo">${esc(memo)}</div>` : ''}</div>`;
     }
 
+    /* ---------- 용 키우기 ----------
+       레벨 = 용이 들어온 뒤로 운동한 날 수. 하루에 여러 번 저장해도 1, 쉬어도 안 깎임.
+       서버는 최근 200줄만 주므로 센 날짜를 폰에도 두고 합침.
+       새 단계 그림이 생기면 dragon.png에 칸을 더하고 ART와 pose에 넣음. 그림이 없는 단계는 마지막 그림을 그대로 씀 */
+    const dragon = (() => {
+      const SINCE = '2026-12-30 15:03:00';   // 앱에 올린 시각. 이보다 먼저 저장한 기록은 안 셈
+      const EVOLVE = [0, 1, 3, 7, 14, 25, 40, 60, 80, 100, 120, 140, 160, 180];
+      const ART = 2;                         // 그림이 있는 마지막 단계
+      const DAYS_KEY = 'workout.dragonDays';
+      const CW = 76, CH = 56, COLS = 8;
+      const SIT = 0, WALK = [1, 2, 3, 4, 5, 6, 7, 8], OPEN = 9, NOD = 10, SHUT = 11, PEEP = 12, LOOK = 13, LIE = [14, 15];
+      const EGG = 18, HEAD = [21, 22, 23, 24, 25, 26];   // HEAD: 얼굴 내밈 → 껍질 속으로 숨음
+      const scaleOf = f => f >= 21 ? 1.5 : f >= 14 ? 2.5 : 2;   // 원본마다 도트 크기가 달라 맞춤
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let days = null, x = null, face = -1, hintId = null, run = 0, busy = false, seen = true, parked = [];
+      const level = () => days.length;
+      const stageOf = n => EVOLVE.filter(e => n >= e).length - 1;
+      const artOf = n => Math.min(stageOf(n), ART);
+      const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d);
+      const trained = r => [].concat(r.press || [], r.pullup || []).some(n => n > 0);
+      const didToday = () => days.includes(todayStr()) || history.some(h => h.date === todayStr() && trained(h));
+
+      function counted(rows) {
+        return [...new Set(rows.filter(r => isDay(r.date) && r.date >= SINCE.slice(0, 10) && String(r.ts) >= SINCE && trained(r)).map(r => r.date))];
+      }
+      function keep(list) {
+        days = [...new Set(list)].sort();
+        try { localStorage.setItem(DAYS_KEY, JSON.stringify(days)); } catch (e) {}
+      }
+
+      /* 그리기 */
+      function draw(f) {
+        const s = scaleOf(f), W = $('dgScene').clientWidth || 300, p = $('dgPet').style;
+        if (x === null) x = W / 2;
+        x = Math.max(54, Math.min(W - 54, x));
+        p.width = CW * s + 'px'; p.height = CH * s + 'px';
+        p.backgroundSize = CW * COLS * s + 'px auto';
+        p.backgroundPosition = `${-(f % COLS) * CW * s}px ${-Math.floor(f / COLS) * CH * s}px`;
+        p.transform = `translateX(${Math.round(x - CW * s / 2)}px) scaleX(${f >= 9 && f !== LOOK && f < 14 || f < 9 ? -face : 1})`;
+      }
+      function meter(n) {
+        const s = stageOf(n), from = EVOLVE[s], to = EVOLVE[s + 1];
+        $('dgLv').textContent = 'Lv. ' + n;
+        $('dgLeft').textContent = to ? `진화까지 ${to - n}번` : '다 자랐어요';
+        $('dgBar').style.width = to ? (n - from) / (to - from) * 100 + '%' : '100%';
+      }
+
+      /* 움직임: 새 움직임을 시작하면 앞의 것은 멈춤. 안 보일 때는 쉬어서 배터리를 아낌 */
+      const awakeScreen = () => !document.hidden && seen;
+      const wait = ms => new Promise(r => setTimeout(() => awakeScreen() ? r() : parked.push(r), ms));
+      const resume = () => { if (awakeScreen()) parked.splice(0).forEach(r => r()); };
+      const STOP = {};
+      function play(fn) {
+        const me = ++run;
+        const at = async (f, ms) => { if (f !== null) draw(f); await wait(ms); if (me !== run) throw STOP; };
+        fn(at).catch(e => { if (e !== STOP) console.error(e); });
+      }
+      const rand = (a, b) => a + Math.random() * (b - a);
+
+      async function wobble(at, times) {
+        for (let i = 0; i < times; i++) for (const d of [1, 2, 1, 0, -1, -2, -1, 0]) await at(EGG + d, 90);
+      }
+      async function sleeping(at) {
+        const a = artOf(level());
+        for (;;) {
+          if (a === 0) { await at(EGG, rand(1800, 4000)); await wobble(at, 1); await at(EGG, 250); await wobble(at, 1); }
+          else if (a === 1) { await at(HEAD[5], 1100); await at(HEAD[4], 900); }
+          else { await at(LIE[0], 1100); await at(LIE[1], 900); }
+        }
+      }
+      async function peek(at, list, ms) { for (const f of list) await at(f, ms); }
+      const up = [...HEAD].reverse();
+      async function roaming(at) {
+        if (artOf(level()) < 2) {
+          for (;;) {
+            for (let i = 0; i < 3; i++) { await at(HEAD[0], rand(900, 1600)); await at(HEAD[1], 500); }
+            await peek(at, HEAD, 90); await at(HEAD[5], 500); await peek(at, up, 90);
+          }
+        }
+        for (;;) {
+          const W = $('dgScene').clientWidth || 300;
+          let to = rand(54, W - 54);
+          if (Math.abs(to - x) < 60) to = x < W / 2 ? W - 54 : 54;
+          face = to < x ? -1 : 1;
+          await at(SIT, 350);
+          for (let i = 0; Math.abs(to - x) > 4; i++) { x += face * 4; await at(WALK[i % 8], 110); }
+          for (let i = 0, n = Math.round(rand(2, 4)); i < n; i++) { await at(SIT, rand(900, 1700)); await at(SHUT, 150); }
+          await at(SIT, 700);
+          if (Math.random() < .35) await at(LOOK, 1500);
+        }
+      }
+      function live() {
+        face = -1;
+        if (calm) { run++; draw(still()); return; }
+        play(didToday() && level() ? roaming : sleeping);
+      }
+      function still() {
+        const a = artOf(level()), on = didToday() && level();
+        return a === 0 ? EGG : a === 1 ? (on ? HEAD[0] : HEAD[5]) : on ? SIT : LIE[0];
+      }
+
+      // 자다가 깸: 1단계는 껍질에서 얼굴을 내밀고, 2단계는 앉아서 졸다가 눈을 뜸
+      async function wake(at, a) {
+        if (a === 0) { await at(EGG, 300); await wobble(at, 3); }
+        else if (a === 1) { await at(HEAD[5], 400); await peek(at, [HEAD[4], HEAD[3]], 160); await at(HEAD[3], 500); await peek(at, up.slice(3), 160); }
+        else { await at(LIE[0], 400); await at(SHUT, 650); await at(PEEP, 220); await at(SHUT, 450); await at(PEEP, 500); await at(OPEN, 400); }
+      }
+      function bump(n, full) {
+        meter(n);
+        if (full) $('dgBar').style.width = '100%';
+        const b = $('dgLv'); b.classList.remove('up'); void b.offsetWidth; b.classList.add('up');
+      }
+
+      return {
+        start() {
+          try { const v = JSON.parse(localStorage.getItem(DAYS_KEY)); if (Array.isArray(v)) days = v.filter(isDay); } catch (e) {}
+          if (!days && historyLoaded) keep(counted(history));
+          if ('IntersectionObserver' in window) new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; resume(); }).observe($('dgScene'));
+          document.addEventListener('visibilitychange', resume);
+          $('dgLv').addEventListener('animationend', e => e.target.classList.remove('up'));
+          if (days) this.show();
+        },
+        show() { busy = false; $('dragonCard').hidden = false; meter(level()); this.fit(); live(); },
+        // 바를 누르면 남은 횟수가 잠깐 보임
+        hint() {
+          $('dgLeft').hidden = false;
+          clearTimeout(hintId);
+          hintId = setTimeout(() => { $('dgLeft').hidden = true; }, 2000);
+        },
+        // 운동 중(첫 세트부터 저장 전까지)에는 한 줄로 접음. 접히고 펴져도 누르던 버튼은 제자리에 있게 스크롤을 맞춤
+        fit() {
+          if (!days) return;
+          const doing = completedSets > 0 || $('actualPullupReps').value.trim() !== '';
+          const mini = doing && !days.includes(todayStr()) && getCurrentSignature() !== lastSavedSignature;
+          const card = $('dragonCard'), root = document.documentElement;
+          if (card.classList.contains('mini') === mini) return;
+          root.style.overflowAnchor = 'none';
+          const y = $('setNum').getBoundingClientRect().top;
+          card.classList.toggle('mini', mini);
+          if (document.body.dataset.tab === 'do') window.scrollBy(0, $('setNum').getBoundingClientRect().top - y);
+          requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowAnchor = ''; }));
+        },
+        // 시트에서 받은 기록으로 다시 셈. 200줄이 꽉 찼으면 그보다 오래된 날은 폰에 둔 것을 씀
+        sync(rows) {
+          const had = days, oldest = rows.reduce((m, r) => r.date < m ? r.date : m, '9999');
+          keep(counted(rows).concat(rows.length >= 200 ? (had || []).filter(d => d < oldest) : []));
+          if (!had || had.length !== days.length) this.show();
+        },
+        // 방금 저장한 날이 새 날이면 레벨이 오르고 깨어남
+        saved(p) {
+          const n = t => (String(t).match(/\d+/g) || []).map(Number);
+          if (!days || days.includes(p.workoutDate) || !isDay(p.workoutDate) || p.workoutDate < SINCE.slice(0, 10) || !trained({ press: n(p.actualPressReps), pullup: n(p.actualPullupReps) })) return;
+          const before = level(), a0 = artOf(before);
+          keep(days.concat(p.workoutDate));
+          const now = level(), a1 = artOf(now), grew = stageOf(now) > stageOf(before);
+          if (document.body.dataset.tab === 'do') window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+          if (calm) { bump(now); live(); return; }
+          busy = true;
+          play(async at => {
+            await at(null, 350);
+            await wake(at, a0);
+            bump(now, grew);
+            await at(null, 750);
+            if (a1 !== a0) {
+              const pet = $('dgPet').classList, next = a1 === 1 ? HEAD[0] : LOOK, old = a0 === 0 ? EGG : HEAD[0];
+              try { for (const f of [old, next, old, next]) { pet.add('flash'); await at(f, 130); pet.remove('flash'); await at(f, 90); } } finally { pet.remove('flash'); }
+              await at(next, 1300);
+            }
+            meter(now);
+            busy = false;
+            live();
+          });
+        },
+        poke() {
+          if (!days || calm || busy) return;   // 깨어나는 중에는 끝까지 보여 줌
+          const a = artOf(level()), on = didToday() && level();
+          play(async at => {
+            if (a === 0) await wobble(at, 2);
+            else if (a === 1 && on) { await at(HEAD[3], 120); await at(HEAD[0], 1500); }
+            else if (a === 1) { await peek(at, [HEAD[4], HEAD[3]], 130); await at(HEAD[3], 900); await peek(at, [HEAD[4]], 130); }
+            else if (on) await at(LOOK, 1800);
+            else { await at(SHUT, 350); await at(PEEP, 800); await at(SHUT, 700); }
+            live();
+          });
+        }
+      };
+    })();
+
     /* ---------- 기록 기반 자동 추천 ---------- */
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     let judgeAsked = '';     // 같은 메모를 거듭 묻지 않게 마지막으로 부탁한 기록
@@ -1066,6 +1281,7 @@
       google.script.run
         .withSuccessHandler(rows => {
           useHistory(rows || []);
+          try { dragon.sync(rows || []); } catch (e) {}
           try { localStorage.setItem(HIST_KEY, JSON.stringify(history.slice(-120))); } catch (e) {}
           restoring = true;
           renderRoutine();
@@ -1578,6 +1794,7 @@
         btn.textContent = alreadySavedSame ? '저장됨 (고치면 다시 저장 가능)' : '시트에 기록 저장';
       }
       persist();
+      try { dragon.fit(); } catch (e) {}
     }
 
     function onFormChanged() {
@@ -1652,6 +1869,7 @@
           status.style.color = res.duplicate ? '#fde68a' : '#86efac';
           status.textContent = res.message;
           $('toEndBtn').hidden = $('stretchCard').hidden;   // 오늘 스트레칭을 이미 했으면 안 보여 줌
+          try { dragon.saved(payload); } catch (e) {}
           loadHistory();
         })
         .withFailureHandler(err => {
