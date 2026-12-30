@@ -357,6 +357,8 @@
       </div>
 
       <div class="remind" id="remindRow" hidden><span id="remindText">저녁 6시 20분 운동 알림</span><button type="button" class="link-btn" id="remindBtn" onclick="remind.on()">알림 켜기</button></div>
+      <div class="remind" id="petRow" hidden><span>홈 화면에 용 놓기</span><button type="button" class="link-btn" onclick="phone.pin()">놓기</button></div>
+      <div class="remind" id="apkRow" hidden><span>새 버전이 나왔어요</span><button type="button" class="link-btn" onclick="phone.update()">받기</button></div>
 
       <div class="day-tabs" id="dayTabs"></div>
       <div class="routine-box" id="routineDetail"></div>
@@ -512,6 +514,7 @@
   #pwaSetup button.go { background: #4f8cff; border-color: #4f8cff; font-weight: 600; }
   #pwaSetup .msg { min-height: 20px; margin-top: 10px; font-size: 13.5px; color: #fca5a5; }
   .pwa-foot { text-align: center; padding: 28px 0 6px; }
+  .pwa-foot button + button { margin-left: 18px; }
   .pwa-foot button { background: none; border: 0; color: #7d8aa3; font-size: 13px; text-decoration: underline; font-family: inherit; }
 </style>
 <div id="pwaSetup"><div class="box">
@@ -522,7 +525,7 @@
   <div class="msg" id="pwaMsg"></div>
   <div class="btns"><button type="button" id="pwaCancel">닫기</button><button type="button" class="go" id="pwaSave">연결</button></div>
 </div></div>
-<div class="pwa-foot" data-in="log"><button type="button" id="pwaOpen">앱 연결 설정</button></div>
+<div class="pwa-foot" data-in="log"><button type="button" id="pwaOpen">앱 연결 설정</button><button type="button" id="apkMove" hidden>새 앱으로 옮기기</button></div>
 <script>
 (function () {
   const APP = 'workout';
@@ -573,6 +576,21 @@
     el('pwaSetup').style.display = 'flex';
   }
   el('pwaOpen').onclick = () => show('');
+
+  /* 웹앱 → 안드로이드 앱(APK)으로 연결 값과 이 폰에만 있던 설정을 넘김. 받는 앱을 정해 두어 다른 앱은 못 받음 */
+  const native = window.WorkoutApp, MOVE = ['workout.dayKg', 'workout.notes', 'workout.accDoneOn', 'workout.stretchDoneOn', 'workout.dragonDays'];
+  let moved = null;
+  if (!native && /Android/.test(navigator.userAgent) && get().url && get().key) {
+    el('apkMove').hidden = false;
+    el('apkMove').onclick = () => {
+      const c = get(), keep = {};
+      for (const k of MOVE) { const v = localStorage.getItem(k); if (v) keep[k] = v; }
+      const send = more => 'intent://setup#Intent;scheme=workoutapp;package=com.twkim.workout;S.data=' + encodeURIComponent(JSON.stringify({ url: c.url, key: c.key, keep: more })) + ';end';
+      let to = send(keep);
+      if (to.length > 60000) { delete keep['workout.notes']; to = send(keep); }
+      location.href = to;
+    };
+  }
   el('pwaCancel').onclick = () => { el('pwaSetup').style.display = 'none'; };
   el('pwaSave').onclick = async () => {
     const url = el('pwaUrl').value.trim(), key = el('pwaKey').value.trim();
@@ -582,11 +600,20 @@
     try {
       await post(url, key, 'ping', []);
       localStorage.setItem(KU, url); localStorage.setItem(KK, key);
+      if (moved) for (const k of MOVE) if (typeof moved[k] === 'string' && !localStorage.getItem(k)) localStorage.setItem(k, moved[k]);
       location.reload();
     } catch (e) { el('pwaMsg').style.color = '#fca5a5'; el('pwaMsg').textContent = e.message; }
   };
   const c0 = get();
   if (c0.url && c0.key) openReady(); else show('');
+  if (native) try {
+    const d = JSON.parse(native.setup() || 'null');
+    if (d && URL_RE.test(d.url) && d.key && (d.url !== c0.url || d.key !== c0.key)) {
+      show('쓰던 앱에서 가져왔어요. 연결을 누르세요.');
+      el('pwaMsg').style.color = '#86efac';
+      el('pwaUrl').value = d.url; el('pwaKey').value = d.key; moved = d.keep || {};
+    }
+  } catch (e) {}
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
@@ -722,7 +749,7 @@
 
       openedOn = todayStr();
       restoreTab();
-      try { remind.row(); } catch (e) {}
+      try { remind.row(); phone.row(); } catch (e) {}
       setupSwipe();
       todayDay = dayOf(new Date());
       selectedDay = todayDay;
@@ -1032,12 +1059,15 @@
         q.drawImage(c, l, t, r - l, b - t, (192 - W) >> 1, (192 - H) >> 1, W, H);
         await (await caches.open(NOTE)).put('icon', new Response(o.toDataURL()));
       }
-      function row() { $('remindRow').hidden = !can || Notification.permission === 'denied' || (Notification.permission === 'granted' && !!saved()); }
+      const app = window.WorkoutApp;
+      window.onAppRemind = ok => { $('remindBtn').disabled = false; if (!ok) { say('알림이 막혀 있어요. 폰 설정의 앱 알림에서 켤 수 있어요'); return; } $('remindBtn').hidden = true; say('켰어요. 저녁 6시 20분까지 운동 기록이 없으면 와요'); setTimeout(row, 8000); };
+      function row() { if (app) { $('remindRow').hidden = app.reminding(); return; } $('remindRow').hidden = !can || Notification.permission === 'denied' || (Notification.permission === 'granted' && !!saved()); }
 
       return {
         row,
         async on() {
           const btn = $('remindBtn'); btn.disabled = true;
+          if (app) { app.remind(true); return; }
           try {
             if (await Notification.requestPermission() !== 'granted') { say('알림이 막혀 있어요. 폰 설정의 앱 알림에서 켤 수 있어요'); return; }
             say('켜는 중이에요');
@@ -1062,6 +1092,18 @@
         }
       };
     })();
+
+    /* ---------- 안드로이드 앱(APK)에서만 ---------- */
+    const APK_CODE = 1;   // workout/android 의 versionCode. 새 APK를 올리면 같이 올림
+    const phone = {
+      row() {
+        const app = window.WorkoutApp; if (!app) return;
+        try { $('petRow').hidden = app.hasWidget(); $('apkRow').hidden = app.version() >= APK_CODE; } catch (e) {}
+      },
+      pin() { WorkoutApp.pin(); },
+      update() { WorkoutApp.open('https://github.com/TWkim9777/apps/releases/download/workout-app/workout.apk'); }
+    };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) phone.row(); });
 
     /* ---------- 용 키우기 ----------
        레벨 = 용이 들어온 뒤로 운동한 날 수. 하루에 여러 번 저장해도 1, 쉬어도 안 깎임.
@@ -1091,6 +1133,8 @@
       const artOf = n => Math.min(stageOf(n), ART);
       const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d);
       const trained = r => [].concat(r.press || [], r.pullup || []).some(n => n > 0);
+      // 안드로이드 앱이면 홈 화면 용 위젯에 레벨과 오늘 했는지를 알려 줌
+      const tell = () => { try { if (days && historyLoaded && window.WorkoutApp) WorkoutApp.dragon(level(), didToday(), todayStr()); } catch (e) {} };
       const didToday = () => days.includes(todayStr()) || history.some(h => h.date === todayStr() && trained(h));
 
       function counted(rows) {
@@ -1339,6 +1383,7 @@
           const had = days, oldest = rows.reduce((m, r) => r.date < m ? r.date : m, '9999');
           keep(counted(rows).concat(rows.length >= 200 ? (had || []).filter(d => d < oldest) : []));
           if (!had || had.length !== days.length) this.show();
+          tell();
         },
         // 방금 저장한 날이 새 날이면 레벨이 오르고 깨어남
         saved(p) {
@@ -1346,6 +1391,7 @@
           if (!days || days.includes(p.workoutDate) || !isDay(p.workoutDate) || p.workoutDate < SINCE.slice(0, 10) || !trained({ press: n(p.actualPressReps), pullup: n(p.actualPullupReps) })) return;
           const before = level(), a0 = artOf(before);
           keep(days.concat(p.workoutDate));
+          tell();
           const after = level(), a1 = artOf(after), grew = stageOf(after) > stageOf(before);
           if (document.body.dataset.tab === 'do') window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
           if (calm) { bump(after); live(); return; }
@@ -2017,15 +2063,17 @@
     }
 
     function openLogSheet() {
+      if (cachedSheetUrl && window.WorkoutApp) { WorkoutApp.open(cachedSheetUrl); return; }
       if (cachedSheetUrl) {
         window.open(cachedSheetUrl, '_blank', 'noopener');
         return;
       }
-      const win = window.open('about:blank', '_blank');
+      const win = window.WorkoutApp ? null : window.open('about:blank', '_blank');
       google.script.run
         .withSuccessHandler(url => {
           cachedSheetUrl = url;
-          if (win) win.location.href = url;
+          if (window.WorkoutApp) WorkoutApp.open(url);
+          else if (win) win.location.href = url;
           else window.open(url, '_blank', 'noopener');
         })
         .withFailureHandler(err => {

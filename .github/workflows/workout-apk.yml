@@ -1,0 +1,97 @@
+# 운동 앱(APK). main에 올리면 배포판을, workout-apk-test 가지에 올리면 가상 폰 시험을 한다
+name: 운동 앱 APK
+on:
+  push:
+    branches: [main, workout-apk-test]
+    paths: ['workout/android/**', '.github/workflows/workout-apk.yml']
+permissions:
+  contents: write
+concurrency:
+  group: workout-apk-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: workout/android
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KEY_TITLE: 운동 앱 서명 키 (지우지 마세요)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      # 덮어 깔려면 늘 같은 키로 서명해야 한다. 키는 저장소 주인만 보이는 '임시 저장' 릴리스에 둔다
+      - name: 서명 키
+        run: |
+          api="repos/$GITHUB_REPOSITORY/releases"
+          id=$(gh api "$api?per_page=100" --jq ".[]|select(.draft and .name==env.KEY_TITLE)|.id" | head -1)
+          cd "$RUNNER_TEMP"
+          if [ -z "$id" ]; then
+            if gh api "$api/tags/workout-app" >/dev/null 2>&1; then echo "::error::배포한 앱이 있는데 서명 키가 없습니다"; exit 1; fi
+            pass=$(openssl rand -hex 20); echo "::add-mask::$pass"
+            keytool -genkeypair -keystore workout.keystore -storetype PKCS12 -alias workout -keyalg RSA -keysize 3072 -validity 20000 -storepass "$pass" -keypass "$pass" -dname "CN=Workout" 2>/dev/null
+            printf %s "$pass" > pass.txt; tar cf key.tar workout.keystore pass.txt
+            id=$(gh api "$api" -f tag_name=workout-signing-key -f name="$KEY_TITLE" -F draft=true --jq .id)
+            curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/x-tar" --data-binary @key.tar "https://uploads.github.com/$api/$id/assets?name=key.tar" >/dev/null
+          else
+            asset=$(gh api "$api/$id/assets" --jq '.[]|select(.name=="key.tar")|.id')
+            gh api -H "Accept: application/octet-stream" "$api/assets/$asset" > key.tar
+            tar xf key.tar
+          fi
+          pass=$(cat pass.txt); echo "::add-mask::$pass"
+          echo "KEYSTORE=$RUNNER_TEMP/workout.keystore" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASS=$pass" >> "$GITHUB_ENV"
+      - run: gradle assembleRelease --no-daemon -q
+      - name: 올리기
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk workout.apk
+          "$ANDROID_HOME"/build-tools/34.0.0/apksigner verify --print-certs workout.apk | grep SHA-256
+          "$ANDROID_HOME"/build-tools/34.0.0/aapt2 dump badging workout.apk | head -1
+          gh release view workout-app >/dev/null 2>&1 || gh release create workout-app --title "운동 앱 (안드로이드)" --notes "workout.apk를 받아 설치하세요."
+          gh release upload workout-app workout.apk --clobber
+  test:
+    if: github.ref == 'refs/heads/workout-apk-test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: 빌드
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          set -o pipefail
+          TEST_SITE=http://localhost:8000/workout/ gradle assembleDebug --no-daemon 2>&1 | tail -80 | tee "$RUNNER_TEMP/out/build.txt"
+      - name: 가상 폰 준비
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          mkdir -p "$RUNNER_TEMP/site"; cp -r .. "$RUNNER_TEMP/site/workout"
+          cat >> "$RUNNER_TEMP/site/workout/index.html" <<'X'
+          <script>let n=0;setInterval(async()=>{const t=await(await fetch('cmd.js?'+Date.now())).text(),i=t.indexOf('|');if(+t.slice(0,i)>n){n=+t.slice(0,i);try{eval(t.slice(i+1))}catch(e){console.error(e)}}},500)</script>
+          X
+          echo '0|' > "$RUNNER_TEMP/site/workout/cmd.js"; rm "$RUNNER_TEMP/site/workout/sw.js"
+          (cd "$RUNNER_TEMP/site" && nohup python3 -m http.server 8000 >/dev/null 2>&1 &)
+      - name: 시험
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: workout/android
+          script: adb install -g app/build/outputs/apk/debug/app-debug.apk && OUT=$RUNNER_TEMP/out SITE=$RUNNER_TEMP/site/workout python3 test/run.py > $RUNNER_TEMP/out/run.txt 2>&1
+      - name: 결과를 workout-apk-out 가지에 둠
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/out"; git init -q -b out; git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "시험 결과"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" out:workout-apk-out

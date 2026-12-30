@@ -1,0 +1,45 @@
+"""가상 폰에서 위젯과 앱을 돌려 보고 화면을 out/ 에 남긴다"""
+import os, re, subprocess, time, pathlib
+OUT = pathlib.Path(os.environ['OUT']); SITE = pathlib.Path(os.environ['SITE']); PKG = 'com.twkim.workout'
+def adb(*a, **k): return subprocess.run(['adb', *a], capture_output=True, timeout=90, **k)
+def sh(cmd): r = adb('shell', cmd); return (r.stdout + r.stderr).decode(errors='replace')
+def shot(name): (OUT / f'{name}.png').write_bytes(adb('exec-out', 'screencap', '-p').stdout)
+def many(name, n): [shot(f'{name}-{i}') for i in range(n)]
+seq = 0
+def js(code):
+    global seq; seq += 1
+    (SITE / 'cmd.js').write_text(f'{seq}|{code}', encoding='utf-8'); time.sleep(2.5)
+def nodes():
+    sh('uiautomator dump /sdcard/u.xml'); x = sh('cat /sdcard/u.xml')
+    return [(re.search(r'text="([^"]*)"', n)[1], re.search(r'content-desc="([^"]*)"', n)[1], [int(v) for v in re.findall(r'\d+', re.search(r'bounds="([^"]*)"', n)[1])]) for n in re.findall(r'<node [^>]*>', x)]
+def tap(word):
+    for t, c, b in nodes():
+        if word.lower() in (t + '|' + c).lower():
+            sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); return True
+    print('못 찾음:', word, [n[:2] for n in nodes() if n[0] or n[1]]); return False
+
+adb('reverse', 'tcp:8000', 'tcp:8000'); sh('settings put global window_animation_scale 0'); sh('cmd uimode night yes')
+for name, ex in {'egg': '--ei level 0', 'shell-sleep': '--ei level 1', 'shell-awake': '--ei level 2 --ez done true', 'sleep': '--ei level 4', 'poke': '--ei level 4 --ez poke true',
+                 'awake': '--ei level 5 --ez done true', 'play': '--ei level 188 --ez done true --ez poke true'}.items():
+    sh(f'am force-stop {PKG}'); print(name, sh(f'am start -W -n {PKG}/.WidgetTest {ex}').strip().splitlines()[-1:]); time.sleep(2); many(name, 5)
+sh(f'pm clear {PKG}')
+sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS')
+print(sh(f'am start -W -n {PKG}/.MainActivity')); time.sleep(8); shot('app-1')
+js("document.title='x'; WorkoutApp.pin()"); time.sleep(2); shot('pin')
+tap('add automatically') or tap('add to home') or tap('add'); time.sleep(3)
+sh('input keyevent HOME'); time.sleep(3); shot('home-0-처음')
+sh(f'am start -n {PKG}/.MainActivity'); time.sleep(2)
+js("WorkoutApp.dragon(4,false,new Date().toLocaleDateString('sv'))"); sh('input keyevent HOME'); time.sleep(2); many('home-1-sleep', 4)
+sh('input tap 280 470'); time.sleep(.5); many('home-2-poke', 6); time.sleep(5); shot('home-3-back')
+sh(f'am start -n {PKG}/.MainActivity'); time.sleep(2)
+js("WorkoutApp.dragon(5,true,new Date().toLocaleDateString('sv'))"); sh('input keyevent HOME'); time.sleep(2); many('home-4-awake', 8)
+sh('input keyevent SLEEP'); time.sleep(1); sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); time.sleep(2); many('home-5-afterlock', 3)
+sh('input tap 440 730'); time.sleep(3); shot('app-2')
+DATA = '{"url":"https://script.google.com/macros/s/AAA/exec","key":"abc","keep":{}}'
+print(sh("am start -a android.intent.action.VIEW -d workoutapp://setup -p " + PKG + " --es data '" + DATA + "'")); time.sleep(4); shot('setup')
+js("WorkoutApp.dragon(6,true,new Date().toLocaleDateString('sv'));WorkoutApp.remind(true)"); sh('input keyevent HOME'); adb('root'); time.sleep(4); adb('wait-for-device')
+print(sh('settings put global auto_time 0; date'), sh("date $(date +%m%d)2359$(date +%Y).50")); shot('clock-0'); time.sleep(25); print(sh('date')); shot('clock-1-midnight')
+print(sh("date $(date +%m%d)1819$(date +%Y).50")); time.sleep(20); sh('cmd statusbar expand-notifications'); time.sleep(2); shot('clock-2-remind'); sh('cmd statusbar collapse'); time.sleep(1); shot('clock-3-evening')
+print('위젯 상태', sh('dumpsys appwidget | grep -A12 "com.twkim" | head -40'))
+print('알람', sh('dumpsys alarm | grep -B1 -A4 "com.twkim" | head -40'))
+(OUT / 'logcat.txt').write_text(sh('logcat -d -v brief | grep -iE "twkim|DragonWidget|AndroidRuntime|RemoteViews|AppWidget" | tail -150'), encoding='utf-8')
