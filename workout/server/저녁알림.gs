@@ -72,7 +72,7 @@ function pushKey_() {
     const again = props.getProperty('PUSH_KEY');
     if (again) return JSON.parse(again);
     const seed = [1, 2, 3, 4].map(() => Utilities.getUuid()).join('');
-    const d = big_(sha256_(seed)) % (P256.n - 1n) + 1n, q = mul_(d);
+    const d = big_(sha256_(seed)) % (P256.n - B1) + B1, q = mul_(d);
     const key = { priv: d.toString(16), pub: b64url_([4].concat(bytes_(q[0]), bytes_(q[1]))) };
     props.setProperty('PUSH_KEY', JSON.stringify(key));
     return key;
@@ -80,24 +80,26 @@ function pushKey_() {
 }
 
 /* ES256 서명 (Apps Script에 없는 기능이라 직접 계산) */
+// 편집기가 1n 같은 표기를 못 읽어서 이름으로 둠
+const [B0, B1, B2, B3, B4, B8] = [0, 1, 2, 3, 4, 8].map(v => BigInt(v));
 const P256 = {
-  p: 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn,
-  n: 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n,
-  g: [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n,
-      0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n]
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  g: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+      BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')]
 };
-const mod_ = (a, m) => { const r = a % m; return r < 0n ? r + m : r; };
+const mod_ = (a, m) => { const r = a % m; return r < B0 ? r + m : r; };
 function inv_(a, m) {
-  let r0 = m, r1 = mod_(a, m), t0 = 0n, t1 = 1n;
+  let r0 = m, r1 = mod_(a, m), t0 = B0, t1 = B1;
   while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [t0, t1] = [t1, t0 - q * t1]; }
   return mod_(t0, m);
 }
 function dbl_(P) {
   const m = P256.p, [X, Y, Z] = P;
-  if (!Y) return [0n, 1n, 0n];
-  const YY = Y * Y % m, S = 4n * X * YY % m, ZZ = Z * Z % m, M = 3n * mod_(X - ZZ, m) * (X + ZZ) % m;
-  const X3 = mod_(M * M - 2n * S, m);
-  return [X3, mod_(M * (S - X3) - 8n * YY * YY, m), 2n * Y * Z % m];
+  if (!Y) return [B0, B1, B0];
+  const YY = Y * Y % m, S = B4 * X * YY % m, ZZ = Z * Z % m, M = B3 * mod_(X - ZZ, m) * (X + ZZ) % m;
+  const X3 = mod_(M * M - B2 * S, m);
+  return [X3, mod_(M * (S - X3) - B8 * YY * YY, m), B2 * Y * Z % m];
 }
 function add_(P, Q) {
   const m = P256.p;
@@ -105,13 +107,13 @@ function add_(P, Q) {
   if (!Q[2]) return P;
   const [X1, Y1, Z1] = P, [X2, Y2, Z2] = Q, A = Z1 * Z1 % m, B = Z2 * Z2 % m;
   const U1 = X1 * B % m, S1 = Y1 * Z2 * B % m, H = mod_(X2 * A - U1, m), R = mod_(Y2 * Z1 * A - S1, m);
-  if (!H) return R ? [0n, 1n, 0n] : dbl_(P);
-  const HH = H * H % m, HHH = H * HH % m, V = U1 * HH % m, X3 = mod_(R * R - HHH - 2n * V, m);
+  if (!H) return R ? [B0, B1, B0] : dbl_(P);
+  const HH = H * H % m, HHH = H * HH % m, V = U1 * HH % m, X3 = mod_(R * R - HHH - B2 * V, m);
   return [X3, mod_(R * (V - X3) - S1 * HHH, m), H * Z1 * Z2 % m];
 }
 function mul_(k) {
-  let R = [0n, 1n, 0n], P = [P256.g[0], P256.g[1], 1n];
-  for (; k; k >>= 1n) { if (k & 1n) R = add_(R, P); P = dbl_(P); }
+  let R = [B0, B1, B0], P = [P256.g[0], P256.g[1], B1];
+  for (; k; k >>= B1) { if (k & B1) R = add_(R, P); P = dbl_(P); }
   const zi = inv_(R[2], P256.p), z2 = zi * zi % P256.p;
   return [R[0] * z2 % P256.p, R[1] * z2 * zi % P256.p];
 }
