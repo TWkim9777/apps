@@ -15,6 +15,8 @@
       var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'light' ? '#f3f5f9' : '#0f1218';
     })();
   </script>
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -387,7 +389,7 @@
   <div id="v-rebal" class="wrap cols hidden" style="gap:12px">
    <div class="col">
     <div class="card" style="order:0">
-      <h2><span>내 자산<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">큰 숫자는 IRP·SCHD를 뺀 값이고, '전체'는 IRP까지 넣은 값이에요. 배당과 아래 비중은 전체 기준이에요.<br>자산 시트 대시보드 값 그대로예요. 시세는 구글 파이낸스라 최대 20분 늦을 수 있어요. 수익률은 넣은 원금 대비, 배당은 세후예요.<br>KOFR 분배금은 배당이 아니라 평균단가에서 뺐어요(분배금만큼 주가가 내려가서요).</span></span></span></h2>
+      <h2><span>내 자산<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">큰 숫자는 IRP·SCHD를 뺀 값이고, '전체'는 IRP까지 넣은 값이에요. 배당과 아래 비중은 전체 기준이에요.<br>자산 시트 대시보드 값 그대로예요. 시세는 구글 파이낸스라 최대 20분 늦을 수 있어요. 수익률은 넣은 원금 대비, 배당은 세후예요.<br>KOFR 분배금은 배당이 아니라 평균단가에서 뺐어요(분배금만큼 주가가 내려가서요).</span></span></span><span class="sub" id="pfState" style="font-weight:400;text-align:right"></span></h2>
       <div id="sumBox"><div class="loading">자산 시트 읽는 중…</div></div>
     </div>
     <div class="card" style="order:0">
@@ -498,7 +500,7 @@
     await ready;
     const c = get();
     try { return await post(c.url, c.key, fn, args); }
-    catch (e) { if (e.auth) show('비밀 키가 맞지 않아요. 다시 넣어 주세요.'); throw e; }
+    catch (e) { if (e.auth) { if (window.clearSaved) clearSaved(); show('비밀 키가 맞지 않아요. 다시 넣어 주세요.'); } throw e; }
   }
 
   function runner(ok, fail, uo) {
@@ -562,10 +564,28 @@
   const man = n => { const v = Math.round(n / 10000); return Math.abs(n) >= 10000 ? v.toLocaleString('ko-KR') + '만' : won(n); };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms || 2600); }
+  const callQuiet = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
   function call(fn, ...args) {
-    return new Promise((res, rej) => google.script.run.withSuccessHandler(res)
-      .withFailureHandler(e => { toast(e.message || String(e), 5000); rej(e); })[fn](...args));
+    return callQuiet(fn, ...args).catch(e => { toast(e.message || String(e), 5000); throw e; });
   }
+
+  /* ───── 빠르게 열기: 마지막으로 읽은 내용을 이 기기에 두고 먼저 보여 준 뒤, 뒤에서 새로 읽어 바꿈 ─────
+     저장된 내용이 떠 있는 동안(…Stale)에는 고치기·저장을 막거나 새 내용을 기다림. 옛 값으로 덮어쓰지 않으려는 것 */
+  const Saved = (() => {
+    const who = () => { try { return localStorage.getItem('money.apiUrl') || ''; } catch (e) { return ''; } };
+    let db = null;
+    const open = () => db || (db = new Promise((ok, no) => { const q = indexedDB.open('money-saved', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('c'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }));
+    const run = async (mode, f) => { const d = await open(); return new Promise((ok, no) => {
+      const t = d.transaction('c', mode), r = f(t.objectStore('c')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); };
+    const get = async k => { try { const x = await run('readonly', o => o.get(k)); return x && x.who && x.who === who() ? { t: x.t, v: JSON.parse(x.s) } : null; } catch (e) { return null; } };
+    const put = async (k, v, t) => { try { await run('readwrite', o => o.put({ who: who(), t: t || Date.now(), s: JSON.stringify(v) }, k)); } catch (e) {} };
+    return { get: get, put: put,
+      patch: async (k, f) => { const c = await get(k); if (c) { f(c.v); await put(k, c.v, c.t); } },
+      clear: async () => { try { await run('readwrite', o => o.clear()); } catch (e) {} } };
+  })();
+  window.clearSaved = Saved.clear;
+  const whenS = t => { const k = x => new Date(x + 9 * 3600e3).toISOString(), a = k(t); return (a.slice(0, 10) === k(Date.now()).slice(0, 10) ? '' : +a.slice(5, 7) + '/' + +a.slice(8, 10) + ' ') + a.slice(11, 16); };
 
   /* ───── 상태 ───── */
   const F = { key: 0, date: 1, time: 2, type: 3, name: 4, amt: 5, pay: 6, val: 7, grp: 8, sub: 9, item: 10, st: 11, why: 12, pair: 13, c1: 14, memo: 15, cand: 16 };   // cand: [그룹, 세부, 이유, 확실, 출처] (옛 서버는 없음)
@@ -581,24 +601,56 @@
     ['ledger', 'rules', 'rebal'].forEach(x => $('#v-' + x).classList.toggle('hidden', x !== v));
     try { localStorage.setItem('money.view', v); } catch (e) {}
     if (window.ordSync) ordSync(v);
-    if (v === 'rebal') { if (!PF) loadPortfolio(); else renderMonthly(); }
-    if (v === 'rules') loadRules();
+    if (v === 'rebal') { if (PF) renderMonthly(); if ((!PF || pfStale) && !pfBusy) loadPortfolio().catch(() => {}); }
+    if (v === 'rules') loadRules().catch(() => {});
     window.scrollTo(0, 0);
   }
 
-  async function loadLedger() {
-    L = await call('getLedger');
-    NAT = {}; Object.keys(L.groups).forEach(n => L.groups[n].forEach(g => NAT[g] = n));
+  // ledStale: 지금 보이는 게 저장된 내용인지, ledT: 그걸 읽은 때
+  let ledSeq = 0, ledStale = false, ledT = 0, ledFail = false, ledWait = null, ledBody = '', ledLast = '';
+  const bodyOf = x => JSON.stringify([x.rows, x.groups, x.ai, x.payOptions]);
+  function loadLedger() {
+    const me = ++ledSeq; ledFail = false; ledgerSub();
+    return ledWait = (async () => {
+      let r;
+      try { r = await call('getLedger'); }
+      catch (e) { if (me === ledSeq) { ledFail = true; ledgerSub(); } throw e; }
+      if (me !== ledSeq) return ledWait;   // 그 사이 저장해서 다시 읽는 중이면 그쪽 내용을 씀
+      Saved.put('getLedger', r);
+      showLedger(r, 0);
+      askCand();
+    })();
+  }
+  function ledgerSub() {
+    if (!L) { $('#topSub').textContent = ledFail ? '못 읽었어요. 앱을 다시 열어 주세요.' : '불러오는 중…'; return; }
+    const ms = L.rows.map(r => r[F.date].slice(0, 7)).sort();
+    $('#topSub').textContent = ledStale ? whenS(ledT) + '에 읽은 내용 · ' + (ledFail ? '새로 못 읽었어요' : '새로 읽는 중…')
+      : '거래 ' + L.rows.length.toLocaleString() + '건' + (ms.length ? ' · ' + ms[0] + ' ~ ' + ms[ms.length - 1] : '');
+  }
+  function showLedger(r, savedAt) {
+    const was = ledStale, body = bodyOf(r), same = L && body === ledBody;
+    L = r; ledBody = body; ledStale = !!savedAt; ledT = savedAt;
     $('#folderLink').href = L.folderUrl; $('#sheetLink').href = L.sheetUrl;
-    renderAuto(L.auto);
-    const months = L.rows.map(r => r[F.date].slice(0, 7)).sort();
-    if (!cursor) cursor = months.length ? months[months.length - 1] : new Date().toISOString().slice(0, 7);
-    $('#topSub').textContent = '거래 ' + L.rows.length.toLocaleString() + '건' + (months.length ? ' · ' + months[0] + ' ~ ' + months[months.length - 1] : '');
-    const gs = $('#grpSel');
+    renderAuto(L.auto); ledgerSub();
+    if (same) return;   // 바뀐 게 없으면 화면은 그대로 둠
+    NAT = {}; Object.keys(L.groups).forEach(n => L.groups[n].forEach(g => NAT[g] = n));
+    const last = L.rows.reduce((a, x) => { const k = x[F.date].slice(0, 7); return k > a ? k : a; }, '');
+    if (!cursor || (was && cursor === ledLast && last)) cursor = last || new Date().toISOString().slice(0, 7);
+    ledLast = last;
+    const gs = $('#grpSel'), keep = gs.value;
     gs.innerHTML = '<option value="">모든 그룹</option>' + Object.keys(L.groups).map(n =>
       '<optgroup label="' + n + '">' + L.groups[n].map(g => '<option>' + g + '</option>').join('') + '</optgroup>').join('');
+    gs.value = keep; if (gs.selectedIndex < 0) gs.value = '';
     render();
-    askCand();
+    if (PF && !$('#v-rebal').classList.contains('hidden')) renderMonthly();
+  }
+  // 저장된 내용이 떠 있을 때 고치려고 하면 새 내용이 올 때까지 기다림
+  async function ledgerReady() {
+    if (!L || !ledStale) return !!L;
+    toast('최신 내용을 확인하고 열게요…', 60000);
+    try { await (ledFail ? loadLedger() : ledWait); } catch (e) { return false; }
+    $('#toast').style.display = 'none';
+    return !ledStale;
   }
 
   /* ───── 기간 ───── */
@@ -819,7 +871,7 @@
       const n = await call('getLedger');
       const by = {}; n.rows.forEach(r => by[r[F.key]] = r[F.cand]);
       L.rows.forEach(r => { r[F.cand] = by[r[F.key]] || ''; });
-      L.ai = n.ai;
+      L.ai = n.ai; ledBody = bodyOf(L); Saved.put('getLedger', n);
     } catch (e) { }
     renderCheck();
   }
@@ -831,7 +883,8 @@
       await loadLedger();
     } catch (e) { } finally { if (btn) btn.disabled = false; }
   }
-  $('#btnCandAll').onclick = () => {
+  $('#btnCandAll').onclick = async () => {
+    if (!await ledgerReady()) return;
     if (!sureRows.length || !confirm('후보 ' + sureRows.length + '건을 그대로 넣을까요?')) return;
     applyCand(sureRows.slice(), $('#btnCandAll'));
   };
@@ -857,6 +910,7 @@
     $('#dfltList').innerHTML = list.map(r => txHtml(r, 'dflt')).join('');
   }
   $('#btnConfirmAll').onclick = async () => {
+    if (!await ledgerReady()) return;
     const P = periodOf(cursor);
     const keys = L.rows.filter(r => P.test(r[F.date]) && r[F.st] === '기본값').map(r => r[F.key]);
     if (!keys.length) return;
@@ -991,14 +1045,16 @@
       '<div class="t2">' + esc(sub) + '</div><div class="t2" style="text-align:right">' + esc(right) + '</div>' +
       (mode === 'check' && candOf(r) ? candHtml(candOf(r)) : '') + '</div>';
   }
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
     const fd = e.target.closest('[data-fold]');
     if (fd) { foldOpen = !foldOpen; render(); return; }
     const pk = e.target.closest('[data-ft]');
     if (pk) { setFocus(pk.dataset.ft, pk.dataset.fv, pk.dataset.fl || pk.dataset.fv); return; }
     const t = e.target.closest('.tx'); if (!t || !t.dataset.k) return;
-    const r = L.rows.find(x => x[F.key] === t.dataset.k); if (!r) return;
-    const ok = e.target.closest('[data-ok]');
+    const ok = e.target.closest('[data-ok]'), key = t.dataset.k, had = ok && L.rows.find(x => x[F.key] === key);
+    if (!await ledgerReady()) return;
+    const r = L.rows.find(x => x[F.key] === key); if (!r) return toast('그 사이 없어진 거래예요.');
+    if (ok && String(candOf(r)) !== String(had && had[F.cand])) return toast('그 사이 후보가 바뀌었어요. 다시 봐 주세요.');
     if (ok) { if (candOf(r)) applyCand([r], ok); return; }
     openEdit(r);
   });
@@ -1126,10 +1182,20 @@
   let RULES = null;
   $('#btnRules').onclick = () => showView('rules');
   $('#rulesBack').onclick = () => showView('ledger');
-  async function loadRules() {
-    $('#ruleList').innerHTML = '<div class="loading">불러오는 중…</div>';
-    RULES = await call('getRules');
-    renderRules();
+  let ruSeq = 0, ruStale = false, ruWait = null;
+  function loadRules() {
+    const me = ++ruSeq; ruStale = true;
+    if (!RULES) {
+      $('#ruleList').innerHTML = '<div class="loading">불러오는 중…</div>';
+      Saved.get('getRules').then(c => { if (c && !RULES) { RULES = c.v; renderRules(); } }).catch(() => {});
+    }
+    return ruWait = (async () => {
+      let r;
+      try { r = await call('getRules'); }
+      catch (e) { if (!RULES && me === ruSeq) $('#ruleList').innerHTML = '<p class="sub">못 읽었어요. 뒤로 갔다가 다시 열어 주세요.</p>'; throw e; }
+      if (me !== ruSeq) return ruWait;
+      RULES = r; ruStale = false; renderRules(); Saved.put('getRules', r);
+    })();
   }
   function ruleText(v) {
     const c = [];
@@ -1155,9 +1221,16 @@
       (list.length > 150 ? '<p class="sub">검색으로 좁혀 보세요 (외 ' + (list.length - 150) + '개)</p>' : '');
   }
   $('#ruleQ').addEventListener('input', renderRules);
-  $('#ruleList').addEventListener('click', e => {
+  $('#ruleList').addEventListener('click', async e => {
     const d = e.target.closest('.rule'); if (!d) return;
-    const x = RULES.rows.find(r => r.row === +d.dataset.row); if (x) openRule(x);
+    let x = RULES.rows.find(r => r.row === +d.dataset.row); if (!x) return;
+    if (ruStale) {   // 줄 번호가 밀렸을 수 있어 새로 읽은 목록에서 같은 규칙을 다시 찾음
+      const v = JSON.stringify(x.v); toast('최신 내용을 확인하고 열게요…', 60000);
+      try { await ruWait; } catch (e2) { return; }
+      $('#toast').style.display = 'none';
+      x = RULES.rows.find(r => JSON.stringify(r.v) === v); if (!x) return toast('그 사이 바뀐 규칙이에요. 다시 골라 주세요.');
+    }
+    openRule(x);
   });
   $('#ruleNew').onclick = () => openRule({ row: 0, v: ['5', 'Y', '나감', '', '', '', '', '', '', '', '', '', '', '', '', '', '화면에서 추가'] });
   function openRule(x) {
@@ -1199,14 +1272,38 @@
   function saHtml() { const sa = PF && (PF.excluded || []).filter(e => e.setAside);
     return sa && sa.length ? '현금에서 뺀 돈<br>' + sa.map(e => esc(e.이름) + ' ' + man(e.평가) + ' (' + esc(e.이유) + ')').join('<br>') : ''; }
   const clsName = c => isCashCls(c) ? tipWord(esc(c), saHtml()) : esc(c);
-  $('#btnReloadP').onclick = () => loadPortfolio();
-  async function loadPortfolio() {
-    $('#pfTable').innerHTML = '<div class="loading">자산 시트 읽는 중…</div>';
-    PF = await call('getPortfolio');
+  $('#btnReloadP').onclick = () => loadPortfolio().catch(() => {});
+  let pfSeq = 0, pfStale = false, pfBusy = false, pfFail = false, dealDef = '';
+  function pfState() {   // 저장된 값이 떠 있거나 읽는 중이면 저장하는 칸을 잠금
+    const lock = pfBusy || pfStale;
+    document.querySelectorAll('#houseBox input, #hpSave, #tgtInputs input, #minTrade, #btnSaveTgt').forEach(x => x.disabled = lock);
+    $('#pfState').textContent = !PF ? '' : (pfStale ? String(PF.readAt || '').slice(5).replace('-', '/') + ' 값 · ' : '') + (pfBusy ? '새로 읽는 중…' : pfFail ? '새로 못 읽었어요' : pfStale ? '곧 새로 읽어요' : '');
+    const h = !PF && pfFail ? '<p class="sub">못 읽었어요. 아래 다시 읽기 버튼을 눌러 주세요.</p>' : '';
+    if (h) ['#sumBox', '#houseBox', '#dealBox', '#pfTable'].forEach(k => $(k).innerHTML = h);
+  }
+  function loadPortfolio(quiet) {
+    const me = ++pfSeq; pfBusy = true; pfFail = false;
+    if (!PF) ['#sumBox', '#houseBox', '#dealBox', '#pfTable'].forEach(k => $(k).innerHTML = '<div class="loading">자산 시트 읽는 중…</div>');
+    pfState();
+    return (async () => {
+      let r;
+      try { r = await (quiet ? callQuiet : call)('getPortfolio'); }
+      catch (e) { if (me === pfSeq) { pfBusy = false; pfFail = true; if (PF) { renderRebal(); } pfState(); } throw e; }
+      if (me !== pfSeq) return;
+      pfBusy = false; Saved.put('getPortfolio', r); showPortfolio(r, false);
+    })();
+  }
+  function showPortfolio(r, saved) {
+    if (pfStale && !saved && dealDef && JSON.stringify(DEAL) === dealDef) DEAL = null;   // 손 안 댄 판정 카드는 새 집값으로 다시
+    const link = !!NOTICE, typing = DEAL && $('#dealBox').contains(document.activeElement) && document.activeElement.matches('input, textarea');
+    PF = r; pfStale = saved;
     TGT = Object.assign({}, PF.targets);
     $('#minTrade').value = PF.minTrade;
-    renderSummary(); renderHouse(); renderDeal(); renderTargets(); renderRebal();
+    renderSummary(); renderHouse(); if (typing) updateDeal(); else renderDeal(); renderTargets(); renderRebal();
+    dealDef = saved && !link && DEAL ? JSON.stringify(DEAL) : '';
+    pfState();
   }
+  const staleNote = () => pfStale ? '<div class="warn-line">' + esc(PF.readAt) + '에 읽은 값으로 계산했어요. ' + (pfFail ? '새로 읽은 뒤 주문하세요.' : '새로 읽는 중이에요.') + '</div>' : '';
 
   /* ───── 내 집 진행도 (전세 만기 역산) ───── */
   let HP = null;
@@ -1295,6 +1392,7 @@
   async function saveHouse(quiet) {
     try {
       const r = await call('saveHousePlan', HP);
+      Saved.patch('getPortfolio', v => { if (v.house) v.house.plan = r; });
       PF.house.plan = r; if (!quiet) renderHouse(); else HP = Object.assign({}, r), updateHouse();
       toast(quiet ? '한 달에 모을 돈을 저장했어요.' : '저장했어요.');
     } catch (e) { toast('저장 못 했어요: ' + (e.message || e)); }
@@ -1546,6 +1644,7 @@
   $('#btnSaveTgt').onclick = async () => {
     const t = {}; classes().forEach(c => { if (TGT[c]) t[c] = TGT[c]; });
     await call('saveTargets', t); await call('saveSetting', '최소 거래금액', PF.minTrade);
+    Saved.patch('getPortfolio', v => { v.targets = t; v.minTrade = PF.minTrade; });
     toast('목표 비중을 저장했어요.');
   };
 
@@ -1670,6 +1769,7 @@
         return '<div class="act"><div class="n">' + (i + 1) + '</div><div>' + t + (q ? ' <span class="q">' + q + '</span>' : '') + '</div></div>';
       }).join('') : '<p class="sub">' + (p.trig ? '모든 자산이 목표에서 ' + man(PF.minTrade) + ' 안쪽이라 할 일이 없어요.' : '모든 자산이 목표에서 ' + BAND + '%p 안쪽이라 할 일이 없어요.') + '</p>';
     $('#actWarn').innerHTML = warns.length ? '<div class="warn-line">' + warns.map((w, k) => '①②③④⑤⑥⑦⑧⑨'[k] + ' ' + esc(w)).join('<br>') + '</div>' : '';
+    $('#actWarn').innerHTML += staleNote();
 
     // 계좌별 보유 (접어 둠)
     const acc = {};
@@ -1811,9 +1911,15 @@
         '<tr><td>' + clsName(r.c) + '</td><td>' + (before ? (r.cur / before * 100).toFixed(1) : '0.0') + '%</td><td><b>' + (r.after / p.T * 100).toFixed(1) + '%</b></td><td class="muted">' + Math.round(r.w * 100) + '%</td></tr>').join('') + '</table>';
     }
     $('#mbWarn').innerHTML = warns.length ? '<div class="warn-line">' + warns.map(esc).join('<br>') + '</div>' : '';
+    if (X) $('#mbWarn').innerHTML += staleNote();
   }
 
-  loadLedger();
+  // 새로 읽기와 저장된 내용 꺼내기를 같이 시작하고, 저장된 내용이 먼저 오면 그것부터 보여 줌
+  const firstLed = loadLedger().catch(() => {});
+  Saved.get('getLedger').then(c => { if (c && !L) showLedger(c.v, c.t); }).catch(() => { L = null; ledStale = false; Saved.clear(); });
+  Saved.get('getPortfolio').then(c => { if (c && !PF) showPortfolio(c.v, true); }).catch(() => { PF = null; pfStale = false; Saved.clear(); });
+  // 가계부를 다 읽으면 리밸런싱 탭도 미리 읽어 둠
+  firstLed.then(() => { if ((!PF || pfStale) && !pfBusy && !pfFail) loadPortfolio(true).catch(() => {}); });
   // 새로고침해도 보던 탭 그대로 (분류 사전은 가계부 탭 안 화면)
   (function () {
     let v = ''; try { v = localStorage.getItem('money.view') || ''; } catch (e) {}
