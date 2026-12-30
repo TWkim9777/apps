@@ -89,6 +89,8 @@ tr.diff td:first-child{background:var(--diff)}
 .chg span:nth-child(2n){text-align:right;font-variant-numeric:tabular-nums}
 .qrimg{display:block;width:min(74vw,300px);margin:12px auto;background:#fff;border-radius:12px;image-rendering:pixelated}
 .pick{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;color:var(--text);margin:0}
+.qrow{display:grid;grid-template-columns:1fr 84px auto;gap:6px;align-items:center;margin-top:6px}
+.btn.sm{padding:5px 10px;font-size:13px}
 .pick input{width:20px;height:20px;flex:none}
 @media (max-width:420px){.tabs button{font-size:14px}}
 .bar{display:inline-block;height:6px;background:var(--accent);border-radius:3px;vertical-align:middle;margin-left:4px}
@@ -159,6 +161,7 @@ tr.diff td:first-child{background:var(--diff)}
 
 <!-- ===== 기록 ===== -->
 <section id="tab-list" class="hide">
+  <button class="btn pri" id="quick-add" style="width:100%;margin-bottom:10px">+ 새 샘플</button>
   <div class="grid g2" style="margin-bottom:10px">
     <select id="flt-project"><option value="">모든 프로젝트</option></select>
     <input id="flt-q" placeholder="검색(원료·메모·이름)">
@@ -232,6 +235,8 @@ tr.diff td:first-child{background:var(--diff)}
 <div class="modal" id="m-taste"><div class="sheet" id="taste"></div></div>
 <!-- QR 시음 -->
 <div class="modal" id="m-qr"><div class="sheet" id="qr"></div></div>
+<!-- 배합 없이 샘플만 추가 -->
+<div class="modal" id="m-quick"><div class="sheet" id="quick"></div></div>
 <!-- 도감 입력 -->
 <div class="modal" id="m-beer"><div class="sheet" id="beer"></div></div>
 
@@ -571,7 +576,7 @@ function loadDraft(){
 function doSave(btn){
   var r=recalc(), g=state.mode==='g';
   var lines=r.lines.filter(function(l){return l.name||l.pct||l.g;});
-  if(!lines.length){toast('원료를 넣어 주세요');return Promise.resolve(null);}
+  if(!lines.length){toast('원료를 넣어 주세요 (샘플만 넣으려면 기록 탭 + 새 샘플)');return Promise.resolve(null);}
   if(lines.some(function(l){return !l.name;})){toast('이름 없는 원료가 있어요');return Promise.resolve(null);}
   if(g&&!(r.total>0)){toast('무게를 넣어 주세요');return Promise.resolve(null);}
   if(!$('f-project').value.trim()){toast('프로젝트를 넣어 주세요');$('f-project').focus();return Promise.resolve(null);}
@@ -626,7 +631,7 @@ function renderList(){
   if(!arr.length){$('list').innerHTML='<div class="empty">'+(DATA.samples.length?'맞는 샘플이 없어요':'아직 저장한 샘플이 없어요')+'</div>';return;}
   var gs=groups(arr);
   $('list').innerHTML=gs.map(function(g,gi){
-    return '<div class="card"><div class="row" style="justify-content:space-between"><b style="font-size:16px">'+esc(g.project||'')+' '+esc(g.round)+'차</b><span class="sub">'+esc(g.date)+'</span></div>'+untappdLine(g.project)+
+    return '<div class="card"><div class="row" style="justify-content:space-between"><b style="font-size:16px">'+esc(g.project||'')+' '+esc(g.round)+'차</b><span class="row" style="flex-wrap:nowrap"><span class="sub">'+esc(g.date)+'</span><button class="btn sm" data-a="add" data-g="'+gi+'">+ 샘플</button></span></div>'+untappdLine(g.project)+
       '<div style="margin:8px 0 10px">'+g.list.map(function(s){
         var a=avgScores(s),i=sampleTags(s),t=Object.keys(i.tags).sort(function(x,y){return i.tags[y]-i.tags[x];}).slice(0,3);
         return '<div class="srow2" data-id="'+esc(s.id)+'"><b>'+esc(s.name||'-')+'</b><span class="sub">'+(s.abv!==''?trim(s.abv,2)+'%':'')+'</span><span class="tg">'+(state.cmp.indexOf(s.id)>=0?'<span class="pill no">비교</span>':'')+(a.overall!==null?'<span class="pill">전체 '+a.overall+'</span>':'')+(i.n?t.map(function(x){return '<span class="pill">'+esc(tagName(x))+'</span>';}).join(''):'<span class="pill no">평가 전</span>')+'</span></div>';
@@ -638,9 +643,12 @@ function renderList(){
     var g=gs[+b.dataset.g], all=DATA.samples.filter(function(s){return s.project===g.project&&s.round===g.round;}).sort(byName);
     if(b.dataset.a==='taste') openGroupTaste(all);
     else if(b.dataset.a==='cmp'){state.cmp=all.map(function(s){return s.id;});state.cmpBeers=[];saveCmp();renderList();showTab('cmp');}
-    else {var c=qrConf();if(c.url&&c.key)qrNew(g.project,g.round);else qrConnect();}
+    else if(b.dataset.a==='add') openQuick({project:g.project,round:g.round,fixed:true});
+    else qrFor(g.project,g.round);
   };});
 }
+function qrFor(pj,rd){var c=qrConf();if(c.url&&c.key)qrNew(pj,rd);else qrConnect();}
+$('quick-add').onclick=function(){openQuick({project:$('flt-project').value});};
 $('flt-project').onchange=renderList; $('flt-q').oninput=renderList;
 
 function byId(id){return DATA.samples.filter(function(s){return s.id===id;})[0];}
@@ -661,13 +669,13 @@ function openDetail(id){
   }).join('');
   $('detail').innerHTML=
     '<div class="row" style="justify-content:space-between"><b style="font-size:17px">'+esc(title(s))+'</b><button class="x" data-close>×</button></div>'+
-    '<div class="sub">'+esc(s.date)+' · 최종 도수 <b>'+(s.abv!==''?trim(s.abv,2)+'%':'-')+'</b>'+(s.mode==='g'?' · 무게로 섞음':' · 비율 합 '+(s.sum!==''?trim(s.sum,3)+'%':'-'))+'</div>'+
-    '<div class="card scroll" style="margin-top:10px"><table><tr><th>원료</th><th>비율</th><th>도수</th><th>1 kg당</th>'+(t?'<th>'+trim(t,0)+' g</th>':'')+'</tr>'+rows+'</table></div>'+
+    '<div class="sub">'+esc(s.date)+' · 최종 도수 <b>'+(s.abv!==''?trim(s.abv,2)+'%':'-')+'</b>'+(!s.lines.length?' · 배합 없음':s.mode==='g'?' · 무게로 섞음':' · 비율 합 '+(s.sum!==''?trim(s.sum,3)+'%':'-'))+'</div>'+
+    (!s.lines.length?'<div style="height:10px"></div>':'<div class="card scroll" style="margin-top:10px"><table><tr><th>원료</th><th>비율</th><th>도수</th><th>1 kg당</th>'+(t?'<th>'+trim(t,0)+' g</th>':'')+'</tr>'+rows+'</table></div>')+
     (s.memo?'<div class="card" style="white-space:pre-wrap">'+esc(s.memo)+'</div>':'')+
     '<div class="row" style="margin-bottom:10px">'+
       '<button class="btn pri" id="d-taste">시음 기록</button>'+
       '<button class="btn" id="d-next">다음 차수로 복사</button>'+
-      '<button class="btn" id="d-copy">같은 차수 복사</button>'+
+      (s.lines.length?'<button class="btn" id="d-copy">같은 차수 복사</button>':'<button class="btn" id="d-mix">배합 넣기</button>')+
       '<button class="btn" id="d-cmp">'+(inC?'비교에서 빼기':'비교에 담기')+'</button>'+
       '<button class="btn" id="d-edit">고치기</button>'+
       '<button class="btn del" id="d-del">삭제</button>'+
@@ -677,9 +685,10 @@ function openDetail(id){
   $('m-detail').classList.add('on');
   $('detail').querySelector('[data-close]').onclick=closeModals;
   $('d-taste').onclick=function(){openTaste(s.id);};
-  $('d-edit').onclick=function(){if(!dirtyConfirm())return;setForm(s,false);closeModals();showTab('mix');};
-  $('d-next').onclick=function(){if(!dirtyConfirm())return;var c=JSON.parse(JSON.stringify(s));c.round=s.round+1;c.date=today();c.memo='[기준] '+s.round+'차 '+(s.name||'')+'\n';setForm(c,true);closeModals();showTab('mix');toast((s.round+1)+'차로 복사했어요. 고친 뒤 저장하세요');};
-  $('d-copy').onclick=function(){if(!dirtyConfirm())return;var c=JSON.parse(JSON.stringify(s));c.name=(s.name||'')+' 변형';c.date=today();c.memo='';setForm(c,true);closeModals();showTab('mix');toast('복사했어요. 고친 뒤 저장하세요');};
+  $('d-edit').onclick=function(){if(!s.lines.length){closeModals();openQuick({edit:s});return;}if(!dirtyConfirm())return;setForm(s,false);closeModals();showTab('mix');};
+  if($('d-mix')) $('d-mix').onclick=function(){if(!dirtyConfirm())return;var c=JSON.parse(JSON.stringify(s));c.mode='g';setForm(c,false);closeModals();showTab('mix');};
+  $('d-next').onclick=function(){if(!s.lines.length){closeModals();openQuick({project:s.project,round:s.round+1,rows:DATA.samples.filter(function(x){return x.project===s.project&&x.round===s.round&&!x.lines.length;}).sort(byName)});return;}if(!dirtyConfirm())return;var c=JSON.parse(JSON.stringify(s));c.round=s.round+1;c.date=today();c.memo='[기준] '+s.round+'차 '+(s.name||'')+'\n';setForm(c,true);closeModals();showTab('mix');toast((s.round+1)+'차로 복사했어요. 고친 뒤 저장하세요');};
+  if($('d-copy')) $('d-copy').onclick=function(){if(!dirtyConfirm())return;var c=JSON.parse(JSON.stringify(s));c.name=(s.name||'')+' 변형';c.date=today();c.memo='';setForm(c,true);closeModals();showTab('mix');toast('복사했어요. 고친 뒤 저장하세요');};
   $('d-cmp').onclick=function(){var k=state.cmp.indexOf(id);if(k>=0)state.cmp.splice(k,1);else state.cmp.push(id);saveCmp();openDetail(id);renderList();toast(k>=0?'비교에서 뺐어요':'비교에 담았어요');};
   $('d-del').onclick=function(){if(!confirm(title(s)+' 샘플과 시음 기록을 모두 지울까요?'))return;run('deleteSample',id).then(function(){state.cmp=state.cmp.filter(function(x){return x!==id;});saveCmp();if(state.editId===id){state.editId=null;saveDraft();recalc();}closeModals();toast('지웠어요');return load();}).catch(fail);};
   $('detail').querySelectorAll('.t-edit').forEach(function(b){b.onclick=function(){openTaste(s.id,b.dataset.t);};});
@@ -687,6 +696,82 @@ function openDetail(id){
 }
 function closeModals(){document.querySelectorAll('.modal').forEach(function(m){m.classList.remove('on');});}
 document.querySelectorAll('.modal').forEach(function(m){m.onclick=function(e){if(e.target===m)m.classList.remove('on');};});
+
+/* ---------- 새 샘플: 배합 없이 프로젝트·샘플만 ---------- */
+function newId(){var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return 'S'+d.toISOString().replace(/\D/g,'').slice(2,14)+Math.floor(1000+Math.random()*9000);}
+/** o.edit: 고칠 샘플 / o.project·round·rows: 미리 채울 값 / o.fixed: 있는 차수에 더하기 */
+function openQuick(o){
+  var ed=o.edit||null, dirty=false, roundSet=!!(ed||o.round);
+  var R=ed?[{id:ed.id,name:ed.name,abv:ed.abv}]:(o.rows&&o.rows.length?o.rows:[{name:'',abv:''}]).map(function(x){return {id:newId(),name:x.name||'',abv:x.abv};});
+  var projs=[];sorted().forEach(function(s){if(s.project&&projs.indexOf(s.project)<0)projs.push(s.project);});
+  function nextRound(p){var v=DATA.samples.filter(function(s){return s.project===p;}).map(function(s){return s.round;});return v.length?Math.max.apply(null,v)+1:1;}
+  var pj=ed?ed.project:o.project||'';
+  $('quick').innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="font-size:17px">'+(ed?'샘플 고치기':o.fixed?esc(pj+' '+o.round+'차')+'에 샘플 추가':'새 샘플')+'</b><button class="x" data-close aria-label="닫기">×</button></div>'+
+    '<div'+(o.fixed?' class="hide"':'')+'><label style="margin-top:8px">프로젝트</label><input id="k-pj" placeholder="새 이름을 쓰거나 아래에서 고르기" value="'+esc(pj)+'">'+
+    (projs.length?'<div class="tagrow" id="k-projs" style="margin-top:6px">'+projs.slice(0,6).map(function(p){return '<button type="button">'+esc(p)+'</button>';}).join('')+'</div>':'')+'</div>'+
+    '<div class="grid g2" style="margin-top:8px"><div'+(o.fixed?' class="hide"':'')+'><label>차수</label><input id="k-rd" type="number" inputmode="numeric" min="1" value="'+esc(ed?ed.round:o.round||nextRound(pj))+'"></div><div><label>날짜</label><input id="k-date" type="date" value="'+esc(ed&&ed.date||today())+'"></div></div>'+
+    '<div class="qrow" style="margin-top:10px"><label style="margin:0">샘플명</label><label style="margin:0">도수(%)</label><span></span></div><div id="k-rows"></div>'+
+    (ed?'':'<button class="btn" id="k-more" style="width:100%;margin-top:8px">+ 샘플 하나 더</button>')+
+    '<label style="margin-top:10px">메모</label><textarea id="k-memo" placeholder="예: 어디서 받았는지, 원료, 스타일">'+esc(ed?ed.memo:'')+'</textarea>'+
+    '<div class="row" style="margin-top:10px">'+(ed?'<button class="btn pri" data-go="save" style="flex:1">저장</button>':
+      '<button class="btn pri" data-go="taste" style="flex:2">저장하고 시음</button><button class="btn" data-go="qr" style="flex:1">QR로 받기</button><button class="btn" data-go="save" style="flex:1">저장만</button>')+'</div>';
+  $('m-quick').classList.add('on');$('quick').scrollTop=0;
+  function close(){if(dirty&&!confirm('저장 안 한 내용이 있어요. 닫을까요?'))return;$('m-quick').classList.remove('on');}
+  $('quick').querySelector('[data-close]').onclick=close;
+  $('m-quick').onclick=function(e){if(e.target===this)close();};
+  function marks(){var v=$('k-pj').value.trim();$('quick').querySelectorAll('#k-projs button').forEach(function(b){b.classList.toggle('on',b.textContent===v);});if(!roundSet)$('k-rd').value=nextRound(v);}
+  $('k-pj').oninput=function(){dirty=true;marks();};
+  $('quick').querySelectorAll('#k-projs button').forEach(function(b){b.onclick=function(){$('k-pj').value=b.textContent;marks();};});
+  $('k-rd').oninput=function(){roundSet=true;dirty=true;};
+  $('k-date').onchange=$('k-memo').oninput=function(){dirty=true;};
+  function draw(focus){
+    $('k-rows').innerHTML=R.map(function(x,i){return '<div class="qrow" data-i="'+i+'"><input class="k-n" aria-label="샘플명" placeholder="예: '+'ABCDEFGHIJKL'[i%12]+'" enterkeyhint="next" value="'+esc(x.name)+'"><input class="k-a" aria-label="도수" inputmode="decimal" placeholder="몰라도 됨" value="'+esc(x.abv)+'">'+(R.length>1?'<button class="x" aria-label="빼기">×</button>':'<span></span>')+'</div>';}).join('');
+    $('k-rows').querySelectorAll('.qrow').forEach(function(el){
+      var i=+el.dataset.i;
+      el.querySelector('.k-n').oninput=function(){R[i].name=this.value;dirty=true;};
+      el.querySelector('.k-a').oninput=function(){R[i].abv=this.value;dirty=true;};
+      el.querySelector('.k-n').onkeydown=function(e){if(e.key!=='Enter'||e.isComposing||ed)return;e.preventDefault();if(i<R.length-1)$('k-rows').querySelectorAll('.k-n')[i+1].focus();else if(R[i].name.trim())add();};
+      var x=el.querySelector('.x');if(x)x.onclick=function(){R.splice(i,1);dirty=true;draw();};
+    });
+    if(focus!==undefined)$('k-rows').querySelectorAll('.k-n')[focus].focus();
+  }
+  function add(){R.push({id:newId(),name:'',abv:''});draw(R.length-1);}
+  if($('k-more'))$('k-more').onclick=add;
+  draw();marks();
+  if(!ed){if(pj)$('k-rows').querySelector('.k-n').focus();else $('k-pj').focus();}
+  $('quick').querySelectorAll('[data-go]').forEach(function(btn){btn.onclick=function(){
+    var p=$('k-pj').value.trim(),rd=Math.floor(Number($('k-rd').value)),date=$('k-date').value||today(),memo=$('k-memo').value,go=btn.dataset.go;
+    if(!p){toast('프로젝트를 넣어 주세요');$('k-pj').focus();return;}
+    if(!(rd>=1)){toast('차수는 1 이상으로 넣어 주세요');$('k-rd').focus();return;}
+    var same=projs.filter(function(x){return x!==p&&normKey(x)===normKey(p);})[0];
+    if(same&&projs.indexOf(p)<0&&confirm('이미 있는 "'+same+'" 프로젝트에 넣을까요?\n취소하면 "'+p+'"(으)로 새로 만들어요.')){p=same;$('k-pj').value=same;if(!roundSet)rd=nextRound(same);marks();}
+    var L=R.filter(function(x){return x.name.trim()||String(x.abv).trim();});
+    if(!L.length||L.some(function(x){return !x.name.trim();})){toast('샘플명을 넣어 주세요');draw(Math.max(0,R.findIndex(function(x){return !x.name.trim();})));return;}
+    if(L.some(function(x){var a=toNum(String(x.abv).trim());return String(x.abv).trim()!==''&&(a===null||a<0||a>70);})){toast('도수를 확인해 주세요');return;}
+    var nm=L.map(function(x){return x.name.trim();});
+    if(nm.some(function(n,i){return nm.indexOf(n)!==i;})){toast('샘플명이 겹쳐요');return;}
+    var dup=L.filter(function(x){return DATA.samples.some(function(s){return s.id!==x.id&&s.project===p&&s.round===rd&&s.name===x.name.trim();});});
+    if(dup.length&&!confirm(p+' '+rd+'차에 '+dup.map(function(x){return x.name.trim();}).join(', ')+'이(가) 이미 있어요. 그래도 따로 저장할까요?'))return;
+    var bs=$('quick').querySelectorAll('[data-go]'),label=btn.textContent,n=0;
+    bs.forEach(function(b){b.disabled=true;});
+    L.reduce(function(pr,x){return pr.then(function(){
+      btn.textContent=L.length>1?'저장 중 '+(++n)+'/'+L.length:'저장 중…';var a=toNum(String(x.abv).trim());
+      return run('saveSample',{id:x.id,project:p,round:rd,name:x.name.trim(),date:date,targetG:'',abv:a===null?'':a,sum:'',memo:memo,lines:[]});
+    });},Promise.resolve()).then(function(){
+      dirty=false;
+      return load().then(function(){
+        $('m-quick').classList.remove('on');
+        var got=L.map(function(x){return byId(x.id);}).filter(Boolean);
+        if(got.length<L.length){toast('저장은 됐어요. 목록은 새로고침하면 보여요');return;}
+        if($('flt-project').value&&$('flt-project').value!==p)$('flt-project').value='';
+        $('flt-q').value='';renderList();
+        if(go==='taste'){if(got.length===1)openTaste(got[0].id);else openGroupTaste(got);}
+        else if(go==='qr')qrFor(p,rd);
+        else {toast('저장했어요');if(ed)openDetail(ed.id);}
+      });
+    }).catch(fail).then(function(){bs.forEach(function(b){b.disabled=false;});btn.textContent=label;});
+  };});
+}
 
 /* ---------- 시음 입력 ---------- */
 function openTaste(sampleId, tid){
@@ -885,11 +970,11 @@ function renderFind(){
   var mx=Math.max.apply(null,arr.map(function(x){return x.p||0;}))||1;
   function word(x){return x.w.map(function(t){return tagName(t)+(x.i.n>1?' '+x.i.tags[t]+'/'+x.i.n+'명':'');}).join(', ');}
   function pill(x){return x.st==='none'?'<span class="pill no">평가 전</span>':x.st==='bad'?'<span class="pill bad">'+esc(word(x))+'</span>':x.st==='good'?'<span class="pill ok">'+esc(word(x))+'</span>':'<span class="pill no">말 없음</span>';}
-  function sum(label,st){var v=arr.filter(function(x){return x.st===st;});return v.length?'<div class="sumline">'+label+' <b>'+pcts(v.map(function(x){return x.p;}))+'</b></div>':'';}
-  var h='<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>비율과 평가</b><select id="find-ing" style="width:auto;max-width:60%">'+ch.map(function(c){return '<option'+(c.name===find.ing?' selected':'')+'>'+esc(c.name)+'</option>';}).join('')+'</select></div>'+
+  function sum(label,st){var v=arr.filter(function(x){return x.st===st;});return v.length&&ch.length?'<div class="sumline">'+label+' <b>'+pcts(v.map(function(x){return x.p;}))+'</b></div>':'';}
+  var h='<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>'+(ch.length?'비율과 평가':'샘플별 평가')+'</b><select id="find-ing" style="width:auto;max-width:60%'+(ch.length?'':';display:none')+'">'+ch.map(function(c){return '<option'+(c.name===find.ing?' selected':'')+'>'+esc(c.name)+'</option>';}).join('')+'</select></div>'+
     (q[1].length?sum('<span class="pill bad">'+esc(q[1].map(tagName).join(', '))+'</span>','bad'):'')+
     (q[2].length?sum('<span class="pill ok">'+esc(q[2].map(tagName).join(', '))+'</span>','good'):'')+sum('<span class="pill no">말 없음</span>','mute')+sum('<span class="pill no">평가 전</span>','none')+
-    '<div style="margin-top:8px">'+arr.map(function(x){return '<div class="frow" data-id="'+esc(x.s.id)+'"><span>'+esc(shortName(x.s))+'</span><span><span class="track" style="display:block"><i style="width:'+round((x.p||0)/mx*100,1)+'%"></i></span><span class="v">'+(x.p===null?'안 넣음':trim(x.p,3)+'%')+'</span></span>'+pill(x)+'</div>';}).join('')+'</div></div>';
+    '<div style="margin-top:8px">'+arr.map(function(x){return '<div class="frow" data-id="'+esc(x.s.id)+'"><span>'+esc(shortName(x.s))+'</span><span>'+(!ch.length?'':'<span class="track" style="display:block"><i style="width:'+round((x.p||0)/mx*100,1)+'%"></i></span><span class="v">'+(x.p===null?(x.s.lines.length?'안 넣음':'배합 없음'):trim(x.p,3)+'%')+'</span>')+'</span>'+pill(x)+'</div>';}).join('')+'</div></div>';
   var by={};arr.forEach(function(x){by[x.s.id]=x;});
   var moves=arr.map(function(x){var b=baseOf(x.s);return b&&by[b.id]?{a:by[b.id],b:x}:null;}).filter(function(m){return m&&(m.a.st==='bad'||m.b.st==='bad'||m.b.st==='good');})
     .sort(function(m,n){return n.b.s.round-m.b.s.round||byName(m.b.s,n.b.s);});
