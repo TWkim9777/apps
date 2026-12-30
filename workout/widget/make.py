@@ -8,7 +8,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.dirname(HERE)
 CW, CH, COLS, U = 76, 56, 8, 8            # U: 배경 도트 하나가 8픽셀
 CAVE_W, CAVE_H = 328, 108
-CROPS = {'n': 96, 'm': 150, 'w': 230}     # 좁은 칸, 중간, 넓은 칸의 폭(배경 도트)
+CROPS = {'t': (84, 108), 'n': (96, 108), 's': (100, 84), 'm': (150, 84)}   # 폭, 높이(배경 도트). 늘 바닥에 맞춰 자름. 더 높은 칸은 위젯이 같은 어두운 색으로 채움
 EGG, SHELL, LIE, PET = 12, 8, 12, 10      # 용 도트 하나가 몇 픽셀인지
 FOOT = {EGG: 12, SHELL: 11}
 STAGES = {
@@ -34,9 +34,9 @@ def scene(sheet, back, front, name, asleep, crop):
     out = back.copy()
     out.alpha_composite(im, (x * U - im.width // 2, CAVE_H * U - foot * U - im.height))
     if nest: out.alpha_composite(front)
-    w = CROPS[crop]
-    left = CAVE_W - w if crop == 'w' else max(0, min(CAVE_W - w, x - w // 2))
-    return out.crop((left * U, 0, (left + w) * U, CAVE_H * U)).convert('RGB').quantize(64, dither=Image.Dither.NONE)
+    w, h = CROPS[crop]
+    left = max(0, min(CAVE_W - w, x - w // 2))
+    return out.crop((left * U, out.height - h * U, (left + w) * U, out.height)).convert('RGB').quantize(64, dither=Image.Dither.NONE)
 
 if __name__ == '__main__':
     sheet = Image.open(f'{APP}/dragon.png').convert('RGBA')
