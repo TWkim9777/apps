@@ -27,7 +27,7 @@
     html { -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
-      padding: 12px 12px calc(76px + env(safe-area-inset-bottom, 0px));
+      padding: calc(63px + env(safe-area-inset-top, 0px)) 12px 32px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -207,55 +207,40 @@
     /* 탭: 운동(do)·마무리(end)·기록(log). 고른 탭의 카드만 보여 줌 */
     body[data-tab="do"] [data-in]:not([data-in="do"]), body[data-tab="end"] [data-in]:not([data-in="end"]),
     body[data-tab="log"] [data-in]:not([data-in="log"]) { display: none !important; }
-    .tab-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; background: #141924; border-top: 1px solid var(--border);
-      padding-bottom: env(safe-area-inset-bottom, 0px); }
-    .tab-bar > div { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
-    .tab-bar button { height: 56px; border: 0; border-top: 3px solid transparent; background: transparent; color: var(--muted); font-size: 15.5px; font-weight: 700; }
-    .tab-bar button.on { color: #fff; border-top-color: var(--accent); }
+    html { scroll-padding-top: 62px; }
+    .tab-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 45; background: #141924; border-bottom: 1px solid var(--border);
+      padding-top: env(safe-area-inset-top, 0px); }
+    .tab-bar > div { max-width: 560px; margin: 0 auto; display: flex; }
+    .tab-bar .tb { flex: 1; min-width: 0; height: 50px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-size: 15.5px; font-weight: 700; padding: 0; }
+    .tab-bar .tb.on { color: #fff; border-bottom-color: var(--accent); }
+    /* 쉬는 시간: 돌아가는 동안 탭 줄 오른쪽에 붙음 (버튼이나 글을 가리지 않게) */
+    .rest { display: none; align-items: center; gap: 8px; padding: 0 8px 0 10px; background: #1e2a44; }
+    .rest.show { display: flex; }
+    .rest span { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; color: #b7d0ff; }
+    .rest.done span { color: var(--accent-2); }
+    .rest button { min-height: 38px; padding: 4px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 13.5px; font-weight: 700; }
     .to-end { width: 100%; margin-top: 8px; }
 
     /* 성장 그래프 */
-    .gr-tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 12px; }
-    .gr-tabs button { min-height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2);
-      color: var(--text); font-size: 14px; font-weight: 700; padding: 0; }
-    .gr-tabs button.none { color: #6b7790; font-weight: 400; }
-    .gr-tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
     .gr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
     .gr-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
     .gr-head b { font-size: 14.5px; }
-    .gr-now { color: var(--muted); font-size: 13.5px; }
-    .gr-diff { margin-left: auto; font-size: 13.5px; font-weight: 700; color: var(--muted); }
-    .gr-diff.up { color: #86efac; }
-    .gr-svg { display: block; width: 100%; height: auto; }
-    .gr-svg text { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+    .gr-best { font-size: 16px; font-weight: 800; }
+    .gr-when { margin-left: auto; font-size: 13px; color: var(--muted); }
+    .gr-when.new { color: #86efac; font-weight: 700; }
+    .gr-svg { display: block; width: 100%; height: auto; cursor: pointer; }
+    .gr-svg:focus { outline: none; }
+    .gr-svg:focus-visible { outline: 1px solid var(--accent); border-radius: 8px; }
+    .gr-svg text { font-size: 11px; fill: var(--muted); }
     .gr-svg .v { font-size: 13px; font-weight: 700; fill: var(--text); }
-    .gr-svg .kg { font-weight: 700; fill: #b7d0ff; }
-    .gr-svg .hit { fill: transparent; cursor: pointer; }
-    .gr-svg g:focus { outline: none; }
-    .gr-svg g:focus-visible .hit { stroke: var(--accent); }
     .gr-detail { background: var(--card-2); border-radius: 11px; padding: 10px 12px; font-size: 13.5px; }
+    .gr-detail .tag { color: #86efac; font-weight: 700; }
     .gr-detail .memo { color: var(--muted); font-size: 13px; }
-    .gr-empty { color: var(--muted); font-size: 14px; }
     .is-desktop .gr-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .is-desktop .gr-detail, .is-desktop .gr-empty { grid-column: 1 / -1; }
-
-    /* 화면 아래 떠 있는 타이머 (위 타이머가 안 보일 때만) */
-    .float-timer {
-      position: fixed; left: 12px; right: 12px; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); z-index: 50;
-      display: none; align-items: center; gap: 12px;
-      background: #1e2a44; border: 1px solid var(--accent); border-radius: 14px;
-      padding: 10px 12px 10px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.45);
-    }
-    .float-timer.show { display: flex; }
-    .float-timer .fl-label { flex: 1; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .float-timer .fl-num { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }
-    .float-timer button {
-      min-height: 40px; padding: 6px 14px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-weight: 700;
-    }
+    .is-desktop .gr-detail { grid-column: 1 / -1; }
 
     /* PC 화면 */
-    body.is-desktop { padding: 24px 24px 90px; }
+    body.is-desktop { padding: 75px 24px 40px; }
     .is-desktop .wrap { max-width: 920px; gap: 16px; }
     .is-desktop .card { padding: 20px; }
     .is-desktop h1 { font-size: 22px; }
@@ -268,7 +253,6 @@
     .is-desktop .week-list.collapsed { display: grid; }
     .is-desktop #toggleWeekBtn { display: none; }
     .is-desktop .week-list { grid-template-columns: 1fr 1fr; }
-    .is-desktop .float-timer { left: auto; right: 24px; width: 340px; }
 
     /* 짧은 스트레칭 카드: 체크하면 그날은 숨고 다음 날 다시 뜸 */
     .stretch-card { border-color: rgba(34, 197, 94, 0.45); }
@@ -312,6 +296,12 @@
   </style>
 </head>
 <body data-tab="do">
+  <nav class="tab-bar" aria-label="화면 고르기"><div id="tabBar">
+    <button type="button" class="tb on" data-go="do" aria-pressed="true" onclick="goTab('do')">운동</button>
+    <button type="button" class="tb" data-go="end" aria-pressed="false" onclick="goTab('end')">마무리</button>
+    <button type="button" class="tb" data-go="log" aria-pressed="false" onclick="goTab('log')">기록</button>
+    <div class="rest" id="restChip"><span id="restNum">00:00</span><button type="button" onclick="stopTimer()">정지</button></div>
+  </div></nav>
   <div class="wrap">
     <div class="card" data-in="do">
       <h1>풀업 + 인클라인 프레스</h1>
@@ -441,8 +431,7 @@
     <div class="st-restore" id="stretchRestore" data-in="end" hidden><button type="button" onclick="undoStretch()">오늘 스트레칭 다시 보기</button></div>
 
     <div class="card" id="growthCard" data-in="log" hidden>
-      <h2>성장 그래프<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">요일마다 무게와 횟수가 달라서 같은 요일끼리만 견줘요. 점은 그날 모든 세트를 더한 횟수이고, 풀업은 맨몸 횟수예요.<br>프레스 무게가 바뀐 날은 선을 끊어요. 무게를 올리면 횟수는 줄어도 괜찮아요. 무게를 올리든 같은 무게로 횟수를 늘리든 근육은 비슷하게 늘었어요(Plotkin 2022, PeerJ).<br>최근 12번까지 보여 주고, 점을 누르면 그날 기록이 나와요.</span></span></h2>
-      <div class="gr-tabs" id="growthTabs"></div>
+      <h2>성장 그래프<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">점은 그날 제일 잘한 한 세트, 선은 그때까지 최고 기록이에요. 기록을 깰 때만 올라가고 내려가지 않아요. 가벼운 날은 점이 아래에 찍히는 게 정상이에요.<br>★은 같은 무게에서 횟수를 늘린 날이에요. 무게를 올리든 횟수를 늘리든 근육은 비슷하게 늘었어요(Plotkin 2022, PeerJ).<br>프레스 높이는 무게와 횟수로 어림한 최대 무게예요. 횟수가 많으면 덜 맞아서 10회까지만 쳐요(Reynolds 2006, J Strength Cond Res).<br>그래프를 누르면 그날 기록이 나와요.</span></span></h2>
       <div class="gr-body" id="growthBody"></div>
     </div>
 
@@ -463,17 +452,6 @@
     </div>
   </div>
 
-  <nav class="tab-bar" aria-label="화면 고르기"><div id="tabBar">
-    <button type="button" data-go="do" class="on" aria-pressed="true" onclick="goTab('do')">운동</button>
-    <button type="button" data-go="end" aria-pressed="false" onclick="goTab('end')">마무리</button>
-    <button type="button" data-go="log" aria-pressed="false" onclick="goTab('log')">기록</button>
-  </div></nav>
-
-  <div class="float-timer" id="floatTimer">
-    <span class="fl-label" id="floatLabel"></span>
-    <span class="fl-num" id="floatNum">00:00</span>
-    <button type="button" onclick="stopTimer()">정지</button>
-  </div>
 
   <!-- 홈 화면 앱 연결: google.script.run 을 Apps Script 주소로 보내는 창구 -->
 <style>
@@ -629,7 +607,6 @@
     let lastSavedSignature = '';
     let viewMode = 'auto';
     let audioCtx = null;
-    let timerBoxVisible = true;
     let resetArmed = false;
     let resetTimeoutId = null;
     let restoring = false;
@@ -740,7 +717,6 @@
         resumeTimer(st.endAt, st.timerLabel || '휴식 중');
       }
 
-      setupFloatTimer();
       document.addEventListener('pointerdown', unlockAudio, { passive: true });
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) return;
@@ -780,7 +756,7 @@
       if (tab === now) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       tabScroll[now] = window.scrollY;
       document.body.dataset.tab = tab;
-      document.querySelectorAll('#tabBar button').forEach(b => {
+      document.querySelectorAll('#tabBar .tb').forEach(b => {
         b.classList.toggle('on', b.dataset.go === tab);
         b.setAttribute('aria-pressed', String(b.dataset.go === tab));
       });
@@ -796,7 +772,6 @@
     }
 
     function selectDay(day) {
-      growthDay = day; growthDate = '';
       if (!restoring && day !== selectedDay) { kgTouched = false; if (!completedSets) repTouched = false; }
       selectedDay = day;
       renderDayTabs();
@@ -832,93 +807,112 @@
       try { renderGrowth(); } catch (e) { $('growthCard').hidden = true; }   // 그래프가 잘못돼도 기록은 할 수 있게
     }
 
-    /* ---------- 성장 그래프: 같은 요일 기록만 모아 총횟수와 무게를 그림 (읽기만 함) ---------- */
-    let growthDay = '';      // 그래프에서 보는 요일 (운동 중인 요일과 따로 바꿀 수 있음)
+    /* ---------- 성장 그래프: 운동한 날마다 점, 최고 기록은 깰 때만 올라가는 선 (읽기만 함) ---------- */
     let growthDate = '';     // 누른 날짜 (비어 있으면 마지막 날)
-
-    function pickGrowthDay(day) { growthDay = day; growthDate = ''; renderGrowth(); }
-    function pickGrowthDate(date) { growthDate = date; renderGrowth(); }
-
-    // 그날 든 무게. 섞어 든 날은 text '18·16', mark '18×2·16×4'이고, 가장 무거운 무게로 한 세트 수(n)까지 같아야 같은 무게로 침(key)
-    function kgInfo(x) {
-      const k = kgsOf(x), all = k.length && k.length === x.press.length ? k : [];
-      const use = all.length ? [...new Set(all)].sort((a, b) => b - a) : Number(x.kg) > 0 ? [Number(x.kg)] : [];
-      const cnt = v => all.filter(a => a === v).length, mixed = use.length > 1, text = use.join('·');
-      return { text, mixed, top: use[0] || 0, n: mixed ? cnt(use[0]) : 0, key: text + (mixed ? '/' + cnt(use[0]) : ''),
-        mark: mixed ? use.map(v => v + '×' + cnt(v)).join('·') : text && text + 'kg' };
-    }
-
     const mdOf = date => { const [, m, d] = date.split('-'); return Number(m) + '/' + Number(d); };
 
-    function growthPanel(name, color, pts, withKg) {
-      if (!pts.length) return '';
-      const W = 320, H = 132, L = 26, R = 26, T = withKg ? 46 : 28, B = 94;
-      const vals = pts.map(p => p.v), lo = Math.min(...vals), hi = Math.max(...vals);
-      const span = Math.max(10, hi - lo), base = (hi + lo) / 2 - span / 2;   // 한두 번 차이가 크게 보이지 않게 적어도 10회 폭으로
-      const x = i => pts.length === 1 ? W / 2 : L + i * (W - L - R) / (pts.length - 1);
-      const y = v => B - (v - base) / span * (B - T);
-      const step = pts.length > 7 ? 2 : 1, half = pts.length === 1 ? 40 : (W - L - R) / (pts.length - 1) / 2;
-      const last = pts[pts.length - 1], prev = pts[pts.length - 2];
-      let lines = '', marks = '', dots = '', markX = -99, markRow = 1;
-      pts.forEach((p, i) => {
-        const cx = x(i), cy = y(p.v), changed = withKg && i > 0 && p.kg.key !== pts[i - 1].kg.key;
-        if (i > 0 && !changed) lines += `<line x1="${x(i - 1).toFixed(1)}" y1="${y(pts[i - 1].v).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${color}" stroke-width="2" stroke-linecap="round"/>`;
-        if (changed) lines += `<line x1="${(cx - half).toFixed(1)}" y1="25" x2="${(cx - half).toFixed(1)}" y2="${B + 6}" stroke="#4a5874" stroke-dasharray="3 4"/>`;
-        if (withKg && p.kg.mark && (i === 0 || changed)) {
-          markRow = cx - markX < 56 ? 1 - markRow : 1;   // 무게 표시가 붙으면 위아래 두 줄로 엇갈림
-          const mw = p.kg.mark.length * 3.4;   // 글자 폭의 절반: 양 끝에서 잘리지 않게
-          marks += `<text class="kg" x="${Math.max(mw, Math.min(W - mw, cx)).toFixed(1)}" y="${markRow ? 20 : 9}">${p.kg.mark}</text>`;
-          markX = cx;
-        }
-        const on = p.date === growthDate;
-        const tick = (pts.length - 1 - i) % step === 0;
-        dots += `<g tabindex="0" role="button" aria-label="${mdOf(p.date)} ${name} ${p.v}회" onclick="pickGrowthDate('${p.date}')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pickGrowthDate('${p.date}'); }">` +
-          `<rect class="hit" x="${(cx - half).toFixed(1)}" y="0" width="${(half * 2).toFixed(1)}" height="${H}"/>` +
-          `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${on ? 6 : 4.5}" fill="${color}" stroke="${on ? '#f5f7fb' : '#181d27'}" stroke-width="2"/>` +
-          `<text class="v" x="${cx.toFixed(1)}" y="${(cy - 10).toFixed(1)}">${p.v}</text>` +
-          (tick ? `<text x="${cx.toFixed(1)}" y="113">${mdOf(p.date)}</text><text x="${cx.toFixed(1)}" y="127">${p.sets}세트</text>` : '') + '</g>';
-      });
+    // 그날 프레스 세트를 [무게, 횟수]로. 세트별 무게가 없으면 그날 무게로 봄
+    function pressSets(x) {
+      const k = kgsOf(x), own = k.length === x.press.length;
+      return x.press.map((n, i) => [own ? k[i] : Number(x.kg), n]).filter(a => a[0] > 0 && a[1] > 0);
+    }
+    const maxKg = a => a[0] * (1 + Math.min(a[1], 10) / 30);   // 어림한 최대 무게(엡리). 10회 넘는 횟수는 10회로 침
 
-      let diff = '', up = false;
-      if (prev) {
-        const d = last.v - prev.v, sign = n => (n > 0 ? '+' : '') + n;
-        const a = prev.kg, b = last.kg;
-        if (withKg && a.key !== b.key && a.top !== b.top) {
-          const k = Math.round((b.top - a.top) * 10) / 10;
-          diff = `${a.mixed || b.mixed ? '최고 ' : ''}무게 ${sign(k)}kg`; up = k > 0;
-        } else if (withKg && a.key !== b.key) {   // 가장 무거운 무게는 같고 그 무게로 한 세트 수가 달라짐
-          const na = a.n || prev.sets, nb = b.n || last.sets;
-          diff = `${b.top}kg ${na}→${nb}세트`; up = nb > na;
-        } else { diff = d ? `${sign(d)}회` : '그대로'; up = d > 0; }
-        const ds = last.sets - prev.sets;
-        if (ds && !diff.includes('→')) diff += ` (${sign(ds)}세트)`;
-        diff = '지난번보다 ' + diff;
-      }
-      return `<div><div class="gr-head"><b>${name}</b><span class="gr-now">${withKg && last.kg.text ? last.kg.text + 'kg · ' : ''}총 ${last.v}회</span>` +
-        `${diff ? `<span class="gr-diff${up ? ' up' : ''}">${diff}</span>` : ''}</div>` +
-        `<svg class="gr-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="${growthDay}요일 ${name} 총횟수 그래프">${lines}${marks}${dots}</svg></div>`;
+    // 날짜순 기록 → 프레스·풀업 점. rec: 최고 기록을 깬 날, star: 같은 무게에서 횟수를 늘린 날
+    function growthPoints(logs) {
+      const press = [], pull = [], reps = {};
+      let top = 0, topPull = 0;
+      logs.forEach(x => {
+        const sets = pressSets(x);
+        if (sets.length) {
+          const b = sets.reduce((m, a) => maxKg(a) > maxKg(m) + 1e-9 || (Math.abs(maxKg(a) - maxKg(m)) < 1e-9 && a[1] > m[1]) ? a : m);
+          const v = maxKg(b), rec = v > top + 1e-9, day = {};
+          sets.forEach(([k, n]) => { day[k] = Math.max(day[k] || 0, n); });
+          const up = Object.keys(day).map(Number).sort((a, c) => c - a).find(k => reps[k] && day[k] > reps[k]);
+          Object.keys(day).forEach(k => { reps[k] = Math.max(reps[k] || 0, day[k]); });
+          if (rec) top = v;
+          press.push({ date: x.date, v, rec, star: !rec && up ? `${up}kg×${day[up]}` : '', lab: `${b[0]}kg×${b[1]}` });
+        }
+        const n = Math.max(0, ...x.pullup);
+        if (n > 0) {
+          pull.push({ date: x.date, v: n, rec: n > topPull, star: '', lab: n + '회' });
+          topPull = Math.max(topPull, n);
+        }
+      });
+      return { press, pull };
+    }
+
+    function growthPanel(name, color, pts) {
+      if (!pts.length) return '';
+      const n = pts.length, W = 320, L = 22, R = 22, T = 30, B = 84, floor = B + 8;
+      const lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v)), span = Math.max(hi - lo, 3);
+      const X = i => n === 1 ? W / 2 : L + i * (W - L - R) / (n - 1), Y = v => B - (v - lo) / span * (B - T);
+      const f = v => v.toFixed(1), many = n > 40;
+      let path = '', cur = 0, dots = '', texts = '';
+      const lineY = [], boxes = [];
+      pts.forEach((p, i) => {
+        if (p.rec) { path += i ? `H${f(X(i))}V${f(Y(p.v))}` : `M${f(X(0))} ${f(Y(p.v))}`; cur = p.v; }
+        lineY.push(Y(cur));
+        const on = p.date === growthDate;
+        if (on) dots += `<line x1="${f(X(i))}" y1="${T - 8}" x2="${f(X(i))}" y2="${floor}" stroke="#4a5874" stroke-dasharray="3 4"/>`;
+        dots += p.star ? `<text x="${f(X(i))}" y="${f(Y(p.v) + 5)}" text-anchor="middle" style="font-size:${many ? 11 : 14}px;fill:${color}">★</text>`
+          : `<circle cx="${f(X(i))}" cy="${f(Y(p.v))}" r="${p.rec ? (many ? 3.5 : 5) : (many ? 2 : 3.5)}" fill="${color}"${p.rec ? '' : ' opacity=".45"'}${on ? ' stroke="#f5f7fb" stroke-width="2" style="opacity:1"' : ''}/>`;
+      });
+      path += `H${f(X(n - 1))}`;
+
+      // 글자는 겹치지 않을 때만: 지금 최고 기록 → 첫 기록 → 나머지 최신순 → ★
+      const put = (i, text, big, star) => {
+        const w = text.length * (big ? 7.8 : 6.4), y = Y(pts[i].v) - 9;
+        const x1 = Math.min(W - 1, Math.max(w + 1, X(i) + (star ? w / 2 : 7))), box = [x1 - w - 3, y - 11, x1 + 3, y + 2];
+        if (boxes.some(b => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) return;
+        if (star && lineY[i] > box[1] - 2 && lineY[i] < box[3] + 2) return;
+        boxes.push(box);
+        texts += `<text${big ? ' class="v"' : ''} x="${f(x1)}" y="${f(y)}" text-anchor="end">${text}</text>`;
+      };
+      const recs = pts.map((p, i) => i).filter(i => pts[i].rec), best = recs[recs.length - 1];
+      put(best, pts[best].lab, true);
+      if (recs.length > 1 && !many) put(recs[0], pts[recs[0]].lab);
+      recs.slice(1, -1).reverse().forEach(i => put(i, pts[i].lab));
+      if (!many) pts.map((p, i) => i).filter(i => pts[i].star).reverse().forEach(i => put(i, pts[i].star, false, true));
+
+      const fresh = n > 1 && best === n - 1;
+      return `<div><div class="gr-head"><b>${name}</b><span class="gr-best">${pts[best].lab}${/회$/.test(pts[best].lab) ? '' : '회'}</span>` +
+        `<span class="gr-when${fresh ? ' new' : ''}">${fresh ? '새 최고 기록!' : mdOf(pts[best].date) + '에 세움'}</span></div>` +
+        `<svg class="gr-svg" viewBox="0 0 ${W} 112" tabindex="0" role="img" aria-label="${name} 최고 기록이 ${pts[0].lab}에서 ${pts[best].lab}로 올라온 그래프" data-dates="${pts.map(p => p.date).join()}" onclick="pickGrowth(event, this)" onkeydown="keyGrowth(event, this)">` +
+        `<path d="${path}V${floor}H${f(X(0))}Z" fill="${color}" opacity=".13"/><path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>${dots}${texts}` +
+        (n === 1 ? `<text x="${W / 2}" y="107" text-anchor="middle">${mdOf(pts[0].date)}</text>`
+          : `<text x="${L - 14}" y="107">${mdOf(pts[0].date)}</text><text x="${W - R + 14}" y="107" text-anchor="end">${mdOf(pts[n - 1].date)}</text>`) + '</svg></div>';
+    }
+
+    // 누른 자리에서 가장 가까운 날을 고름
+    function pickGrowth(e, svg) {
+      const d = svg.dataset.dates.split(','), r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320;
+      growthDate = d[d.length === 1 ? 0 : Math.max(0, Math.min(d.length - 1, Math.round((x - 22) / 276 * (d.length - 1))))];
+      renderGrowth();
+    }
+    function keyGrowth(e, svg) {
+      const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const d = svg.dataset.dates.split(','), i = d.indexOf(growthDate), which = [...document.querySelectorAll('.gr-svg')].indexOf(svg);
+      growthDate = d[Math.max(0, Math.min(d.length - 1, (i < 0 ? d.length - 1 : i) + step))];
+      renderGrowth();
+      document.querySelectorAll('.gr-svg')[which].focus();
     }
 
     function renderGrowth() {
-      const card = $('growthCard');
-      const logs = history.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date) && (x.press.length || x.pullup.length));
-      card.hidden = !logs.length;
+      const logs = history.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date) && (pressSets(x).length || x.pullup.some(n => n > 0)));
+      $('growthCard').hidden = !logs.length;
       if (!logs.length) return;
-      const has = d => logs.some(x => x.day === d);
-      $('growthTabs').innerHTML = DAYS.map(d =>
-        `<button type="button" class="${[d === growthDay ? 'active' : '', has(d) ? '' : 'none'].join(' ').trim()}" aria-pressed="${d === growthDay}" onclick="pickGrowthDay('${d}')">${d}</button>`).join('');
-
-      const mine = logs.filter(x => x.day === growthDay).slice(-12);
-      if (!mine.length) { $('growthBody').innerHTML = `<div class="gr-empty">${growthDay}요일 기록이 아직 없어요.</div>`; return; }
-      if (!mine.some(x => x.date === growthDate)) growthDate = mine[mine.length - 1].date;
-      const pts = key => mine.filter(x => x[key].length).map(x => ({ date: x.date, v: sum(x[key]), sets: x[key].length, kg: kgInfo(x) }));
-      const pick = mine.find(x => x.date === growthDate);
-      const memo = String(pick.note || '').replace(/^세트별 무게: [\d., ]+(\/ )?/, '').trim();
-      const kgs = kgsOf(pick), kg = isMixed(kgs) && kgs.length === pick.press.length ? kgs.join('·') : kgInfo(pick).text;
-      const day = `<div class="gr-detail"><b>${mdOf(pick.date)}</b> ${kg ? kg + 'kg · ' : ''}프레스 ${pick.press.join(', ') || '-'} · 풀업 ${pick.pullup.join(', ') || '-'}` +
-        `${memo ? `<div class="memo">${esc(memo)}</div>` : ''}</div>`;
-      $('growthBody').innerHTML = growthPanel('프레스', '#22c55e', pts('press'), true) + growthPanel('풀업', '#f59e0b', pts('pullup'), false) +
-        (mine.length === 1 ? `<div class="gr-empty">다음 ${growthDay}요일에 한 번 더 하면 선이 이어져요.</div>` : '') + day;
+      if (!logs.some(x => x.date === growthDate)) growthDate = logs[logs.length - 1].date;
+      const { press, pull } = growthPoints(logs);
+      const x = logs.find(l => l.date === growthDate), a = press.find(p => p.date === growthDate), u = pull.find(p => p.date === growthDate);
+      const tags = [a && a.rec && a !== press[0] ? '프레스 최고 기록' : '', a && a.star ? '★ ' + a.star + '회로 늘림' : '', u && u.rec && u !== pull[0] ? '풀업 최고 기록' : ''].filter(Boolean);
+      const kgs = kgsOf(x), kg = isMixed(kgs) && kgs.length === x.press.length ? kgs.join('·') : Number(x.kg) > 0 ? x.kg : '';
+      const memo = String(x.note || '').replace(/^세트별 무게: [\d., ]+(\/ )?/, '').trim();
+      $('growthBody').innerHTML = growthPanel('프레스', '#22c55e', press) + growthPanel('풀업', '#f59e0b', pull) +
+        `<div class="gr-detail"><b>${mdOf(x.date)} ${esc(x.day)}</b> ${kg ? kg + 'kg · ' : ''}프레스 ${x.press.join(', ') || '-'} · 풀업 ${x.pullup.join(', ') || '-'}` +
+        `${tags.length ? `<div class="tag">${tags.join(' · ')}</div>` : ''}${memo ? `<div class="memo">${esc(memo)}</div>` : ''}</div>`;
     }
 
     /* ---------- 기록 기반 자동 추천 ---------- */
@@ -1379,7 +1373,6 @@
       endAt = endTime;
       timerLabel = label;
       $('timerMode').textContent = label;
-      $('floatLabel').textContent = label;
       $('timerBox').classList.remove('done');
       $('timerBox').classList.add('running');
       timerId = setInterval(tick, 250);
@@ -1401,10 +1394,10 @@
       $('timerMode').textContent = '휴식 끝! 다음 동작 진행';
       $('timerBox').classList.remove('running');
       $('timerBox').classList.add('done');
-      setTimeout(() => $('timerBox').classList.remove('done'), 2500);
+      setTimeout(() => { $('timerBox').classList.remove('done'); updateFloat(); }, 2500);
       beep();
       vibrate();
-      updateFloat();
+      updateFloat(true);
       persist();
     }
 
@@ -1424,20 +1417,13 @@
       const m = String(Math.floor(remainingSec / 60)).padStart(2, '0');
       const s = String(remainingSec % 60).padStart(2, '0');
       $('timerDisplay').textContent = `${m}:${s}`;
-      $('floatNum').textContent = `${m}:${s}`;
+      $('restNum').textContent = `${m}:${s}`;
     }
 
-    // 위 타이머가 화면 밖으로 나가면 아래에 작은 타이머를 띄움
-    function setupFloatTimer() {
-      if (!('IntersectionObserver' in window)) return;
-      new IntersectionObserver(entries => {
-        timerBoxVisible = entries[0].isIntersecting;
-        updateFloat();
-      }, { threshold: 0.3 }).observe($('timerBox'));
-    }
-
-    function updateFloat() {
-      $('floatTimer').classList.toggle('show', !!timerId && !timerBoxVisible);
+    // 쉬는 동안 탭 줄에 남은 시간을 보여 줌. 끝나면 잠깐 초록으로 바뀌었다가 사라짐
+    function updateFloat(done) {
+      $('restChip').classList.toggle('show', !!timerId || !!done);
+      $('restChip').classList.toggle('done', !timerId && !!done);
     }
 
     // 폰은 화면을 한 번 눌러야 소리가 나서, 첫 터치 때 소리 장치를 미리 켜 둠
