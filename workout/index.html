@@ -27,7 +27,6 @@
     html { -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
-      padding: calc(63px + env(safe-area-inset-top, 0px)) 12px 32px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -35,7 +34,7 @@
       line-height: 1.45;
     }
     button { font-family: inherit; cursor: pointer; }
-    .wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
+    .wrap { max-width: 584px; margin: 0 auto; padding: 0 12px 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -207,9 +206,14 @@
     /* 탭: 운동(do)·마무리(end)·기록(log). 고른 탭의 카드만 보여 줌 */
     body[data-tab="do"] [data-in]:not([data-in="do"]), body[data-tab="end"] [data-in]:not([data-in="end"]),
     body[data-tab="log"] [data-in]:not([data-in="log"]) { display: none !important; }
-    html { scroll-padding-top: 62px; }
-    .tab-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 45; background: #141924; border-bottom: 1px solid var(--border);
+    html { scroll-padding-top: 122px; }
+    /* 맨 위에 붙어 있는 것: 용 + 탭 줄. 아래로 내리면 용 칸이 100px 올라간 뒤(158 → 58) 작은 칸(mini)으로 바뀌어 남음 */
+    .top { --gap: 12px; position: sticky; top: 0; z-index: 45; margin-bottom: var(--gap); background: #141924; border-bottom: 1px solid var(--border);
       padding-top: env(safe-area-inset-top, 0px); }
+    .has-dg { min-height: calc(100vh + 100px); }
+    .has-dg .top { top: -100px; }
+    .has-dg .top.doing { top: 0; }
+    .has-dg .top.stuck { top: 0; margin-bottom: calc(var(--gap) + 100px); }
     .tab-bar > div { max-width: 560px; margin: 0 auto; display: flex; }
     .tab-bar .tb { flex: 1; min-width: 0; height: 50px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-size: 15.5px; font-weight: 700; padding: 0; }
     .tab-bar .tb.on { color: #fff; border-bottom-color: var(--accent); }
@@ -225,22 +229,24 @@
     .wrap.from-left { --from: -36px; animation: tabIn .18s ease-out; }
     @media (prefers-reduced-motion: reduce) { .wrap.from-right, .wrap.from-left { animation: none; } }
 
-    /* 용: 운동한 날마다 레벨이 오름. 그림은 dragon.png 한 장(한 칸 76x56) */
-    .dg { padding: 10px 12px 12px; }
-    .dg-scene { position: relative; display: block; width: 100%; height: 116px; padding: 0; border: 0; border-radius: 12px; background: #2b3550; overflow: hidden; touch-action: manipulation; }
-    .dg-scene:focus-visible { outline: 2px solid var(--accent); }
-    .dg-pet { position: absolute; bottom: 5px; left: 0; width: 76px; height: 56px; background: url(dragon.png) 0 0 no-repeat; image-rendering: pixelated; transform-origin: 50% 100%; pointer-events: none; }
+    /* 용: 운동한 날마다 레벨이 오름. dragon.png는 한 칸 76x56, cave.png는 위가 배경이고 아래가 용 앞에 겹치는 둥지 테두리 */
+    .dg { height: 158px; background: #0d1721; }
+    .dg[hidden] { display: none; }
+    .dg-scene { position: relative; display: block; width: 100%; height: 124px; margin: 0 auto; padding: 0; border: 0; background: #0d1721; overflow: hidden; touch-action: manipulation; }
+    .dg-scene:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .dg-scene span { position: absolute; background-repeat: no-repeat; image-rendering: pixelated; pointer-events: none; }
+    .dg-cave, .dg-front { inset: 0; background-image: url(cave.png); }
+    .dg-pet { left: 0; bottom: 0; background-image: url(dragon.png); transform-origin: 50% 100%; will-change: transform; }
     .dg-pet.flash { filter: brightness(0) invert(1); }
-    .dg.mini { padding: 8px 12px; }            /* 운동 중: 레벨과 EXP 한 줄만 */
-    .dg.mini .dg-scene { display: none; }
-    .dg-row { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 30px; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; }
-    .dg.mini .dg-row { margin-top: 0; }
+    .dg-row { display: flex; align-items: center; gap: 9px; max-width: 584px; height: 34px; margin: 0 auto; padding: 0 14px; }
     .dg-row b { font-size: 18px; font-weight: 900; letter-spacing: -.2px; white-space: nowrap; transform-origin: 0 60%; }
     .dg-row b.up { animation: dgUp .7s ease-out; color: #86efac; }
     .dg-row small { color: var(--muted); font-size: 12px; font-weight: 800; }
     .dg-exp { flex: 1; min-width: 0; height: 12px; border-radius: 999px; background: #2b3550; overflow: hidden; }
     .dg-exp span { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--accent-2); transition: width .9s ease; }
-    .dg-left { font-size: 13.5px; font-weight: 700; color: #86efac; white-space: nowrap; }
+    .dg.mini { display: flex; align-items: center; justify-content: center; height: 58px; }   /* 운동 중이거나 아래로 내렸을 때 */
+    .dg.mini .dg-scene { flex: none; width: 104px; height: 58px; margin: 0; }
+    .dg.mini .dg-row { flex: 1; margin: 0; max-width: 456px; }
     @keyframes dgUp { 30% { transform: scale(1.45); } }
     @media (prefers-reduced-motion: reduce) { .dg-row b.up { animation: none; } }
 
@@ -263,10 +269,9 @@
     .is-desktop .gr-detail { grid-column: 1 / -1; }
 
     /* PC 화면 */
-    body.is-desktop { padding: 75px 24px 40px; }
-    .is-desktop .wrap { max-width: 920px; gap: 16px; }
+    .is-desktop .wrap { max-width: 968px; padding: 0 24px 40px; gap: 16px; }
+    .is-desktop .top { --gap: 24px; }
     .is-desktop .card { padding: 20px; }
-    .is-desktop .dg { padding: 12px 14px 14px; }
     .is-desktop h1 { font-size: 22px; }
     .is-desktop .action-grid { grid-template-columns: 1fr 1fr; }
     .is-desktop .form-grid { grid-template-columns: repeat(6, 1fr); }
@@ -320,18 +325,19 @@
   </style>
 </head>
 <body data-tab="do">
+  <header class="top" id="topBar">
+  <div class="dg" id="dragonCard" hidden>
+    <button type="button" class="dg-scene" id="dgScene" aria-label="용" onclick="dragon.poke()"><span class="dg-cave" id="dgCave"></span><span class="dg-pet" id="dgPuddle"></span><span class="dg-pet" id="dgPet"></span><span class="dg-front" id="dgFront"></span><span class="dg-pet" id="dgDrop1"></span><span class="dg-pet" id="dgDrop2"></span><span class="dg-pet" id="dgSplash"></span><span class="dg-pet" id="dgBig"></span></button>
+    <div class="dg-row"><b id="dgLv">Lv. 0</b><small>EXP</small><span class="dg-exp"><span id="dgBar"></span></span></div>
+  </div>
   <nav class="tab-bar" aria-label="화면 고르기"><div id="tabBar">
     <button type="button" class="tb on" data-go="do" aria-pressed="true" onclick="goTab('do')">운동</button>
     <button type="button" class="tb" data-go="end" aria-pressed="false" onclick="goTab('end')">마무리</button>
     <button type="button" class="tb" data-go="log" aria-pressed="false" onclick="goTab('log')">기록</button>
     <div class="rest" id="restChip"><span id="restNum">00:00</span><button type="button" onclick="stopTimer()">정지</button></div>
   </div></nav>
+  </header>
   <div class="wrap">
-    <div class="card dg" id="dragonCard" data-in="do" hidden>
-      <button type="button" class="dg-scene" id="dgScene" aria-label="용" onclick="dragon.poke()"><span class="dg-pet" id="dgPet"></span></button>
-      <button type="button" class="dg-row" onclick="dragon.hint()"><b id="dgLv">Lv. 0</b><small>EXP</small><span class="dg-exp"><span id="dgBar"></span></span><span class="dg-left" id="dgLeft" hidden></span></button>
-    </div>
-
     <div class="card" data-in="do">
       <h1>풀업 + 인클라인 프레스</h1>
       <p class="sub">풀업 끝 → 30초 휴식 · 프레스 끝 → 세트 +1, 75초 휴식</p>
@@ -802,13 +808,14 @@
       const now = document.body.dataset.tab;
       if (tab === now) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       tabScroll[now] = window.scrollY;
+      const top = $('topBar').classList.contains('stuck') ? 100 : 0;   // 용 칸이 작아져 있으면 작은 채로 넘어감
       showTab(tab);
       try { localStorage.setItem(TAB_KEY, todayStr() + ' ' + tab); } catch (e) {}
       const wrap = document.querySelector('.wrap');
       wrap.classList.remove('from-right', 'from-left');
       void wrap.offsetWidth;   // 연달아 넘겨도 움직임이 다시 시작되게
       wrap.classList.add((dir || TABS.indexOf(tab) - TABS.indexOf(now)) > 0 ? 'from-right' : 'from-left');
-      window.scrollTo(0, tab === 'do' ? tabScroll.do || 0 : 0);   // 운동 중에 다른 탭을 봤다가 돌아오면 하던 자리로
+      window.scrollTo(0, Math.max(top, tab === 'do' ? tabScroll.do || 0 : 0));   // 운동 중에 다른 탭을 봤다가 돌아오면 하던 자리로
     }
 
     // 손가락으로 옆으로 밀면 옆 탭으로. 위아래로 내리거나 글자 칸을 만질 때, 화면 끝(뒤로 가기)에서 시작할 때는 안 넘어감
@@ -986,7 +993,8 @@
     /* ---------- 용 키우기 ----------
        레벨 = 용이 들어온 뒤로 운동한 날 수. 하루에 여러 번 저장해도 1, 쉬어도 안 깎임.
        서버는 최근 200줄만 주므로 센 날짜를 폰에도 두고 합침.
-       새 단계 그림이 생기면 dragon.png에 칸을 더하고 ART와 pose에 넣음. 그림이 없는 단계는 마지막 그림을 그대로 씀 */
+       새 단계 그림이 생기면 dragon.png에 칸을 더하고 ART를 올림. 그림이 없는 단계는 마지막 그림을 그대로 씀.
+       단계마다 다른 운동은 MOVES에 한 줄씩 더함 */
     const dragon = (() => {
       const SINCE = '2026-12-30 15:03:00';   // 앱에 올린 시각. 이보다 먼저 저장한 기록은 안 셈
       const EVOLVE = [0, 1, 3, 7, 14, 25, 40, 60, 80, 100, 120, 140, 160, 180];
@@ -995,10 +1003,16 @@
       const CW = 76, CH = 56, COLS = 8;
       const SIT = 0, WALK = [1, 2, 3, 4, 5, 6, 7, 8], OPEN = 9, NOD = 10, SHUT = 11, PEEP = 12, LOOK = 13, LIE = [14, 15];
       const EGG = 18, HEAD = [21, 22, 23, 24, 25, 26];   // HEAD: 얼굴 내밈 → 껍질 속으로 숨음
-      const scaleOf = f => f >= 21 ? 1.5 : f >= 14 ? 2.5 : 2;   // 원본마다 도트 크기가 달라 맞춤
+      const PUSH = 27;                       // 27~33 팔굽혀펴기: +0 서 있음, +4 바닥, +6 거의 다 올라옴
+      const SWEAT = { dgPuddle: 34, dgDrop1: 35, dgDrop2: 35, dgSplash: 36, dgBig: 37 };   // 땀 그림. 세트가 늘수록 더 나옴
+      const isLie = f => f === 14 || f === 15, isEgg = f => f === EGG, isHead = f => f >= 21 && f <= 26;
+      const scaleOf = f => isHead(f) ? 1.5 : isLie(f) || isEgg(f) ? 2.5 : 2;   // 원본마다 도트 크기가 달라 맞춤
+      // 동굴 그림(cave.png)의 도트 자리. x는 용의 가운데
+      const CAVE = { w: 312, h: 108, nest: 260, edge: 222, spot: 188 };        // nest 둥지 가운데, edge 둥지 왼쪽 끝, spot 운동하는 자리
+      const footOf = f => x <= CAVE.edge ? 4 : isLie(f) ? 12 : isEgg(f) ? 12 : isHead(f) ? 11 : 6;   // 바닥에서 발까지
       const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      let days = null, x = null, face = -1, hintId = null, run = 0, busy = false, seen = true, parked = [];
+      let days = null, x = null, face = -1, cur = SIT, shift = 0, lean = 0, drip = null, run = 0, busy = false, doing = false, now = '', later = null, parked = [];
       const level = () => days.length;
       const stageOf = n => EVOLVE.filter(e => n >= e).length - 1;
       const artOf = n => Math.min(stageOf(n), ART);
@@ -1014,48 +1028,132 @@
         try { localStorage.setItem(DAYS_KEY, JSON.stringify(days)); } catch (e) {}
       }
 
-      /* 그리기 */
-      function draw(f) {
-        const s = scaleOf(f), W = $('dgScene').clientWidth || 300, p = $('dgPet').style;
-        if (x === null) x = W / 2;
-        x = Math.max(54, Math.min(W - 54, x));
-        p.width = CW * s + 'px'; p.height = CH * s + 'px';
-        p.backgroundSize = CW * COLS * s + 'px auto';
-        p.backgroundPosition = `${-(f % COLS) * CW * s}px ${-Math.floor(f / COLS) * CH * s}px`;
-        p.transform = `translateX(${Math.round(x - CW * s / 2)}px) scaleX(${f >= 9 && f !== LOOK && f < 14 || f < 9 ? -face : 1})`;
+      /* 그리기: 도트 하나가 화면 점 몇 개로 딱 떨어지게 배율을 맞춰야 뭉개지지 않음 */
+      const mini = () => $('dragonCard').classList.contains('mini');
+      const dpr = () => window.devicePixelRatio || 1;
+      const snap = (v, least) => Math.max(least || 1, Math.round(v * dpr())) / dpr();
+      const caveScale = small => snap(small ? .7 : 1.4, small ? 1 : 2);
+      const leftEnd = () => Math.max(0, CAVE.w - document.documentElement.clientWidth / caveScale(false)) + 42;   // 펼친 칸에서 용이 갈 수 있는 왼쪽 끝
+      function draw(f, dx = 0, tilt = 0) {   // dx: 옆으로 몇 도트, tilt: 바닥을 축으로 몇 도
+        cur = f; shift = dx; lean = tilt;
+        const small = mini(), s = snap(scaleOf(f) * (small ? .5 : 1)), b = caveScale(small), px = v => Math.round(v * dpr()) / dpr();
+        const scene = $('dgScene');
+        scene.style.maxWidth = small ? '' : CAVE.w * b + 'px';
+        const W = scene.clientWidth, H = scene.clientHeight, view = W / b;
+        const cam = px(Math.min(CAVE.w - view, small ? Math.max(0, x - view / 2) : Infinity) * b);   // 작은 칸은 용을 따라감
+        for (const [id, rows] of [['dgCave', 1], ['dgFront', 2]]) {
+          const c = $(id).style;
+          c.backgroundSize = `${CAVE.w * b}px ${CAVE.h * 2 * b}px`;
+          c.backgroundPosition = `${-cam}px ${px(H - CAVE.h * rows * b)}px`;
+        }
+        $('dgFront').hidden = x <= CAVE.edge;   // 둥지 안에 있을 때만 테두리가 용을 가림
+        const put = (id, f, s, dx, dy, flip) => {
+          const p = $(id).style;
+          p.width = CW * s + 'px'; p.height = CH * s + 'px';
+          p.backgroundSize = CW * COLS * s + 'px auto';
+          p.backgroundPosition = `${-(f % COLS) * CW * s}px ${-Math.floor(f / COLS) * CH * s}px`;
+          p.transform = `translate(${px(x * b - cam - CW * s / 2 + dx * s)}px, ${px(dy * s - footOf(cur) * b)}px) rotate(${id === 'dgPet' ? tilt.toFixed(2) : 0}deg) scaleX(${flip})`;
+        };
+        put('dgPet', f, s, dx, 0, f <= PEEP && face > 0 ? -1 : 1);   // 걷는 그림만 오른쪽으로 뒤집음
+        const wet = sweat();
+        for (const id in SWEAT) {
+          $(id).hidden = !wet[id];
+          if (wet[id]) put(id, SWEAT[id], snap(small ? 1 : 2), ...wet[id], 1);
+        }
+      }
+      // 지금 보일 땀과 자리(기본 자리에서 옆, 아래로 몇 도트). 첫 세트는 없고 마지막 세트에 다 나옴
+      function sweat() {
+        const n = doing ? Math.round(tired() * 4) : 0, lie = isLie(cur), out = {};
+        if (!n || (x > CAVE.edge && !isEgg(cur) && !isHead(cur)) || (cur <= PEEP)) return out;
+        const t = calm ? 0 : Math.floor(performance.now() / 90);
+        const drop = (id, dx, dy, ph) => { const k = (t + ph) % 12; if (k < 9) out[id] = [dx, dy + k * (lie ? 1 : 2)]; };
+        if (lie) { drop('dgDrop1', 0, 12, 0); if (n > 3) out.dgPuddle = [0, 2]; return out; }
+        const shell = cur < PUSH && cur !== LOOK, side = isEgg(cur) ? [10, -19] : [12, -22];
+        drop('dgDrop1', shell ? side[0] : 0, shell ? 3 : 0, 0);
+        if (now === 'rest') return out;
+        if (n > 1) drop('dgDrop2', shell ? side[1] : -37, shell ? 3 : 2, 6);
+        if (n > 2 && t % 8 < 4) out.dgSplash = [0, shell ? 5 : 0];
+        if (n > 3 && !shell) { out.dgPuddle = [0, 2]; if (t % 12 < 9) out.dgBig = [0, t % 4 < 2 ? -2 : 0]; }
+        return out;
       }
       function meter(n) {
         const s = stageOf(n), from = EVOLVE[s], to = EVOLVE[s + 1];
         $('dgLv').textContent = 'Lv. ' + n;
-        $('dgLeft').textContent = to ? `진화까지 ${to - n}번` : '다 자랐어요';
         $('dgBar').style.width = to ? (n - from) / (to - from) * 100 + '%' : '100%';
       }
 
-      /* 움직임: 새 움직임을 시작하면 앞의 것은 멈춤. 안 보일 때는 쉬어서 배터리를 아낌 */
-      const awakeScreen = () => !document.hidden && seen;
-      const wait = ms => new Promise(r => setTimeout(() => awakeScreen() ? r() : parked.push(r), ms));
-      const resume = () => { if (awakeScreen()) parked.splice(0).forEach(r => r()); };
+      /* 움직임: 새 움직임을 시작하면 앞의 것은 멈춤. 화면이 꺼져 있을 때는 쉬어서 배터리를 아낌 */
+      const wait = ms => new Promise(r => setTimeout(() => document.hidden ? parked.push(r) : r(), ms));
+      const resume = () => { if (!document.hidden) parked.splice(0).forEach(r => r()); };
       const STOP = {};
       function play(fn) {
         const me = ++run;
-        const at = async (f, ms) => { if (f !== null) draw(f); await wait(ms); if (me !== run) throw STOP; };
+        const at = async (f, ms, dx, tilt) => { if (f !== null) draw(f, dx, tilt); await wait(ms); if (me !== run) throw STOP; };
         fn(at).catch(e => { if (e !== STOP) console.error(e); });
       }
       const rand = (a, b) => a + Math.random() * (b - a);
-
-      async function wobble(at, times) {
-        for (let i = 0; i < times; i++) for (const d of [1, 2, 1, 0, -1, -2, -1, 0]) await at(EGG + d, 90);
+      const up = [...HEAD].reverse();
+      async function peek(at, list, ms) { for (const f of list) await at(f, ms); }
+      // 알은 통째로 기울임: 크게 흔들리다가 잦아듦
+      async function wobble(at, big = 9) {
+        for (let k = 1; k < 24; k++) await at(EGG, 50, 0, big * Math.sin(k / 3.2 * Math.PI) * Math.exp(-k / 9));
+        await at(EGG, 50);
       }
+      async function walkTo(at, to) {
+        face = to < x ? -1 : 1;
+        for (let i = 0; Math.abs(to - x) > 2.8; i++) { x += face * 2.8; await at(WALK[i % 8], 110); }
+      }
+      async function rise(at) { await at(SHUT, 350); await at(PEEP, 250); await at(OPEN, 250); }   // 누워 있다가 일어남
+      async function toFloor(at) {   // 둥지에서 나와 운동하는 자리로
+        if (isLie(cur)) await rise(at);
+        if (x > CAVE.edge) await walkTo(at, CAVE.spot);
+        face = -1;
+      }
+
+      // 끝낸 세트가 목표에 가까울수록 1에 가까움. 떠는 시간과 땀이 이 값으로 늘어남
+      const tired = () => Math.min(1, completedSets / Math.max(1, (Number($('targetSetsInput').value) || 5) - 1));
+
+      async function pushups(at) {
+        const p = (i, ms, dx) => at(PUSH + i, ms, dx);
+        const shake = async (i, n) => { for (let k = 0; k < n; k++) await p(i, 60, k % 2); };
+        const easy = async () => { for (const i of [1, 2, 3, 4]) await p(i, 90); await p(4, 200); for (const i of [5, 6]) await p(i, 90); await p(0, 250); };
+        await p(0, 500);
+        for (;;) {
+          const t = tired(), n = k => Math.round(k * (.4 + 1.2 * t));   // 지칠수록 오래 떪
+          if (t < .2) { await easy(); await easy(); await easy(); await p(0, 500); continue; }
+          if (t < .9) await easy();
+          for (const i of [1, 2, 3]) await p(i, 160 + 120 * t);
+          await p(4, 200); await shake(4, n(14));                                    // 바닥에서 부들부들
+          for (let k = Math.round(t * 2.4); k > 0; k--) {
+            await p(3, 150); await shake(3, n(12)); await p(5, 120); await shake(5, n(10));   // 반쯤 올라오다가
+            await p(4, 350); await shake(4, n(8));                                            // 도로 내려앉음
+          }
+          await p(3, 120); await shake(3, n(8)); await p(5, 150); await shake(5, n(6)); await p(6, 160); await p(0, 500 + 700 * t);   // 겨우 성공
+        }
+      }
+      async function flop(at) {
+        if (!isLie(cur)) await at(LIE[1], 120);
+        for (;;) { await at(LIE[0], 900 - 350 * tired()); await at(LIE[1], 700 - 250 * tired()); }   // 지칠수록 숨이 참
+      }
+      // 단계별 운동(work)과 쉬는 모습(rest). 더 큰 단계에 줄이 없으면 마지막 줄을 씀
+      const MOVES = [
+        { work: async at => { for (;;) { const n = 32 + 16 * Math.round(tired() * 3); for (let k = 1; k <= n; k++) await at(EGG, 50, 0, (9 + 4 * tired()) * Math.min(1, k / 6, (n - k) / 6) * Math.sin(k / 3.2 * Math.PI)); await at(EGG, 350); } },
+          rest: async at => { for (;;) { await at(EGG, 1600); await wobble(at, 3); } } },
+        { work: async at => { for (;;) { await peek(at, up, 60); await at(HEAD[0], 420); await peek(at, HEAD, 60); await at(HEAD[5], 160); } },
+          rest: async at => { for (;;) { await at(HEAD[5], 900); await at(HEAD[4], 700); } } },
+        { work: pushups, rest: flop }
+      ];
+
       async function sleeping(at) {
         const a = artOf(level());
+        if (a >= 2 && x <= CAVE.edge) { await at(SIT, 300); await walkTo(at, CAVE.nest); }
+        x = CAVE.nest; face = -1;
         for (;;) {
-          if (a === 0) { await at(EGG, rand(1800, 4000)); await wobble(at, 1); await at(EGG, 250); await wobble(at, 1); }
+          if (a === 0) { await at(EGG, rand(1800, 4000)); await wobble(at); }
           else if (a === 1) { await at(HEAD[5], 1100); await at(HEAD[4], 900); }
           else { await at(LIE[0], 1100); await at(LIE[1], 900); }
         }
       }
-      async function peek(at, list, ms) { for (const f of list) await at(f, ms); }
-      const up = [...HEAD].reverse();
       async function roaming(at) {
         if (artOf(level()) < 2) {
           for (;;) {
@@ -1063,68 +1161,94 @@
             await peek(at, HEAD, 90); await at(HEAD[5], 500); await peek(at, up, 90);
           }
         }
+        await toFloor(at);
         for (;;) {
-          const W = $('dgScene').clientWidth || 300;
-          let to = rand(54, W - 54);
-          if (Math.abs(to - x) < 60) to = x < W / 2 ? W - 54 : 54;
+          const L = leftEnd(), R = 205;
+          let to = rand(L, R);
+          if (Math.abs(to - x) < 35) to = x < (L + R) / 2 ? R : L;
           face = to < x ? -1 : 1;
           await at(SIT, 350);
-          for (let i = 0; Math.abs(to - x) > 4; i++) { x += face * 4; await at(WALK[i % 8], 110); }
+          await walkTo(at, to);
           for (let i = 0, n = Math.round(rand(2, 4)); i < n; i++) { await at(SIT, rand(900, 1700)); await at(SHUT, 150); }
           await at(SIT, 700);
           if (Math.random() < .35) await at(LOOK, 1500);
         }
       }
+
+      // 지금 할 일: 운동 중이면 쉬는 타이머에 맞춰 work/rest, 오늘 저장했으면 roam, 아니면 sleep
+      const mood = () => doing ? (timerId ? 'rest' : 'work') : didToday() && level() ? 'roam' : 'sleep';
       function live() {
-        face = -1;
-        if (calm) { run++; draw(still()); return; }
-        play(didToday() && level() ? roaming : sleeping);
+        now = mood();
+        const a = artOf(level()), m = MOVES[Math.min(a, MOVES.length - 1)];
+        if (a < 2) x = CAVE.nest;                       // 알과 껍질은 늘 둥지에
+        else if (x === null || calm) x = now === 'sleep' ? CAVE.nest : CAVE.spot;
+        if (calm) { run++; face = -1; draw(still(a)); return; }
+        if (now === 'sleep') play(sleeping);
+        else if (now === 'roam') play(roaming);
+        else play(async at => {
+          if (a >= 2 && (x > CAVE.edge || now === 'work')) await toFloor(at);
+          face = -1;
+          await m[now](at);
+        });
       }
-      function still() {
-        const a = artOf(level()), on = didToday() && level();
-        return a === 0 ? EGG : a === 1 ? (on ? HEAD[0] : HEAD[5]) : on ? SIT : LIE[0];
+      function still(a) {
+        if (a === 0) return EGG;
+        if (a === 1) return now === 'work' || now === 'roam' ? HEAD[0] : HEAD[5];
+        return now === 'work' ? PUSH : now === 'roam' ? SIT : LIE[0];
       }
 
       // 자다가 깸: 1단계는 껍질에서 얼굴을 내밀고, 2단계는 앉아서 졸다가 눈을 뜸
       async function wake(at, a) {
-        if (a === 0) { await at(EGG, 300); await wobble(at, 3); }
+        if (a === 0) { await at(EGG, 300); await wobble(at); await wobble(at, 12); await wobble(at, 15); }
         else if (a === 1) { await at(HEAD[5], 400); await peek(at, [HEAD[4], HEAD[3]], 160); await at(HEAD[3], 500); await peek(at, up.slice(3), 160); }
-        else { await at(LIE[0], 400); await at(SHUT, 650); await at(PEEP, 220); await at(SHUT, 450); await at(PEEP, 500); await at(OPEN, 400); }
+        else if (x > CAVE.edge) { await at(LIE[0], 400); await at(SHUT, 650); await at(PEEP, 220); await at(SHUT, 450); await at(PEEP, 500); await at(OPEN, 400); }
+        else { if (isLie(cur)) await rise(at); await at(LOOK, 500); }   // 운동하다가 바로 끝냄
       }
       function bump(n, full) {
         meter(n);
         if (full) $('dgBar').style.width = '100%';
         const b = $('dgLv'); b.classList.remove('up'); void b.offsetWidth; b.classList.add('up');
       }
+      // 칸 크기: 운동 중이거나 아래로 내렸으면 작게
+      function size() {
+        const bar = $('topBar').classList, stuck = !doing && window.scrollY >= 100, was = mini();
+        bar.toggle('doing', doing); bar.toggle('stuck', stuck);
+        $('dragonCard').classList.toggle('mini', doing || stuck);
+        if (was !== mini() && x !== null) draw(cur);
+        clearInterval(drip);
+        if (doing && !calm) drip = setInterval(() => { if (!document.hidden && !busy && x !== null) draw(cur, shift, lean); }, 90);   // 땀은 용이 가만히 있을 때도 흐름
+      }
 
       return {
         start() {
           try { const v = JSON.parse(localStorage.getItem(DAYS_KEY)); if (Array.isArray(v)) days = v.filter(isDay); } catch (e) {}
           if (!days && historyLoaded) keep(counted(history));
-          if ('IntersectionObserver' in window) new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; resume(); }).observe($('dgScene'));
           document.addEventListener('visibilitychange', resume);
+          window.addEventListener('scroll', () => { if (days && !doing) size(); }, { passive: true });
+          window.addEventListener('resize', () => { if (days && x !== null) draw(cur); });
           $('dgLv').addEventListener('animationend', e => e.target.classList.remove('up'));
           if (days) this.show();
         },
-        show() { busy = false; $('dragonCard').hidden = false; meter(level()); this.fit(); live(); },
-        // 바를 누르면 남은 횟수가 잠깐 보임
-        hint() {
-          $('dgLeft').hidden = false;
-          clearTimeout(hintId);
-          hintId = setTimeout(() => { $('dgLeft').hidden = true; }, 2000);
+        show() {
+          busy = false;
+          $('dragonCard').hidden = false; document.body.classList.add('has-dg');
+          now = ''; meter(level()); size(); this.fit();
         },
-        // 운동 중(첫 세트부터 저장 전까지)에는 한 줄로 접음. 접히고 펴져도 누르던 버튼은 제자리에 있게 스크롤을 맞춤
+        // 세트·타이머·저장 상태가 바뀔 때마다 부름. 칸이 줄고 늘어도 누르던 버튼은 제자리에 있게 스크롤을 맞춤
         fit() {
           if (!days) return;
-          const doing = completedSets > 0 || $('actualPullupReps').value.trim() !== '';
-          const mini = doing && !days.includes(todayStr()) && getCurrentSignature() !== lastSavedSignature;
-          const card = $('dragonCard'), root = document.documentElement;
-          if (card.classList.contains('mini') === mini) return;
-          root.style.overflowAnchor = 'none';
-          const y = $('setNum').getBoundingClientRect().top;
-          card.classList.toggle('mini', mini);
-          if (document.body.dataset.tab === 'do') window.scrollBy(0, $('setNum').getBoundingClientRect().top - y);
-          requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowAnchor = ''; }));
+          const want = (completedSets > 0 || $('actualPullupReps').value.trim() !== '') &&
+            !days.includes(todayStr()) && getCurrentSignature() !== lastSavedSignature;
+          if (want !== doing) {
+            const root = document.documentElement, y = $('setNum').getBoundingClientRect().top;
+            root.style.overflowAnchor = 'none';
+            doing = want; size();
+            if (document.body.dataset.tab === 'do') window.scrollBy(0, $('setNum').getBoundingClientRect().top - y);
+            size();
+            requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowAnchor = ''; }));
+          }
+          clearTimeout(later);   // 버튼 한 번에 여러 번 불려도 마지막 상태로 한 번만 바꿈
+          later = setTimeout(() => { if (!busy && mood() !== now) live(); }, 0);
         },
         // 시트에서 받은 기록으로 다시 셈. 200줄이 꽉 찼으면 그보다 오래된 날은 폰에 둔 것을 씀
         sync(rows) {
@@ -1138,33 +1262,33 @@
           if (!days || days.includes(p.workoutDate) || !isDay(p.workoutDate) || p.workoutDate < SINCE.slice(0, 10) || !trained({ press: n(p.actualPressReps), pullup: n(p.actualPullupReps) })) return;
           const before = level(), a0 = artOf(before);
           keep(days.concat(p.workoutDate));
-          const now = level(), a1 = artOf(now), grew = stageOf(now) > stageOf(before);
+          const after = level(), a1 = artOf(after), grew = stageOf(after) > stageOf(before);
           if (document.body.dataset.tab === 'do') window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
-          if (calm) { bump(now); live(); return; }
+          if (calm) { bump(after); live(); return; }
           busy = true;
           play(async at => {
             await at(null, 350);
             await wake(at, a0);
-            bump(now, grew);
+            bump(after, grew);
             await at(null, 750);
             if (a1 !== a0) {
               const pet = $('dgPet').classList, next = a1 === 1 ? HEAD[0] : LOOK, old = a0 === 0 ? EGG : HEAD[0];
               try { for (const f of [old, next, old, next]) { pet.add('flash'); await at(f, 130); pet.remove('flash'); await at(f, 90); } } finally { pet.remove('flash'); }
               await at(next, 1300);
             }
-            meter(now);
+            meter(after);
             busy = false;
             live();
           });
         },
         poke() {
           if (!days || calm || busy) return;   // 깨어나는 중에는 끝까지 보여 줌
-          const a = artOf(level()), on = didToday() && level();
+          const a = artOf(level()), awake = now === 'roam' || now === 'work';
           play(async at => {
-            if (a === 0) await wobble(at, 2);
-            else if (a === 1 && on) { await at(HEAD[3], 120); await at(HEAD[0], 1500); }
+            if (a === 0) await wobble(at, 11);
+            else if (a === 1 && awake) { await at(HEAD[3], 120); await at(HEAD[0], 1500); }
             else if (a === 1) { await peek(at, [HEAD[4], HEAD[3]], 130); await at(HEAD[3], 900); await peek(at, [HEAD[4]], 130); }
-            else if (on) await at(LOOK, 1800);
+            else if (awake) await at(LOOK, 1800);
             else { await at(SHUT, 350); await at(PEEP, 800); await at(SHUT, 700); }
             live();
           });
@@ -1682,6 +1806,7 @@
     function updateFloat(done) {
       $('restChip').classList.toggle('show', !!timerId || !!done);
       $('restChip').classList.toggle('done', !timerId && !!done);
+      try { dragon.fit(); } catch (e) {}   // 쉬는 동안 용도 쉼
     }
 
     // 폰은 화면을 한 번 눌러야 소리가 나서, 첫 터치 때 소리 장치를 미리 켜 둠
