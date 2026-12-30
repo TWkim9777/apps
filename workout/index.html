@@ -332,7 +332,7 @@
 <body data-tab="do">
   <header class="top" id="topBar">
   <div class="dg" id="dragonCard" hidden>
-    <button type="button" class="dg-scene" id="dgScene" aria-label="용" onclick="dragon.poke()"><span class="dg-cave" id="dgCave"></span><span class="dg-pet" id="dgPuddle"></span><span class="dg-pet" id="dgPet"></span><span class="dg-front" id="dgFront"></span><span class="dg-pet" id="dgDrop1"></span><span class="dg-pet" id="dgDrop2"></span><span class="dg-pet" id="dgSplash"></span><span class="dg-pet" id="dgBig"></span></button>
+    <button type="button" class="dg-scene" id="dgScene" aria-label="용" onclick="dragon.poke()"><span class="dg-cave" id="dgCave"></span><span class="dg-pet" id="dgPet"></span><span class="dg-front" id="dgFront"></span><span class="dg-pet" id="dgDrop1"></span><span class="dg-pet" id="dgDrop2"></span><span class="dg-pet" id="dgDrop3"></span></button>
     <div class="dg-row"><b id="dgLv">Lv. 0</b><small>EXP</small><span class="dg-exp"><span id="dgBar"></span></span></div>
   </div>
   <nav class="tab-bar" aria-label="화면 고르기"><div id="tabBar">
@@ -1077,11 +1077,11 @@
       const SIT = 0, WALK = [1, 2, 3, 4, 5, 6, 7, 8], OPEN = 9, NOD = 10, SHUT = 11, PEEP = 12, LOOK = 13, LIE = [14, 15];
       const EGG = 18, HEAD = [21, 22, 23, 24, 25, 26];   // HEAD: 얼굴 내밈 → 껍질 속으로 숨음
       const PUSH = 27;                       // 27~33 팔굽혀펴기: +0 서 있음, +4 바닥, +6 거의 다 올라옴
-      const SWEAT = { dgPuddle: 34, dgDrop1: 35, dgDrop2: 35, dgSplash: 36, dgBig: 37 };   // 땀 그림. 세트가 늘수록 더 나옴
+      const SWEAT = { dgDrop1: 35, dgDrop2: 36, dgDrop3: 37 };   // 땀 그림. 세트가 늘수록 더 나옴
       const isLie = f => f === 14 || f === 15, isEgg = f => f === EGG, isHead = f => f >= 21 && f <= 26;
       const scaleOf = f => isHead(f) ? 1.5 : isLie(f) || isEgg(f) ? 2.5 : 2;   // 원본마다 도트 크기가 달라 맞춤
       // 동굴 그림(cave.png)의 도트 자리. x는 용의 가운데
-      const CAVE = { w: 312, h: 108, nest: 260, edge: 222, spot: 188 };        // nest 둥지 가운데, edge 둥지 왼쪽 끝, spot 운동하는 자리
+      const CAVE = { w: 328, h: 108, nest: 260, edge: 222 };        // nest 둥지 가운데, edge 둥지 왼쪽 끝
       const footOf = f => x <= CAVE.edge ? 4 : isLie(f) ? 12 : isEgg(f) ? 12 : isHead(f) ? 11 : 6;   // 바닥에서 발까지
       const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -1107,6 +1107,7 @@
       const snap = (v, least) => Math.max(least || 1, Math.round(v * dpr())) / dpr();
       const caveScale = small => snap(small ? .7 : 1.4, small ? 1 : 2);
       const leftEnd = () => Math.max(0, CAVE.w - document.documentElement.clientWidth / caveScale(false)) + 42;   // 펼친 칸에서 용이 갈 수 있는 왼쪽 끝
+      const spot = () => Math.max(leftEnd(), 211 - 52 / caveScale(true));   // 운동하는 자리: 작은 칸(폭 104px)에 둥지가 안 걸리게
       function draw(f, dx = 0, tilt = 0) {   // dx: 옆으로 몇 도트, tilt: 바닥을 축으로 몇 도
         cur = f; shift = dx; lean = tilt;
         const small = mini(), s = snap(scaleOf(f) * (small ? .5 : 1)), b = caveScale(small), px = v => Math.round(v * dpr()) / dpr();
@@ -1131,22 +1132,32 @@
         const wet = sweat();
         for (const id in SWEAT) {
           $(id).hidden = !wet[id];
-          if (wet[id]) put(id, SWEAT[id], snap(small ? 1 : 2), ...wet[id], 1);
+          if (wet[id]) put(id, SWEAT[id], snap(small ? 1 : 2), ...wet[id]);
         }
       }
-      // 지금 보일 땀과 자리(기본 자리에서 옆, 아래로 몇 도트). 첫 세트는 없고 마지막 세트에 다 나옴
+      // 지금 보일 땀과 자리(기본 자리에서 옆, 아래로 몇 도트, 좌우 뒤집기). 눈물로 보이지 않게 얼굴 앞은 피하고 뒤통수와 등에서만 튐.
+      // 첫 세트는 없고 세트마다 하나씩 늘어 한 번에 셋까지, 마지막 세트에는 더 자주 튐. 웅덩이는 눈물이나 오줌처럼 보여서 뺌
       function sweat() {
-        const n = doing ? Math.round(tired() * 4) : 0, lie = isLie(cur), out = {};
-        if (!n || (x > CAVE.edge && !isEgg(cur) && !isHead(cur)) || (cur <= PEEP)) return out;
-        const t = calm ? 0 : Math.floor(performance.now() / 90);
-        const drop = (id, dx, dy, ph) => { const k = (t + ph) % 12; if (k < 9) out[id] = [dx, dy + k * (lie ? 1 : 2)]; };
-        if (lie) { drop('dgDrop1', 0, 12, 0); if (n > 3) out.dgPuddle = [0, 2]; return out; }
-        const shell = cur < PUSH && cur !== LOOK, side = isEgg(cur) ? [10, -19] : [12, -22];
-        drop('dgDrop1', shell ? side[0] : 0, shell ? 3 : 0, 0);
-        if (now === 'rest') return out;
-        if (n > 1) drop('dgDrop2', shell ? side[1] : -37, shell ? 3 : 2, 6);
-        if (n > 2 && t % 8 < 4) out.dgSplash = [0, shell ? 5 : 0];
-        if (n > 3 && !shell) { out.dgPuddle = [0, 2]; if (t % 12 < 9) out.dgBig = [0, t % 4 < 2 ? -2 : 0]; }
+        const n = doing ? Math.round(tired() * 4) : 0, out = {};
+        if (!n || (x > CAVE.edge && !isEgg(cur) && !isHead(cur)) || cur <= PEEP) return out;
+        const t = calm ? 3 : Math.floor(performance.now() / 90);
+        const fly = (id, dx, dy, ux, uy, every, ph, flip = 1) => {   // ux, uy: 날아가는 쪽
+          const k = (t + ph) % every;
+          if (k < 7) out[id] = [flip * (dx + Math.round(ux * k)), dy + Math.round(uy * k + k * k * .12), flip];
+        };
+        if (isLie(cur)) { fly('dgDrop1', -5, 15, .8, -.8, 24, 0); return out; }
+        const every = [0, 21, 18, 15, 9][n], a = every / 3, b = a * 2;
+        if (cur < PUSH && cur !== LOOK) {                            // 알과 껍질은 양옆으로
+          const w = isEgg(cur) ? 0 : 3;
+          fly('dgDrop1', w + 2, 14, .9, -.9, every, 0);
+          if (now === 'rest') return out;
+          if (n > 1) fly('dgDrop3', w - 2, -4, .9, .2, every, a, -1);
+          if (n > 2) fly('dgDrop2', w + 2, 10, 1.1, -.2, every, b);
+          return out;
+        }
+        fly('dgDrop1', 0, 0, .9, -.9, every, 0);
+        if (n > 1) fly('dgDrop3', 0, 0, .9, .3, every, a);
+        if (n > 2) fly('dgDrop2', 0, 0, 1.1, -.2, every, b);
         return out;
       }
       function meter(n) {
@@ -1179,7 +1190,7 @@
       async function rise(at) { await at(SHUT, 350); await at(PEEP, 250); await at(OPEN, 250); }   // 누워 있다가 일어남
       async function toFloor(at) {   // 둥지에서 나와 운동하는 자리로
         if (isLie(cur)) await rise(at);
-        if (x > CAVE.edge) await walkTo(at, CAVE.spot);
+        if (x > CAVE.edge) await walkTo(at, spot());
         face = -1;
       }
 
@@ -1236,7 +1247,7 @@
         }
         await toFloor(at);
         for (;;) {
-          const L = leftEnd(), R = 205;
+          const L = leftEnd(), R = mini() ? spot() : 205;
           let to = rand(L, R);
           if (Math.abs(to - x) < 35) to = x < (L + R) / 2 ? R : L;
           face = to < x ? -1 : 1;
@@ -1254,7 +1265,7 @@
         now = mood();
         const a = artOf(level()), m = MOVES[Math.min(a, MOVES.length - 1)];
         if (a < 2) x = CAVE.nest;                       // 알과 껍질은 늘 둥지에
-        else if (x === null || calm) x = now === 'sleep' ? CAVE.nest : CAVE.spot;
+        else if (x === null || calm) x = now === 'sleep' ? CAVE.nest : spot();
         if (calm) { run++; face = -1; draw(still(a)); return; }
         if (now === 'sleep') play(sleeping);
         else if (now === 'roam') play(roaming);
