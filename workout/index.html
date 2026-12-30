@@ -250,6 +250,11 @@
     @keyframes dgUp { 30% { transform: scale(1.45); } }
     @media (prefers-reduced-motion: reduce) { .dg-row b.up { animation: none; } }
 
+    /* 저녁 알림 켜기: 켜고 나면 안 보임 */
+    .remind { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13.5px; line-height: 1.45; }
+    .remind[hidden] { display: none; }
+    .remind span { flex: 1; min-width: 0; }
+
     /* 성장 그래프 */
     .gr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
     .gr-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -350,6 +355,8 @@
         </div>
         <button type="button" class="link-btn" onclick="openLogSheet()">시트 열기 ↗</button>
       </div>
+
+      <div class="remind" id="remindRow" hidden><span id="remindText">저녁 6시 20분 운동 알림</span><button type="button" class="link-btn" id="remindBtn" onclick="remind.on()">알림 켜기</button></div>
 
       <div class="day-tabs" id="dayTabs"></div>
       <div class="routine-box" id="routineDetail"></div>
@@ -715,6 +722,7 @@
 
       openedOn = todayStr();
       restoreTab();
+      try { remind.row(); } catch (e) {}
       setupSwipe();
       todayDay = dayOf(new Date());
       selectedDay = todayDay;
@@ -989,6 +997,71 @@
         `<div class="gr-detail"><b>${mdOf(x.date)} ${esc(x.day)}</b> ${kg ? kg + 'kg · ' : ''}프레스 ${x.press.join(', ') || '-'} · 풀업 ${x.pullup.join(', ') || '-'}` +
         `${tags.length ? `<div class="tag">${tags.join(' · ')}</div>` : ''}${memo ? `<div class="memo">${esc(memo)}</div>` : ''}</div>`;
     }
+
+    /* ---------- 저녁 알림 ----------
+       서버(저녁알림.gs)가 6시 20분쯤 신호를 보내면 sw.js가 알림을 띄움. 여기서는 켜기, 지우기, 알림 그림만 맡음 */
+    const remind = (() => {
+      const KEY = 'workout.push', TAG = 'workout-remind', NOTE = 'workout-note';   // KEY: { url, at } 서버에 알려 준 이 폰의 알림 주소
+      const can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.matchMedia('(pointer: coarse)').matches;
+      const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } };
+      const call = (fn, ...args) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...args));
+      const bytes = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      const say = t => { $('remindText').textContent = t; };
+      const same = (a, b) => a && a.byteLength === b.length && new Uint8Array(a).every((v, i) => v === b[i]);
+
+      async function connect(test) {
+        const reg = await navigator.serviceWorker.ready, key = bytes(await call('getPushKey'));
+        let sub = await reg.pushManager.getSubscription();
+        if (sub && !same(sub.options.applicationServerKey, key)) { await sub.unsubscribe(); sub = null; }
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        await call('savePush', sub.endpoint, !!test);
+        localStorage.setItem(KEY, JSON.stringify({ url: sub.endpoint, at: Date.now() }));
+      }
+      // 용 그림에서 자는 칸만 오려 알림 그림으로 둠
+      async function icon() {
+        const img = new Image(); img.src = 'dragon.png'; await img.decode();
+        const { f, w, h, cols } = dragon.asleep(), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+        c.width = w; c.height = h;
+        g.drawImage(img, f % cols * w, Math.floor(f / cols) * h, w, h, 0, 0, w, h);
+        const d = g.getImageData(0, 0, w, h).data; let l = w, t = h, r = 0, b = 0;
+        for (let i = 3; i < d.length; i += 4) if (d[i] > 40) { const x = (i >> 2) % w, y = Math.floor((i >> 2) / w); l = Math.min(l, x); r = Math.max(r, x + 1); t = Math.min(t, y); b = Math.max(b, y + 1); }
+        if (r <= l) return;
+        const z = Math.floor(176 / Math.max(r - l, b - t)), W = (r - l) * z, H = (b - t) * z;
+        const o = document.createElement('canvas'), q = o.getContext('2d'); o.width = o.height = 192;
+        q.fillStyle = '#0d1721'; q.fillRect(0, 0, 192, 192); q.imageSmoothingEnabled = false;
+        q.drawImage(c, l, t, r - l, b - t, (192 - W) >> 1, (192 - H) >> 1, W, H);
+        await (await caches.open(NOTE)).put('icon', new Response(o.toDataURL()));
+      }
+      function row() { $('remindRow').hidden = !can || Notification.permission === 'denied' || (Notification.permission === 'granted' && !!saved()); }
+
+      return {
+        row,
+        async on() {
+          const btn = $('remindBtn'); btn.disabled = true;
+          try {
+            if (await Notification.requestPermission() !== 'granted') { say('알림이 막혀 있어요. 폰 설정의 앱 알림에서 켤 수 있어요'); return; }
+            say('켜는 중이에요');
+            await icon().catch(() => {});
+            await (await caches.open(NOTE)).put('test', new Response(String(Date.now())));   // 앱이 열려 있어도 시험 알림은 띄우게
+            await connect(true);
+            btn.hidden = true; say('켰어요. 시험 알림이 하나 와요');
+            setTimeout(row, 8000);
+          } catch (e) { say('못 켰어요. ' + (e && e.message || e)); }
+          finally { btn.disabled = false; }
+        },
+        // 앱을 열 때와 기록을 받을 때: 오늘 운동했으면 남은 알림을 지우고, 알림 주소가 바뀌었거나 오래됐으면 다시 알려 줌
+        async sync(done) {
+          row();
+          if (!can || Notification.permission !== 'granted') return;
+          const reg = await navigator.serviceWorker.ready;
+          if (done) (await reg.getNotifications({ tag: TAG })).forEach(n => n.close());
+          const s = saved(); if (!s) return;
+          await icon().catch(() => {});
+          const sub = await reg.pushManager.getSubscription();
+          if (!sub || sub.endpoint !== s.url || Date.now() - s.at > 3 * 864e5) await connect();
+        }
+      };
+    })();
 
     /* ---------- 용 키우기 ----------
        레벨 = 용이 들어온 뒤로 운동한 날 수. 하루에 여러 번 저장해도 1, 쉬어도 안 깎임.
@@ -1281,6 +1354,11 @@
             live();
           });
         },
+        // 알림에 넣을 지금 단계의 자는 모습(dragon.png에서 몇 번째 칸인지)
+        asleep() {
+          const a = days ? artOf(level()) : 0;
+          return { f: a === 0 ? EGG : a === 1 ? HEAD[5] : LIE[0], w: CW, h: CH, cols: COLS };
+        },
         poke() {
           if (!days || calm || busy) return;   // 깨어나는 중에는 끝까지 보여 줌
           const a = artOf(level()), awake = now === 'roam' || now === 'work';
@@ -1406,6 +1484,7 @@
         .withSuccessHandler(rows => {
           useHistory(rows || []);
           try { dragon.sync(rows || []); } catch (e) {}
+          remind.sync(history.some(h => h.date === todayStr())).catch(() => {});
           try { localStorage.setItem(HIST_KEY, JSON.stringify(history.slice(-120))); } catch (e) {}
           restoring = true;
           renderRoutine();
@@ -1995,6 +2074,7 @@
           status.textContent = res.message;
           $('toEndBtn').hidden = $('stretchCard').hidden;   // 오늘 스트레칭을 이미 했으면 안 보여 줌
           try { dragon.saved(payload); } catch (e) {}
+          remind.sync(payload.workoutDate === todayStr()).catch(() => {});
           loadHistory();
         })
         .withFailureHandler(err => {
