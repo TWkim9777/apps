@@ -49,13 +49,15 @@ def acting(sit, p):
     st, w1, mid, w2, shut, front, glad, jump, z, zz, up, down = p
     def walk(a, b, r=''):
         n = 16; c = [w1, st, w2, mid]; return ' '.join(f'{c[i % 4]}{r}@{round(a + (b - a) * (i + 1) / n)}' for i in range(n))
+    party = clip(280, f'{up}*2 ' + f'{down}*2 {up}*2 ' * 4 + f'{down}~0 {down}~1 {down}~0 {down}~1 {up}*2 {glad}*4') if up else clip(240, f'{front}*3 {glad}*2 {front}*2 {glad}*2 {glad}^2 {glad} {glad}^3 {glad} {jump}^3 {st} {jump}r^3 {st}r {front}*2 {glad}*3')
     return dict(sleep=[clip(900, f'{z}*2 {zz}')], poke=[clip(260, f'{z}*2 {zz} {z}*2 {shut}*5 {sit}*6 {shut} {sit}*5 {shut}*3 {z}*4'), clip(260, f'{zz} {z} {shut}*4 {front}*8 {shut}*4 {z}*4')],
                 awake=[clip(260, f'{sit}*12 {shut} {sit}*9 {front}*8 {shut} {sit}*4'),
                        clip(260, f'{sit}@100*8 {shut}@100 {sit}@100*3 {walk(100, -100)} {sit}@-100*6 {shut}@-100 {sit}@-100*3 {front}@-100*6 {walk(-100, 100, "r")} {sit}r@100*6 {front}@100*6'),
                        clip(260, f'{sit}*10 {shut} {sit}*6 {shut}*3 {sit}*5 {front}*9 {sit}*2')],
                 play=[clip(300, f'{front}*2 {glad} {glad}^2 {glad} {glad}^2 {front}*2 {jump}^2 {st} {jump}^2 {st} {glad}*3'),
-                      clip(280, f'{up}*2 ' + f'{down}*2 {up}*2 ' * 4 + f'{down}~0 {down}~1 {down}~0 {down}~1 {up}*2 {glad}*4')])
+                      party])
 STAGES[2] = acting(2, poses('원본_위젯_2단계_동작12개.webp', 5.76, 19, (5, 6)))
+p3 = poses('원본_위젯_3단계_동작12개.webp', 5.76, 19, (5, 6)); STAGES[3] = acting(3, p3[:10] + [None, None])   # 아령 드는 두 장은 본인이 별로라고 해서 안 씀
 # 알과 껍질은 걸어 다니지 않고 기우뚱거림
 STAGES[0] = dict(sleep=[clip(160, '0*16 0~1 0 0~-1 0 0~1 0')], poke=[clip(110, '0~2 0 0~-2 0 0~2 0 0~-2 0 0^2 0*6')],
                  awake=[clip(150, '0*10 0~1 0~2 0~1 0 0~-1 0~-2 0~-1 0')], play=[clip(110, '0~2 0 0~-2 0 0~3 0 0~-3 0 0^3 0 0^2 0*6')])
@@ -63,7 +65,7 @@ STAGES[1] = dict(sleep=[clip(700, '1*5 1^1')], poke=[clip(150, '1~1 1~-1 1~1 1~-
                  awake=[clip(220, '1*8 1~1 1 1~-1 1 1^1 1*3')], play=[clip(150, '1^2 1 1^2 1 1~2 1~-2 1~2 1~-2 1*4')])
 
 # 게임기 몸체: 매끈한 그림. 위젯 크기에 맞춰 부드럽게 줄임. SCREEN은 몸체 그림 안 화면 자리(왼쪽, 위, 폭, 높이), KEYS는 버튼 줄(위, 아래), 모두 몸체 그림의 픽셀
-shell = Image.open(os.path.join(ART, '위젯_게임기.png')); SCREEN = (160, 268, 440, 391); KEYS = (np.int64(717), np.int64(868))
+shell = Image.open(os.path.join(ART, '위젯_게임기.png')); SCREEN = (160, 268, 440, 391); KEYS = (717, 868)
 
 # ---------- 동굴 위젯: 앱과 같은 색 그림. 한 칸 92x76, 바닥 맞춤 ----------
 DW, DH = 92, 76
@@ -105,7 +107,8 @@ def sheet(cs, w, h, name):
     o = Image.new('RGBA', (w * COLS, h * ((len(cs) + COLS - 1) // COLS)), (0, 0, 0, 0))
     for i, c in enumerate(cs): o.paste(c, (i % COLS * w, i // COLS * h))
     o.save(os.path.join(HERE, name), optimize=True); print(name, len(cs), '칸', o.size)
-def save(name, d): json.dump(d, open(os.path.join(HERE, name), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+def save(name, d):
+    t = json.dumps(d, ensure_ascii=False, indent=1); open(os.path.join(HERE, name), 'w', encoding='utf-8').write(t)   # 다 만들어진 뒤에만 씀
 names = lambda st: {str(k): v for k, v in st.items()}
 
 if __name__ == '__main__':

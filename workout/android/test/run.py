@@ -18,10 +18,11 @@ def tap(word):
             sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); return True
     print('못 찾음:', word, [n[:2] for n in nodes() if n[0] or n[1]]); return False
 
+sh('settings put global hide_error_dialogs 1'); time.sleep(30)   # 가상 폰이 막 켜져 느릴 때를 넘김
 adb('reverse', 'tcp:8000', 'tcp:8000'); sh('settings put global window_animation_scale 0'); sh('cmd uimode night yes')
 for name, ex in {'egg': '--ei level 0', 'shell-sleep': '--ei level 1', 'shell-awake': '--ei level 2 --ez done true', 'sleep': '--ei level 4', 'poke': '--ei level 4 --ez poke true',
                  'awake': '--ei level 5 --ez done true', 'play': '--ei level 5 --ez done true --ez poke true', 'three': '--ei level 8 --ez done true', 'big': '--ei level 90 --ez done true', 'last': '--ei level 188 --ez done true --ez poke true', 'info': '--ei level 4 --ez done true --ez info true'}.items():
-    sh(f'am force-stop {PKG}'); print(name, sh(f'am start -W -n {PKG}/.WidgetTest {ex}').strip().splitlines()[-1:]); time.sleep(2); many(name, 5)
+    sh(f'am force-stop {PKG}'); print(name, sh(f'am start -W -n {PKG}/.WidgetTest {ex}').strip().splitlines()[-1:]); time.sleep(3); many(name, 5)
 sh(f'pm clear {PKG}')
 sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS')
 print(sh(f'am start -W -n {PKG}/.MainActivity')); time.sleep(8); shot('app-1')
@@ -42,4 +43,5 @@ print(sh('settings put global auto_time 0; date'), sh("date $(date +%m%d)2359$(d
 print(sh("date $(date +%m%d)1819$(date +%Y).50")); time.sleep(20); sh('cmd statusbar expand-notifications'); time.sleep(2); shot('clock-2-remind'); sh('cmd statusbar collapse'); time.sleep(1); shot('clock-3-evening')
 print('위젯 상태', sh('dumpsys appwidget | grep -A12 "com.twkim" | head -40'))
 print('알람', sh('dumpsys alarm | grep -B1 -A4 "com.twkim" | head -40'))
-(OUT / 'logcat.txt').write_text(sh('logcat -d -v brief | grep -iE "twkim|DragonWidget|AndroidRuntime|RemoteViews|AppWidget" | tail -150'), encoding='utf-8')
+(OUT / 'crash.txt').write_text(sh('logcat -b crash -d'), encoding='utf-8')
+(OUT / 'logcat.txt').write_text(sh('logcat -d -v brief | grep -iE "twkim|DragonWidget|AndroidRuntime|RemoteViews|AppWidget" | grep -v AppsFilter | tail -150'), encoding='utf-8')
