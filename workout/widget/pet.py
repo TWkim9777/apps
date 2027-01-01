@@ -2,7 +2,7 @@
 그림: art/위젯_흑백_진화12단계.png(0~11단계 서 있는 모습, 한 칸 80x72, 바닥 맞춤), art/위젯_게임기.png(게임기 몸체)
 동작 그림이 있는 단계는 POSES에 파일과 움직임을 더한다. 없는 단계는 서 있는 그림으로 폴짝거린다.
 움직임 한 장: 칸번호[r 좌우 뒤집기][@옆 자리 -100~100][~옆으로 몇 도트][^위로 몇 도트][*반복]. 그림은 모두 왼쪽을 본다"""
-import json, os
+import json, os, re
 import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(os.path.dirname(HERE), 'art')
@@ -36,7 +36,7 @@ def poses(name, dot, left, center=()):
 clip = lambda ms, steps: {'ms': ms, 'steps': steps.strip()}
 def standing(s):
     """서 있는 그림 한 장만 있는 단계"""
-    hop = lambda a, b, r='': f'{s}{r}^2@{(a + b) // 2} {s}{r}@{b}'
+    hop = lambda a, b, r='': f'{s}{r}@{(a + b) // 2}^2 {s}{r}@{b}'
     left = ' '.join(hop(a, a - 40) for a in (100, 60, 20, -20, -60)); right = ' '.join(hop(a, a + 40, 'r') for a in (-100, -60, -20, 20, 60))
     return dict(sleep=[clip(600, f'{s}*7 {s}^1')], poke=[clip(260, f'{s}*2 {s}r*2 {s} {s}^3 {s} {s}^3 {s}*3')],
                 awake=[clip(360, f'{s}*6 {s}^1 {s} {s}^1 {s}*3 {s}r*4'),
@@ -107,7 +107,12 @@ def sheet(cs, w, h, name):
     o = Image.new('RGBA', (w * COLS, h * ((len(cs) + COLS - 1) // COLS)), (0, 0, 0, 0))
     for i, c in enumerate(cs): o.paste(c, (i % COLS * w, i // COLS * h))
     o.save(os.path.join(HERE, name), optimize=True); print(name, len(cs), '칸', o.size)
+STEP = re.compile(r'\d+r?(@-?\d+)?(~-?\d+)?(\^\d+)?(\*(\d+))?')   # Art.java와 같은 규칙
 def save(name, d):
+    for st in d['stages'].values():
+        for mood in ('sleep', 'poke', 'awake', 'play'):
+            for c in st[mood]:
+                m = [STEP.fullmatch(t) for t in c['steps'].split()]; assert all(m), c['steps']; assert sum(int(x[5] or 1) for x in m) <= 120, '너무 김'
     t = json.dumps(d, ensure_ascii=False, indent=1); open(os.path.join(HERE, name), 'w', encoding='utf-8').write(t)   # 다 만들어진 뒤에만 씀
 names = lambda st: {str(k): v for k, v in st.items()}
 
