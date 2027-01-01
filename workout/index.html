@@ -231,7 +231,7 @@
     .wrap.from-left { --from: -36px; animation: tabIn .18s ease-out; }
     @media (prefers-reduced-motion: reduce) { .wrap.from-right, .wrap.from-left { animation: none; } }
 
-    /* 용: 운동한 날마다 레벨이 오름. dragon.png는 한 칸 76x56, cave.png는 위가 배경이고 아래가 용 앞에 겹치는 둥지 테두리 */
+    /* 용: 운동한 날마다 레벨이 오름. dragon.png(0~2단계)는 한 칸 76x56, dragon3.png는 92x76, cave.png는 위가 배경이고 아래가 용 앞에 겹치는 둥지 테두리 */
     .dg { height: 158px; background: #0d1721; }
     .dg[hidden] { display: none; }
     .dg-scene { position: relative; display: block; width: 100%; height: 124px; margin: 0 auto; padding: 0; border: 0; background: #0d1721; overflow: hidden; touch-action: manipulation; }
@@ -1048,8 +1048,8 @@
       }
       // 용 그림에서 자는 칸만 오려 알림 그림으로 둠
       async function icon() {
-        const img = new Image(); img.src = 'dragon.png'; await img.decode();
-        const { f, w, h, cols } = dragon.asleep(), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+        const { f, img: src, w, h, cols } = dragon.asleep(), img = new Image(); img.src = src; await img.decode();
+        const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
         c.width = w; c.height = h;
         g.drawImage(img, f % cols * w, Math.floor(f / cols) * h, w, h, 0, 0, w, h);
         const d = g.getImageData(0, 0, w, h).data; let l = w, t = h, r = 0, b = 0;
@@ -1110,20 +1110,35 @@
     /* ---------- 용 키우기 ----------
        레벨 = 용이 들어온 뒤로 운동한 날 수. 하루에 여러 번 저장해도 1, 쉬어도 안 깎임.
        서버는 최근 200줄만 주므로 센 날짜를 폰에도 두고 합침.
-       새 단계 그림이 생기면 dragon.png에 칸을 더하고 ART를 올림. 그림이 없는 단계는 마지막 그림을 그대로 씀.
+       새 단계 그림은 dragon3.png처럼 파일을 따로 만들어 SHEETS와 LOOKS에 한 줄씩 더하고 ART를 올림. 그림이 없는 단계는 마지막 그림을 그대로 씀.
        단계마다 다른 운동은 MOVES에 한 줄씩 더함 */
     const dragon = (() => {
       const SINCE = '2026-12-30 15:03:00';   // 앱에 올린 시각. 이보다 먼저 저장한 기록은 안 셈
       const EVOLVE = [0, 1, 3, 7, 14, 25, 40, 60, 80, 100, 120, 140, 160, 180];
-      const ART = 2;                         // 그림이 있는 마지막 단계
+      const ART = 3;                         // 그림이 있는 마지막 단계
       const DAYS_KEY = 'workout.dragonDays';
       const CW = 76, CH = 56, COLS = 8;
-      const SIT = 0, WALK = [1, 2, 3, 4, 5, 6, 7, 8], OPEN = 9, NOD = 10, SHUT = 11, PEEP = 12, LOOK = 13, LIE = [14, 15];
+      // 단계별 그림. 번호는 그림 파일의 칸 + base. 3단계부터는 파일이 따로라 번호를 300부터 씀
+      const SHEETS = [{ base: 0, img: 'dragon.png', w: CW, h: CH }, { base: 300, img: 'dragon3.png', w: 92, h: 76 }];
+      const sheetOf = f => SHEETS.filter(s => f >= s.base).pop();
+      // side: 옆모습(오른쪽으로 갈 때 뒤집음), pace: 걷는 장면마다 머무는 시간, step: 몸을 옮기는 간격, speed: 1ms에 가는 동굴 도트
+      const LOOKS = {
+        2: { SIT: 0, WALK: [1, 2, 3, 4, 5, 6, 7, 8], OPEN: 9, NOD: 10, SHUT: 11, PEEP: 12, LOOK: 13, LIE: [14, 15], BLINK: [[11, 150]],
+             RISE: [[11, 350], [12, 250], [9, 250]], POKE: [[11, 350], [12, 800], [11, 700]], DOZE: [], side: [0, 12], pace: Array(8).fill(110), step: 110, speed: 2.8 / 110 },
+        3: { SIT: 300, WALK: [301, 302, 303, 304, 305, 306, 307], OPEN: 300, NOD: 311, SHUT: 310, PEEP: 309, LOOK: 312, LIE: [313, 314], BLINK: [[308, 70], [310, 110], [308, 70]],
+             RISE: [[315, 500], [310, 300], [309, 200], [308, 220], [300, 250]], POKE: [[315, 1600], [313, 500]],
+             DOZE: [[308, 260], [309, 320], [310, 500], [311, 1100], [310, 700], [311, 1100], [309, 160], [308, 160]], side: [300, 311], pace: [160, 160, 160, 120, 120, 120, 120], step: 40, speed: .03 }
+      };
+      let SIT, WALK, OPEN, NOD, SHUT, PEEP, LOOK, LIE, BLINK, RISE, POKE, DOZE, pace, step, speed;
+      const dress = a => { ({ SIT, WALK, OPEN, NOD, SHUT, PEEP, LOOK, LIE, BLINK, RISE, POKE, DOZE, pace, step, speed } = LOOKS[Math.max(2, a)]); };   // 그 단계 그림으로 갈아입음
+      dress(2);
+      const isSide = f => Object.values(LOOKS).some(l => f >= l.side[0] && f <= l.side[1]);
+      const LIFT = 316;                      // 3단계 아령: +0 가슴 → 머리 위
       const EGG = 18, HEAD = [21, 22, 23, 24, 25, 26];   // HEAD: 얼굴 내밈 → 껍질 속으로 숨음
       const PUSH = 27;                       // 27~33 팔굽혀펴기: +0 서 있음, +4 바닥, +6 거의 다 올라옴
       const SWEAT = { dgDrop1: 35, dgDrop2: 36, dgDrop3: 37 };   // 땀 그림. 세트가 늘수록 더 나옴
-      const isLie = f => f === 14 || f === 15, isEgg = f => f === EGG, isHead = f => f >= 21 && f <= 26;
-      const scaleOf = f => isHead(f) ? 1 : isLie(f) || isEgg(f) ? 1.65 : 1.3;   // 원본마다 도트 크기가 달라 맞춤. 마지막 단계까지 칸에 들어가게 동굴 도트와 비슷한 크기로 둠
+      const isLie = f => f === 14 || f === 15 || (f >= 313 && f <= 315), isEgg = f => f === EGG, isHead = f => f >= 21 && f <= 26;
+      const scaleOf = f => isHead(f) ? 1 : f < 300 && (isLie(f) || isEgg(f)) ? 1.65 : 1.3;   // 원본마다 도트 크기가 달라 맞춤. 마지막 단계까지 칸에 들어가게 동굴 도트와 비슷한 크기로 둠
       // 동굴 그림(cave.png)의 도트 자리. x는 용의 가운데
       const CAVE = { w: 328, h: 108, nest: 260, rim: 238, edge: 204 };   // nest 둥지 가운데, rim 여기서 가장자리를 밟고 넘음, edge 여기부터 왼쪽은 바닥
       const footOf = f => {   // 바닥에서 발까지. 둥지를 뚫지 않고 가장자리(높이 26)를 밟고 넘어 다님
@@ -1134,7 +1149,7 @@
       };
       const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      let days = null, x = null, face = -1, cur = SIT, shift = 0, lean = 0, drip = null, run = 0, busy = false, doing = false, now = '', later = null, parked = [];
+      let days = null, x = null, face = -1, worn = '', cur = SIT, shift = 0, lean = 0, drip = null, run = 0, busy = false, doing = false, now = '', later = null, parked = [];
       const level = () => days.length;
       const stageOf = n => EVOLVE.filter(e => n >= e).length - 1;
       const artOf = n => Math.min(stageOf(n), ART);
@@ -1173,13 +1188,14 @@
         }
         $('dgFront').hidden = x <= CAVE.rim;   // 둥지 안에 있을 때만 테두리가 용을 가림. 발이 테두리 위에 있을 때 바뀌어 티가 안 남
         const put = (id, f, s, dx, dy, flip) => {
-          const p = $(id).style;
-          p.width = CW * s + 'px'; p.height = CH * s + 'px';
-          p.backgroundSize = CW * COLS * s + 'px auto';
-          p.backgroundPosition = `${-(f % COLS) * CW * s}px ${-Math.floor(f / COLS) * CH * s}px`;
-          p.transform = `translate(${px(x * b - cam - CW * s / 2 + dx * s)}px, ${px(dy * s - footOf(cur) * b)}px) rotate(${id === 'dgPet' ? tilt.toFixed(2) : 0}deg) scaleX(${flip})`;
+          const p = $(id).style, t = sheetOf(f), n = f - t.base;
+          if (id === 'dgPet' && worn !== t.img) p.backgroundImage = `url(${worn = t.img})`;
+          p.width = t.w * s + 'px'; p.height = t.h * s + 'px';
+          p.backgroundSize = t.w * COLS * s + 'px auto';
+          p.backgroundPosition = `${-(n % COLS) * t.w * s}px ${-Math.floor(n / COLS) * t.h * s}px`;
+          p.transform = `translate(${px(x * b - cam - t.w * s / 2 + dx * s)}px, ${px(dy * s - footOf(cur) * b)}px) rotate(${id === 'dgPet' ? tilt.toFixed(2) : 0}deg) scaleX(${flip})`;
         };
-        put('dgPet', f, s, dx, 0, f <= PEEP && face > 0 ? -1 : 1);   // 걷는 그림만 오른쪽으로 뒤집음
+        put('dgPet', f, s, dx, 0, isSide(f) && face > 0 ? -1 : 1);   // 옆모습만 오른쪽으로 뒤집음
         const wet = sweat();
         for (const id in SWEAT) {
           $(id).hidden = !wet[id];
@@ -1190,7 +1206,7 @@
       // 첫 세트는 없고 세트마다 하나씩 늘어 한 번에 셋까지, 마지막 세트에는 더 자주 튐. 웅덩이는 눈물이나 오줌처럼 보여서 뺌
       function sweat() {
         const n = doing ? Math.round(tired() * 4) : 0, out = {};
-        if (!n || (x > CAVE.edge && !isEgg(cur) && !isHead(cur)) || cur <= PEEP) return out;
+        if (!n || (x > CAVE.edge && !isEgg(cur) && !isHead(cur)) || isSide(cur)) return out;
         const t = calm ? 3 : Math.floor(performance.now() / 90);
         const fly = (id, dx, dy, ux, uy, every, ph, flip = 1) => {   // ux, uy: 날아가는 쪽
           const k = (t + ph) % every;
@@ -1236,9 +1252,15 @@
       }
       async function walkTo(at, to) {
         face = to < x ? -1 : 1;
-        for (let i = 0; Math.abs(to - x) > 2.8; i++) { x += face * 2.8; await at(WALK[i % 8], 110); }
+        const d = step * speed, lap = pace.reduce((a, b) => a + b);
+        for (let t = 0; Math.abs(to - x) > d; t = (t + step) % lap) {
+          let i = 0, k = t;
+          while (k >= pace[i]) k -= pace[i++];
+          x += face * d; await at(WALK[i], step);
+        }
       }
-      async function rise(at) { await at(SHUT, 350); await at(PEEP, 250); await at(OPEN, 250); }   // 누워 있다가 일어남
+      const run1 = async (at, list) => { for (const [f, ms] of list) await at(f, ms); };
+      async function rise(at) { await run1(at, RISE); }   // 누워 있다가 일어남
       async function toFloor(at) {   // 둥지에서 나와 운동하는 자리로
         if (isLie(cur)) await rise(at);
         if (x > CAVE.edge) await walkTo(at, spot());
@@ -1266,6 +1288,17 @@
           await p(3, 120); await shake(3, n(8)); await p(5, 150); await shake(5, n(6)); await p(6, 160); await p(0, 500 + 700 * t);   // 겨우 성공
         }
       }
+      // 3단계: 아령을 머리 위로. 꼭대기에서 날개를 파닥이며 버팀
+      async function lifting(at) {
+        const p = (i, ms, dx) => at(LIFT + i, ms, dx);
+        for (;;) {
+          const t = tired();
+          await p(0, 420 + 500 * t);
+          for (const i of [1, 2, 3]) await p(i, 110 + 60 * t);
+          for (let k = 2 + Math.round(4 * t); k > 0; k--) { await p(4, 130); await p(5, 130); }
+          for (const i of [3, 2, 1]) await p(i, 110);
+        }
+      }
       async function flop(at) {
         if (!isLie(cur)) await at(LIE[1], 120);
         for (;;) { await at(LIE[0], 900 - 350 * tired()); await at(LIE[1], 700 - 250 * tired()); }   // 지칠수록 숨이 참
@@ -1276,7 +1309,8 @@
           rest: async at => { for (;;) { await at(EGG, 1600); await wobble(at, 3); } } },
         { work: async at => { for (;;) { await peek(at, up, 60); await at(HEAD[0], 420); await peek(at, HEAD, 60); await at(HEAD[5], 160); } },
           rest: async at => { for (;;) { await at(HEAD[5], 900); await at(HEAD[4], 700); } } },
-        { work: pushups, rest: flop }
+        { work: pushups, rest: flop },
+        { work: lifting, rest: flop }
       ];
 
       async function sleeping(at) {
@@ -1304,9 +1338,11 @@
           face = to < x ? -1 : 1;
           await at(SIT, 350);
           await walkTo(at, to);
-          for (let i = 0, n = Math.round(rand(2, 4)); i < n; i++) { await at(SIT, rand(900, 1700)); await at(SHUT, 150); }
+          for (let i = 0, n = Math.round(rand(2, 4)); i < n; i++) { await at(SIT, rand(900, 1700)); await run1(at, BLINK); }
           await at(SIT, 700);
-          if (Math.random() < .35) await at(LOOK, 1500);
+          const dice = Math.random();
+          if (dice < .35) await at(LOOK, 1500);
+          else if (dice < .55) await run1(at, DOZE);   // 가끔 서서 꾸벅 졺
         }
       }
 
@@ -1314,6 +1350,7 @@
       const mood = () => doing ? (timerId ? 'rest' : 'work') : didToday() && level() ? 'roam' : 'sleep';
       function live() {
         now = mood();
+        dress(artOf(level()));
         const a = artOf(level()), m = MOVES[Math.min(a, MOVES.length - 1)];
         if (a < 2) x = CAVE.nest;                       // 알과 껍질은 늘 둥지에
         else if (x === null || calm) x = now === 'sleep' ? CAVE.nest : spot();
@@ -1329,7 +1366,7 @@
       function still(a) {
         if (a === 0) return EGG;
         if (a === 1) return now === 'work' || now === 'roam' ? HEAD[0] : HEAD[5];
-        return now === 'work' ? PUSH : now === 'roam' ? SIT : LIE[0];
+        return now === 'work' ? (a === 2 ? PUSH : LIFT + 4) : now === 'roam' ? SIT : LIE[0];
       }
 
       // 자다가 깸: 1단계는 껍질에서 얼굴을 내밀고, 2단계는 앉아서 졸다가 눈을 뜸
@@ -1415,7 +1452,7 @@
             bump(after, grew);
             await at(null, 750);
             if (a1 !== a0) {
-              const pet = $('dgPet').classList, next = a1 === 1 ? HEAD[0] : LOOK, old = a0 === 0 ? EGG : HEAD[0];
+              const pet = $('dgPet').classList, next = a1 === 1 ? HEAD[0] : LOOKS[a1].LOOK, old = a0 === 0 ? EGG : a0 === 1 ? HEAD[0] : LOOK;
               try { for (const f of [old, next, old, next]) { pet.add('flash'); await at(f, 130); pet.remove('flash'); await at(f, 90); } } finally { pet.remove('flash'); }
               await at(next, 1300);
             }
@@ -1424,10 +1461,11 @@
             live();
           });
         },
-        // 알림에 넣을 지금 단계의 자는 모습(dragon.png에서 몇 번째 칸인지)
+        // 알림에 넣을 지금 단계의 자는 모습(어느 파일의 몇 번째 칸인지)
         asleep() {
           const a = days ? artOf(level()) : 0;
-          return { f: a === 0 ? EGG : a === 1 ? HEAD[5] : LIE[0], w: CW, h: CH, cols: COLS };
+          const f = a === 0 ? EGG : a === 1 ? HEAD[5] : LOOKS[a].LIE[0], t = sheetOf(f);
+          return { f: f - t.base, img: t.img, w: t.w, h: t.h, cols: COLS };
         },
         poke() {
           if (!days || calm || busy) return;   // 깨어나는 중에는 끝까지 보여 줌
@@ -1437,7 +1475,7 @@
             else if (a === 1 && awake) { await at(HEAD[3], 120); await at(HEAD[0], 1500); }
             else if (a === 1) { await peek(at, [HEAD[4], HEAD[3]], 130); await at(HEAD[3], 900); await peek(at, [HEAD[4]], 130); }
             else if (awake) await at(LOOK, 1800);
-            else { await at(SHUT, 350); await at(PEEP, 800); await at(SHUT, 700); }
+            else await run1(at, POKE);
             live();
           });
         }
