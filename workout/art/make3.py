@@ -23,11 +23,10 @@ w = np.array(Image.open(os.path.join(H, '용_03단계_걷기.png')).convert('RGB
 for i in range(7): put(w[:, 84*i:84*(i+1)], 42, 71, 'WALK')                     # 1~7
 for k, n in ((2, 'HALF'), (4, 'PEEP'), (5, 'SHUT'), (6, 'NOD')): put(d[k], 42, 71, n)   # 8~11
 put(frames('픽셀랩_3단계_8방향.gif')[1], 32, 61, 'LOOK')                         # 12 앞을 봄
-LIE = os.path.join(H, '용_03단계_잠.png')                                        # 13~15 누움, 숨 들이쉼, 실눈 (76x76 세 칸)
-for i in range(3):
-    if os.path.exists(LIE): put(np.array(Image.open(LIE).convert('RGBA'))[:, 92*i:92*(i+1)], 46, 76, 'LIE')
-    else: put(d[5 + (i == 1)], 42, 71, 'LIE(임시)')
+z = np.array(Image.open(os.path.join(H, '용_03단계_잠.png')).convert('RGBA'))
+for i in range(3): put(z[:, 92*i:92*(i+1)], 46, 76, 'LIE')                       # 13~15 누움, 숨 들이쉼, 실눈
 for a in frames('픽셀랩_3단계_역기.gif'): put(a, 52, 89, 'LIFT')                   # 16~32 가슴(16) → 머리 위(32)
+put(z[:, 92*3:92*4], 46, 76, 'LIE')                                             # 33 눈이 거의 감김
 s = Image.new('RGBA', (CW*N, CH*((len(cells)+N-1)//N)))
 for i, (_, c) in enumerate(cells): s.alpha_composite(c, (i % N * CW, i // N * CH))
 s.save(os.path.join(H, '..', 'dragon3.png')); print(s.size, [f'{i}{n}' for i, (n, _) in enumerate(cells)])
