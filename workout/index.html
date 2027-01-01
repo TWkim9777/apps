@@ -207,7 +207,8 @@
     body[data-tab="do"] [data-in]:not([data-in="do"]), body[data-tab="end"] [data-in]:not([data-in="end"]),
     body[data-tab="log"] [data-in]:not([data-in="log"]) { display: none !important; }
     html { scroll-padding-top: 122px; }
-    /* 맨 위에 붙어 있는 것: 용 + 탭 줄. 아래로 내리면 용 칸이 100px 올라간 뒤(158 → 58) 작은 칸(mini)으로 바뀌어 남음 */
+    html:has(.top.doing:not(.stuck)) { scroll-padding-top: 222px; }
+    /* 맨 위에 붙어 있는 것: 용 + 탭 줄. 아래로 내리면 용 칸이 100px 올라간 뒤(158 → 58) 작은 칸(mini)으로 바뀌어 남음. 운동 중(doing)에는 안 줄고 통째로 남음 */
     .top { --gap: 12px; position: sticky; top: 0; z-index: 45; margin-bottom: var(--gap); background: #141924; border-bottom: 1px solid var(--border);
       padding-top: env(safe-area-inset-top, 0px); }
     .has-dg { min-height: calc(100vh + 100px); }
@@ -244,7 +245,7 @@
     .dg-row small { color: var(--muted); font-size: 12px; font-weight: 800; }
     .dg-exp { flex: 1; min-width: 0; height: 12px; border-radius: 999px; background: #2b3550; overflow: hidden; }
     .dg-exp span { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--accent-2); transition: width .9s ease; }
-    .dg.mini { display: flex; align-items: center; justify-content: center; height: 58px; }   /* 운동 중이거나 아래로 내렸을 때 */
+    .dg.mini { display: flex; align-items: center; justify-content: center; height: 58px; }   /* 아래로 내렸을 때, 운동 중 글자판이 떴을 때 */
     .dg.mini .dg-scene { flex: none; width: 104px; height: 58px; margin: 0; }
     .dg.mini .dg-row { flex: 1; margin: 0; max-width: 456px; }
     @keyframes dgUp { 30% { transform: scale(1.45); } }
@@ -1337,11 +1338,11 @@
         if (full) $('dgBar').style.width = '100%';
         const b = $('dgLv'); b.classList.remove('up'); void b.offsetWidth; b.classList.add('up');
       }
-      // 칸 크기: 운동 중이거나 아래로 내렸으면 작게
+      // 칸 크기: 아래로 내리면 작게. 운동 중에는 그대로 두고, 글자판이 떠서 화면이 낮을 때만 작게
       function size() {
-        const bar = $('topBar').classList, stuck = !doing && window.scrollY >= 100, was = mini();
+        const bar = $('topBar').classList, stuck = doing ? (window.visualViewport ? visualViewport.height : window.innerHeight) < 480 : window.scrollY >= 100, was = mini();
         bar.toggle('doing', doing); bar.toggle('stuck', stuck);
-        $('dragonCard').classList.toggle('mini', doing || stuck);
+        $('dragonCard').classList.toggle('mini', stuck);
         if (was !== mini() && x !== null) draw(cur);
         clearInterval(drip);
         if (doing && !calm) drip = setInterval(() => { if (!document.hidden && !busy && x !== null) draw(cur, shift, lean); }, 90);   // 땀은 용이 가만히 있을 때도 흐름
@@ -1353,7 +1354,9 @@
           if (!days && historyLoaded) keep(counted(history));
           document.addEventListener('visibilitychange', resume);
           window.addEventListener('scroll', () => { if (days && !doing) size(); }, { passive: true });
-          window.addEventListener('resize', () => { if (days && x !== null) draw(cur); });
+          const resized = () => { if (days && x !== null) { size(); draw(cur); } };
+          window.addEventListener('resize', resized);
+          if (window.visualViewport) visualViewport.addEventListener('resize', resized);
           $('dgLv').addEventListener('animationend', e => e.target.classList.remove('up'));
           if (days) this.show();
         },
@@ -1371,7 +1374,11 @@
             const root = document.documentElement, y = $('setNum').getBoundingClientRect().top;
             root.style.overflowAnchor = 'none';
             doing = want; size();
-            if (document.body.dataset.tab === 'do') window.scrollBy(0, $('setNum').getBoundingClientRect().top - y);
+            if (document.body.dataset.tab === 'do') {
+              window.scrollBy(0, $('setNum').getBoundingClientRect().top - y);
+              const hid = $('topBar').getBoundingClientRect().bottom + 20 - $('setNum').getBoundingClientRect().top;   // 커진 칸에 세트 수가 가리면 그만큼만 내림
+              if (doing && y > 108 && hid > 0) window.scrollBy(0, -hid);
+            }
             size();
             requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowAnchor = ''; }));
           }
