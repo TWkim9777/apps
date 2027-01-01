@@ -708,7 +708,7 @@ function openQuick(o){
   var pj=ed?ed.project:o.project||'';
   $('quick').innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="font-size:17px">'+(ed?'샘플 고치기':o.fixed?esc(pj+' '+o.round+'차')+'에 샘플 추가':'새 샘플')+'</b><button class="x" data-close aria-label="닫기">×</button></div>'+
     '<div'+(o.fixed?' class="hide"':'')+'><label style="margin-top:8px">프로젝트</label><input id="k-pj" placeholder="새 이름을 쓰거나 아래에서 고르기" value="'+esc(pj)+'">'+
-    (projs.length?'<div class="tagrow" id="k-projs" style="margin-top:6px">'+projs.slice(0,6).map(function(p){return '<button type="button">'+esc(p)+'</button>';}).join('')+'</div>':'')+'</div>'+
+    (projs.length?'<div class="tagrow" id="k-projs" style="margin-top:6px">'+projs.slice(0,2).map(function(p){return '<button type="button">'+esc(p)+'</button>';}).join('')+'</div>':'')+'</div>'+
     '<div class="grid g2" style="margin-top:8px"><div'+(o.fixed?' class="hide"':'')+'><label>차수</label><input id="k-rd" type="number" inputmode="numeric" min="1" value="'+esc(ed?ed.round:o.round||nextRound(pj))+'"></div><div><label>날짜</label><input id="k-date" type="date" value="'+esc(ed&&ed.date||today())+'"></div></div>'+
     '<div class="qrow" style="margin-top:10px"><label style="margin:0">샘플명</label><label style="margin:0">도수(%)</label><span></span></div><div id="k-rows"></div>'+
     (ed?'':'<button class="btn" id="k-more" style="width:100%;margin-top:8px">+ 샘플 하나 더</button>')+
