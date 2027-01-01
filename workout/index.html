@@ -5,6 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f1218">
+  <meta name="color-scheme" content="dark">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -1122,10 +1123,15 @@
       const PUSH = 27;                       // 27~33 팔굽혀펴기: +0 서 있음, +4 바닥, +6 거의 다 올라옴
       const SWEAT = { dgDrop1: 35, dgDrop2: 36, dgDrop3: 37 };   // 땀 그림. 세트가 늘수록 더 나옴
       const isLie = f => f === 14 || f === 15, isEgg = f => f === EGG, isHead = f => f >= 21 && f <= 26;
-      const scaleOf = f => isHead(f) ? 1.5 : isLie(f) || isEgg(f) ? 2.5 : 2;   // 원본마다 도트 크기가 달라 맞춤
+      const scaleOf = f => isHead(f) ? 1 : isLie(f) || isEgg(f) ? 1.65 : 1.3;   // 원본마다 도트 크기가 달라 맞춤. 마지막 단계까지 칸에 들어가게 동굴 도트와 비슷한 크기로 둠
       // 동굴 그림(cave.png)의 도트 자리. x는 용의 가운데
-      const CAVE = { w: 328, h: 108, nest: 260, edge: 222 };        // nest 둥지 가운데, edge 둥지 왼쪽 끝
-      const footOf = f => x <= CAVE.edge ? 4 : isLie(f) ? 12 : isEgg(f) ? 12 : isHead(f) ? 11 : 6;   // 바닥에서 발까지
+      const CAVE = { w: 328, h: 108, nest: 260, rim: 238, edge: 204 };   // nest 둥지 가운데, rim 여기서 가장자리를 밟고 넘음, edge 여기부터 왼쪽은 바닥
+      const footOf = f => {   // 바닥에서 발까지. 둥지를 뚫지 않고 가장자리(높이 26)를 밟고 넘어 다님
+        if (x <= CAVE.edge) return 4;
+        if (isLie(f) || isEgg(f)) return isLie(f) ? 17 : 14;
+        if (isHead(f)) return 13;
+        return x <= CAVE.rim ? 4 + 22 * (x - CAVE.edge) / (CAVE.rim - CAVE.edge) : 26 - 14 * (x - CAVE.rim) / (CAVE.nest - CAVE.rim);
+      };
       const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       let days = null, x = null, face = -1, cur = SIT, shift = 0, lean = 0, drip = null, run = 0, busy = false, doing = false, now = '', later = null, parked = [];
@@ -1155,7 +1161,7 @@
       const spot = () => Math.max(leftEnd(), 211 - 52 / caveScale(true));   // 운동하는 자리: 작은 칸(폭 104px)에 둥지가 안 걸리게
       function draw(f, dx = 0, tilt = 0) {   // dx: 옆으로 몇 도트, tilt: 바닥을 축으로 몇 도
         cur = f; shift = dx; lean = tilt;
-        const small = mini(), s = snap(scaleOf(f) * (small ? .5 : 1)), b = caveScale(small), px = v => Math.round(v * dpr()) / dpr();
+        const small = mini(), s = snap(scaleOf(f) * (small ? .75 : 1)), b = caveScale(small), px = v => Math.round(v * dpr()) / dpr();
         const scene = $('dgScene');
         scene.style.maxWidth = small ? '' : CAVE.w * b + 'px';
         const W = scene.clientWidth, H = scene.clientHeight, view = W / b;
@@ -1165,7 +1171,7 @@
           c.backgroundSize = `${CAVE.w * b}px ${CAVE.h * 2 * b}px`;
           c.backgroundPosition = `${-cam}px ${px(H - CAVE.h * rows * b)}px`;
         }
-        $('dgFront').hidden = x <= CAVE.edge;   // 둥지 안에 있을 때만 테두리가 용을 가림
+        $('dgFront').hidden = x <= CAVE.rim;   // 둥지 안에 있을 때만 테두리가 용을 가림. 발이 테두리 위에 있을 때 바뀌어 티가 안 남
         const put = (id, f, s, dx, dy, flip) => {
           const p = $(id).style;
           p.width = CW * s + 'px'; p.height = CH * s + 'px';
@@ -1177,7 +1183,7 @@
         const wet = sweat();
         for (const id in SWEAT) {
           $(id).hidden = !wet[id];
-          if (wet[id]) put(id, SWEAT[id], snap(small ? 1 : 2), ...wet[id]);
+          if (wet[id]) put(id, SWEAT[id], snap(small ? 1 : 1.3), ...wet[id]);
         }
       }
       // 지금 보일 땀과 자리(기본 자리에서 옆, 아래로 몇 도트, 좌우 뒤집기). 눈물로 보이지 않게 얼굴 앞은 피하고 뒤통수와 등에서만 튐.
@@ -1292,7 +1298,7 @@
         }
         await toFloor(at);
         for (;;) {
-          const L = leftEnd(), R = mini() ? spot() : 205;
+          const L = leftEnd(), R = mini() ? spot() : 198;
           let to = rand(L, R);
           if (Math.abs(to - x) < 35) to = x < (L + R) / 2 ? R : L;
           face = to < x ? -1 : 1;
