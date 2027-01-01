@@ -9,8 +9,8 @@ android {
         applicationId = "com.twkim.workout"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1          // 올릴 때마다 index.html의 APK_CODE도 같은 숫자로
-        versionName = "0.1"
+        versionCode = 2          // 올릴 때마다 index.html의 APK_CODE도 같은 숫자로
+        versionName = "0.2"
         buildConfigField("String", "SITE", "\"$site\"")
     }
     buildFeatures { buildConfig = true }
@@ -35,8 +35,8 @@ android {
 
 // 처음 깔았을 때 쓸 그림. 그 뒤로는 앱이 저장소에서 새 그림을 받아 온다
 val copyArt by tasks.registering(Copy::class) {
-    from(rootDir.parentFile) { include("dragon.png", "cave.png") }
-    from(rootDir.parentFile.resolve("widget")) { include("anim.json") }
+    from(rootDir.parentFile) { include("cave.png") }
+    from(rootDir.parentFile.resolve("widget")) { include("pet.json", "pet.png", "shell.png", "den.json", "den.png") }
     into(layout.buildDirectory.dir("art"))
 }
 tasks.named("preBuild") { dependsOn(copyArt) }

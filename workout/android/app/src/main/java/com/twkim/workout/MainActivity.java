@@ -122,7 +122,7 @@ public class MainActivity extends Activity {
             DragonWidget.refresh(c);
         }
 
-        @JavascriptInterface public boolean hasWidget() { return DragonWidget.ids(getApplicationContext()).length > 0; }
+        @JavascriptInterface public boolean hasWidget() { return DragonWidget.any(getApplicationContext()); }
 
         @JavascriptInterface public boolean pin() {
             AppWidgetManager m = AppWidgetManager.getInstance(getApplicationContext());

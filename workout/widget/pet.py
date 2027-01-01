@@ -1,0 +1,115 @@
+"""홈 화면 위젯(흑백 액정) 그림과 움직임 만들기: python3 workout/widget/pet.py
+그림: art/위젯_흑백_진화12단계.png(0~11단계 서 있는 모습, 한 칸 80x72, 바닥 맞춤), art/위젯_게임기.png(게임기 몸체)
+동작 그림이 있는 단계는 POSES에 파일과 움직임을 더한다. 없는 단계는 서 있는 그림으로 폴짝거린다.
+움직임 한 장: 칸번호[r 좌우 뒤집기][@옆 자리 -100~100][~옆으로 몇 도트][^위로 몇 도트][*반복]. 그림은 모두 왼쪽을 본다"""
+import json, os
+import numpy as np
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(os.path.dirname(HERE), 'art')
+CW, CH, COLS = 80, 72, 8
+INK = (38, 46, 40, 255)
+EVOLVE = [0, 1, 3, 7, 14, 25, 40, 60, 80, 100, 120, 140, 160, 180]
+
+cells = []
+def add(img):
+    """한 칸 그림(흑백)을 넣고 칸번호를 돌려줌"""
+    g = img.convert('L').point(lambda v: 255 if v < 128 else 0); o = Image.new('RGBA', (CW, CH), (0, 0, 0, 0))
+    o.paste(Image.new('RGBA', (CW, CH), INK), (0, 0), g); cells.append(o); return len(cells) - 1
+
+line = Image.open(os.path.join(ART, '위젯_흑백_진화12단계.png'))
+for i in range(12): add(line.crop((i % 4 * CW, i // 4 * CH, i % 4 * CW + CW, i // 4 * CH + CH)))
+
+def poses(name, dot, left, center=()):
+    """제미나이가 그린 동작 12개(가로 4, 세로 3)를 도트 하나가 한 점이 되게 줄여 넣음. dot: 원본에서 도트 하나의 픽셀 수,
+    left: 코끝을 맞출 자리, center: 정면 그림이라 가운데에 맞출 번호. 줄마다 바닥을 맞춰서 뛰는 그림은 떠 있게 남김"""
+    a = np.asarray(Image.open(os.path.join(ART, name)).convert('L')).astype(float); H, W = round(a.shape[0] / dot), round(a.shape[1] / dot)
+    g = np.array([[a[int(y * dot + dot * .3):int(y * dot + dot * .7) + 1, int(x * dot + dot * .3):int(x * dot + dot * .7) + 1].mean() < 128 for x in range(W)] for y in range(H)])
+    out = []
+    for row in range(3):
+        band = g[H * row // 3:H * (row + 1) // 3]; floor = np.nonzero(band.any(1))[0].max() + 1
+        for col in range(4):
+            q = band[:floor, W * col // 4:W * (col + 1) // 4]; xs = np.nonzero(q.any(0))[0]; q = q[:, xs.min():xs.max() + 1]
+            c = np.full((CH, CW), 255, 'uint8'); x = (CW - q.shape[1]) // 2 if row * 4 + col in center else left
+            c[CH - 1 - q.shape[0]:CH - 1, x:x + q.shape[1]][q] = 0; out.append(add(Image.fromarray(c)))
+    return out
+
+clip = lambda ms, steps: {'ms': ms, 'steps': steps.strip()}
+def standing(s):
+    """서 있는 그림 한 장만 있는 단계"""
+    hop = lambda a, b, r='': f'{s}{r}^2@{(a + b) // 2} {s}{r}@{b}'
+    left = ' '.join(hop(a, a - 40) for a in (100, 60, 20, -20, -60)); right = ' '.join(hop(a, a + 40, 'r') for a in (-100, -60, -20, 20, 60))
+    return dict(sleep=[clip(600, f'{s}*7 {s}^1')], poke=[clip(260, f'{s}*2 {s}r*2 {s} {s}^3 {s} {s}^3 {s}*3')],
+                awake=[clip(360, f'{s}*6 {s}^1 {s} {s}^1 {s}*3 {s}r*4'),
+                       clip(320, f'{s}@100*5 {left} {s}@-100*6 {s}r@-100*2 {right} {s}r@100*5'),
+                       clip(420, f'{s}*5 {s}r*4 {s}r^1 {s}r*2 {s}*3')],
+                play=[clip(200, f'{s}^3 {s} {s}^3 {s} {s}r^4 {s}r {s}r^4 {s}r {s}*3'), clip(160, f'{s}~-2 {s}~2 {s}~-2 {s}~2 {s}^4 {s}*3 {s}^4 {s}*4')])
+STAGES = {s: standing(s) for s in range(12)}
+def acting(sit, p):
+    """동작 12개가 다 있는 단계. p: 서기, 걷기1, 모으기, 걷기2, 눈 감음, 정면, 좋아함, 뛰기, 잠, 숨, 팔굽혀 위, 아래"""
+    st, w1, mid, w2, shut, front, glad, jump, z, zz, up, down = p
+    def walk(a, b, r=''):
+        n = 16; c = [w1, st, w2, mid]; return ' '.join(f'{c[i % 4]}{r}@{round(a + (b - a) * (i + 1) / n)}' for i in range(n))
+    return dict(sleep=[clip(900, f'{z}*2 {zz}')], poke=[clip(260, f'{z}*2 {zz} {z}*2 {shut}*5 {sit}*6 {shut} {sit}*5 {shut}*3 {z}*4'), clip(260, f'{zz} {z} {shut}*4 {front}*8 {shut}*4 {z}*4')],
+                awake=[clip(260, f'{sit}*12 {shut} {sit}*9 {front}*8 {shut} {sit}*4'),
+                       clip(260, f'{sit}@100*8 {shut}@100 {sit}@100*3 {walk(100, -100)} {sit}@-100*6 {shut}@-100 {sit}@-100*3 {front}@-100*6 {walk(-100, 100, "r")} {sit}r@100*6 {front}@100*6'),
+                       clip(260, f'{sit}*10 {shut} {sit}*6 {shut}*3 {sit}*5 {front}*9 {sit}*2')],
+                play=[clip(300, f'{front}*2 {glad} {glad}^2 {glad} {glad}^2 {front}*2 {jump}^2 {st} {jump}^2 {st} {glad}*3'),
+                      clip(280, f'{up}*2 ' + f'{down}*2 {up}*2 ' * 4 + f'{down}~0 {down}~1 {down}~0 {down}~1 {up}*2 {glad}*4')])
+STAGES[2] = acting(2, poses('원본_위젯_2단계_동작12개.webp', 5.76, 19, (5, 6)))
+# 알과 껍질은 걸어 다니지 않고 기우뚱거림
+STAGES[0] = dict(sleep=[clip(160, '0*16 0~1 0 0~-1 0 0~1 0')], poke=[clip(110, '0~2 0 0~-2 0 0~2 0 0~-2 0 0^2 0*6')],
+                 awake=[clip(150, '0*10 0~1 0~2 0~1 0 0~-1 0~-2 0~-1 0')], play=[clip(110, '0~2 0 0~-2 0 0~3 0 0~-3 0 0^3 0 0^2 0*6')])
+STAGES[1] = dict(sleep=[clip(700, '1*5 1^1')], poke=[clip(150, '1~1 1~-1 1~1 1~-1 1*8')],
+                 awake=[clip(220, '1*8 1~1 1 1~-1 1 1^1 1*3')], play=[clip(150, '1^2 1 1^2 1 1~2 1~-2 1~2 1~-2 1*4')])
+
+# 게임기 몸체: 매끈한 그림. 위젯 크기에 맞춰 부드럽게 줄임. SCREEN은 몸체 그림 안 화면 자리(왼쪽, 위, 폭, 높이), KEYS는 버튼 줄(위, 아래), 모두 몸체 그림의 픽셀
+shell = Image.open(os.path.join(ART, '위젯_게임기.png')); SCREEN = (114, 192, 288, 246); KEYS = (480, 612)   # 도트 본체(86x106)를 6배로 키워 둔 것. 매끈한 그림이 오면 바꿈
+
+# ---------- 동굴 위젯: 앱과 같은 색 그림. 한 칸 92x76, 바닥 맞춤 ----------
+DW, DH = 92, 76
+def den():
+    app = os.path.dirname(HERE); out = []; at = {}
+    a, b = Image.open(os.path.join(app, 'dragon.png')).convert('RGBA'), Image.open(os.path.join(app, 'dragon3.png')).convert('RGBA')
+    def take(f):
+        """앱의 그림 번호(3단계는 300부터)를 이 묶음의 칸번호로"""
+        if f not in at:
+            sheet, w, h, n = (b, 92, 76, f - 300) if f >= 300 else (a, 76, 56, f)
+            c = sheet.crop((n % 8 * w, n // 8 * h, n % 8 * w + w, n // 8 * h + h)); o = Image.new('RGBA', (DW, DH)); o.paste(c, ((DW - w) // 2, DH - h)); out.append(o); at[f] = len(out) - 1
+        return at[f]
+    def c(ms, steps):   # 앱 그림 번호로 쓴 움직임을 칸번호로 바꿈
+        r = []
+        for t in steps.split():
+            k = len(t) - len(t.lstrip('0123456789')); r.append(str(take(int(t[:k]))) + t[k:])
+        return clip(ms, ' '.join(r))
+    def walk(cells, a_, b_, r, step=1):
+        n = 16; return ' '.join(f'{cells[i % len(cells)]}{r}@{round(a_ + (b_ - a_) * i / (n * step - 1))}' for i in range(n * step))
+    def stroll(sit, look, turn, front, cells):   # 오른쪽 끝에서 왼쪽으로 걸어가 두리번거리고 돌아옴
+        return (f'{sit}@100*5 {walk(cells, 100, -100, "")} {sit}@-100*6 {look}@-100*7 {turn}@-100 {front}@-100*2 {turn}r@-100 '
+                f'{walk(cells, -100, 100, "r")} {sit}r@100*5 {look}@100*5 {turn}r@100 {front}@100*2 {turn}@100')
+    st = {
+      0: dict(sleep=[c(160, '18*16 18~1 18 18~-1 18 18~1 18')], poke=[c(110, '18~2 18 18~-2 18 18~2 18 18~-2 18 18*8')],
+              awake=[c(150, '18*10 18~1 18~2 18~1 18 18~-1 18~-2 18~-1 18')], play=[c(110, '18~2 18 18~-2 18 18~3 18 18~-3 18 18^2 18 18^2 18*6')], stay=True),
+      1: dict(sleep=[c(180, '26*7 25*5')], poke=[c(150, '26*2 25 24 23*7 24 23*5 24 25 26*8'), c(150, '25*2 24*5 25*2 24*4 25 26*8')],
+              awake=[c(130, '21*10 22*4 21*9 22 23 24 25 26*4 25 24 23 22'), c(130, '22*6 21*12 22*3 21*8 22*3')], play=[c(70, '21*2 22 23 24 25 26*2 25 24 23 22 21*5')], stay=True),
+      2: dict(sleep=[c(180, '14*6 15*5')], poke=[c(130, '14*2 11*4 12*3 11*3 12*9 9*8 12*3 11*12'), c(130, '11*3 10*4 12*4 9*7 13*6 9*3 12*2 11*11')],
+              awake=[c(150, '9*9 12*3 11*6 12*2'), c(130, stroll(9, 13, 38, 39, [1, 2, 3, 4, 5, 6, 7, 8])), c(140, '9*12 12 11*2 12 9*10 13*9 9*5 12 11 12')],
+              play=[c(110, '27*2 28 29 30 31*2 30 29 32 33 27*3 28 29 30 31*3 32 33 27*2'), c(120, '13*6 39*6 13*4 9*2 0*2 9*2 0*2')]),
+      3: dict(sleep=[c(420, '313*3 314*3')], poke=[c(140, '313*3 333*3 315*4 333*2 315*8 333*3 313*6'), c(150, '315*6 333 315*6 333*2 313*6')],
+              awake=[c(150, '300*9 308*2 311*6 308*2'), c(130, stroll(300, 312, 334, 312, [301, 302, 303, 304, 305, 306, 307])), c(140, '300*12 310 300*10 312*9 300*5 310')],
+              play=[c(90, '316*3 ' + ' '.join(str(f) for f in range(317, 333)) + ' 332*4 ' + ' '.join(str(f) for f in range(331, 315, -2)) + ' 316*3'), c(140, '312*8 334*3 300*3 308*2 300*4')]),
+    }
+    up = {take(f): n for f, n in ((14, 12), (15, 12), (18, 12), (21, 11), (22, 11), (23, 11), (24, 11), (25, 11), (26, 11), (313, 12), (314, 12), (315, 12), (333, 12))}
+    return out, st, up
+
+def sheet(cs, w, h, name):
+    o = Image.new('RGBA', (w * COLS, h * ((len(cs) + COLS - 1) // COLS)), (0, 0, 0, 0))
+    for i, c in enumerate(cs): o.paste(c, (i % COLS * w, i // COLS * h))
+    o.save(os.path.join(HERE, name), optimize=True); print(name, len(cs), '칸', o.size)
+def save(name, d): json.dump(d, open(os.path.join(HERE, name), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+names = lambda st: {str(k): v for k, v in st.items()}
+
+if __name__ == '__main__':
+    sheet(cells, CW, CH, 'pet.png'); shell.save(os.path.join(HERE, 'shell.png'), optimize=True)
+    save('pet.json', {'v': 2, 'cell': [CW, CH, COLS], 'screen': SCREEN, 'keys': KEYS, 'evolve': EVOLVE, 'stages': names(STAGES)})
+    cs, st, up = den(); sheet(cs, DW, DH, 'den.png')
+    save('den.json', {'v': 2, 'cell': [DW, DH, COLS], 'cave': {'nest': 260, 'nestLeft': 216, 'floor': 6, 'nestUp': 9, 'up': {str(k): v for k, v in up.items()}}, 'evolve': EVOLVE, 'stages': names(st)})

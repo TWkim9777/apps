@@ -34,9 +34,14 @@
             </intent-filter>
         </activity>
 
-        <receiver android:name=".DragonWidget" android:exported="false" android:label="운동 용">
+        <receiver android:name=".DragonWidget" android:exported="false" android:label="운동 용 (게임기)">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/dragon_widget" />
+        </receiver>
+
+        <receiver android:name=".CaveWidget" android:exported="false" android:label="운동 용 (동굴)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cave_widget" />
         </receiver>
 
         <receiver android:name=".Clock" android:exported="false">

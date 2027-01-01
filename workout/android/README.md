@@ -3,14 +3,15 @@
 - 화면은 `workout/index.html`을 그대로 띄운다. 화면만 고치면 APK를 다시 깔 필요가 없다.
 - 홈 화면 용 위젯(`DragonWidget`)은 화면이 `WorkoutApp.dragon(레벨, 오늘 했는지, 날짜)`를 부를 때 바로 바뀐다.
 
+## 위젯 두 가지
+- `DragonWidget` 흑백: 세로로 길고 넓은 칸이면 게임기 안에, 작은 칸이면 액정 화면만. 버튼은 왼쪽 놀아 주기, 가운데 다음 진화까지 남은 횟수, 오른쪽 앱 열기
+- `CaveWidget` 동굴: 앱과 같은 색 그림을 작게. 좁은 칸은 둥지만 보임
+- 둘 다 `DragonWidget.build` 하나로 그린다. 그림과 움직임은 저장소의 `widget/pet.*`, `widget/shell.png`, `widget/den.*`, `cave.png`를 앱을 열 때 받아 온다
+
 ## 용 그림 더하기 (다시 안 깔아도 됨)
-1. `workout/dragon.png`에 칸을 더한다. 웹앱은 `index.html`의 `ART`도 올린다.
-2. `workout/widget/anim.json`의 `stages`에 단계 번호를 더한다. 없는 단계는 바로 앞 단계 그림을 쓴다.
-   - `sleep` 자는 중 / `poke` 자다가 누르면 / `awake` 깨어 있음 / `play` 깨어 있을 때 누르면
-   - `sleep`과 `awake`는 순서대로 밤·낮·저녁. 하나만 있으면 늘 그것
-   - `steps`는 `칸번호[r 좌우 뒤집기][@옆 자리 -100~100][~기울기][*반복]`, `ms`는 한 장 보이는 시간
-   - 도트 크기나 발 높이가 다르면 `kinds`에 더한다. 위에서부터 먼저 맞는 줄을 쓴다
-3. main에 올리면 앱을 열 때 새 그림을 받는다.
+1. 흑백: 동작 12개 그림을 `art/`에 넣고 `widget/pet.py`에 `STAGES[단계] = acting(...)` 한 줄을 더한다. 동굴: `den()`에 그 단계의 움직임을 더한다
+2. `python3 workout/widget/pet.py`를 돌리고 main에 올린다. 없는 단계는 흑백은 서 있는 그림으로 폴짝거리고, 동굴은 바로 앞 단계 그림을 쓴다
+3. `anim.json`은 첫 APK(versionCode 1)만 쓴다
 
 ## 새 APK
 1. `app/build.gradle.kts`의 `versionCode`와 `index.html`의 `APK_CODE`를 같이 올린다.

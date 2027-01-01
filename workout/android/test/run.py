@@ -20,7 +20,7 @@ def tap(word):
 
 adb('reverse', 'tcp:8000', 'tcp:8000'); sh('settings put global window_animation_scale 0'); sh('cmd uimode night yes')
 for name, ex in {'egg': '--ei level 0', 'shell-sleep': '--ei level 1', 'shell-awake': '--ei level 2 --ez done true', 'sleep': '--ei level 4', 'poke': '--ei level 4 --ez poke true',
-                 'awake': '--ei level 5 --ez done true', 'play': '--ei level 188 --ez done true --ez poke true'}.items():
+                 'awake': '--ei level 5 --ez done true', 'play': '--ei level 5 --ez done true --ez poke true', 'three': '--ei level 8 --ez done true', 'big': '--ei level 90 --ez done true', 'last': '--ei level 188 --ez done true --ez poke true', 'info': '--ei level 4 --ez done true --ez info true'}.items():
     sh(f'am force-stop {PKG}'); print(name, sh(f'am start -W -n {PKG}/.WidgetTest {ex}').strip().splitlines()[-1:]); time.sleep(2); many(name, 5)
 sh(f'pm clear {PKG}')
 sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS')

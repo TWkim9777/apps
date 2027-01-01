@@ -15,57 +15,62 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.View;
 import android.widget.RemoteViews;
 import java.time.LocalTime;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * 홈 화면의 용. 그림 여러 장을 ViewFlipper에 넣어 두면 홈 화면이 스스로 넘긴다.
- * 그래서 앱이 꺼져 있어도 움직이고, 홈 화면이 안 보이면 멈춘다.
+ * 홈 화면의 용. 두 가지가 있다. 흑백: 세로로 길고 넓은 칸이면 게임기 안에, 아니면 액정 화면만. 동굴(CaveWidget): 앱과 같은 그림을 작게.
+ * 그림 여러 장을 ViewFlipper에 넣어 두면 홈 화면이 스스로 넘긴다. 그래서 앱이 꺼져 있어도 움직이고, 홈 화면이 안 보이면 멈춘다.
  */
 public class DragonWidget extends AppWidgetProvider {
-    private static final String POKE = "com.twkim.workout.POKE";
-    private static final int DARK = 0xFF0E1824, BAR = 0xFF182A38, BAR_DP = 52;
+    static final int LCD = 0, CAVE = 1;
+    private static final Class<?>[] KINDS = {DragonWidget.class, CaveWidget.class};
+    private static final String POKE = "com.twkim.workout.POKE", INFO = "com.twkim.workout.INFO";
 
-    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { Clock.schedule(c); draw(c, m, ids); }
-    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { draw(c, m, new int[]{id}); }
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { Clock.schedule(c); draw(c, m, ids, kind()); }
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { draw(c, m, new int[]{id}, kind()); }
+    int kind() { return LCD; }
 
     @Override public void onReceive(Context c, Intent i) {
-        if (!POKE.equals(i.getAction())) { super.onReceive(c, i); return; }
-        long now = System.currentTimeMillis(), until = Store.of(c).getLong("pokeUntil", 0);
+        boolean info = INFO.equals(i.getAction());
+        if (!info && !POKE.equals(i.getAction())) { super.onReceive(c, i); return; }
+        String key = info ? "infoUntil" : "pokeUntil";
+        long now = System.currentTimeMillis(), until = Store.of(c).getLong(key, 0), ms = info ? 4000 : 6000;
         boolean start = now >= until || until > now + 20_000;   // 반응 중에 또 누르면 바로 돌아옴
-        long ms = 6000;
-        try {   // 움직임이 중간에 끊기지 않게 한 바퀴가 끝나는 때에 맞춘다
-            Art.Clip k = Art.load(c).clip(Math.max(0, Store.level(c)), Store.done(c) ? "play" : "poke", Store.of(c).getInt("pokes", 0) + 1);
+        if (!info) try {   // 움직임이 중간에 끊기지 않게 한 바퀴가 끝나는 때에 맞춘다
+            Art.Clip k = Art.load(c, kind()).clip(Math.max(0, Store.level(c)), Store.done(c) ? "play" : "poke", Store.of(c).getInt("pokes", 0) + 1);
             long one = (long) k.ms * k.steps.size();
-            ms = one * Math.max(1, Math.round(6000.0 / one));
+            ms = one * Math.max(1, Math.round(5000.0 / one));
         } catch (Exception ignored) { }
         long next = start ? now + ms : 0;
-        Store.of(c).edit().putLong("pokeUntil", next).putInt("pokes", Store.of(c).getInt("pokes", 0) + (start ? 1 : 0)).commit();
+        Store.of(c).edit().putLong("pokeUntil", 0).putLong("infoUntil", 0).putLong(key, next)
+                .putInt("pokes", Store.of(c).getInt("pokes", 0) + (start && !info ? 1 : 0)).commit();
         refresh(c);
         if (start) new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            if (Store.of(c).getLong("pokeUntil", 0) == next) refresh(c);
+            if (Store.of(c).getLong(key, 0) == next) refresh(c);
         }, ms + 50);
     }
 
-    static int[] ids(Context c) { return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, DragonWidget.class)); }
-    static void refresh(Context c) { draw(c, AppWidgetManager.getInstance(c), ids(c)); }
+    private static int[] ids(Context c, int kind) { return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, KINDS[kind])); }
+    static boolean any(Context c) { return ids(c, LCD).length + ids(c, CAVE).length > 0; }
+    static void refresh(Context c) { for (int k = 0; k < KINDS.length; k++) draw(c, AppWidgetManager.getInstance(c), ids(c, k), k); }
 
-    private static void draw(Context c, AppWidgetManager m, int[] ids) {
+    private static void draw(Context c, AppWidgetManager m, int[] ids, int kind) {
         DisplayMetrics d = c.getResources().getDisplayMetrics();
         for (int id : ids) {
             Bundle o = m.getAppWidgetOptions(id);
             int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
-            if (w <= 0) w = 160;
-            if (h <= 0) h = 180;
-            for (double share : new double[]{0.75, 0.4, 0.2}) {   // 그림이 너무 크다고 거절하면 작게 다시
+            if (w <= 0) w = 125;
+            if (h <= 0) h = 170;
+            for (int most : new int[]{12, 5, 2}) {   // 그림이 너무 크다고 거절하면 작게 다시
                 try {
-                    m.updateAppWidget(id, build(c, Math.round(w * d.density), Math.round(h * d.density), share));
+                    m.updateAppWidget(id, build(c, kind, Math.round(w * d.density), Math.round(h * d.density), most));
                     break;
-                } catch (Exception e) { Log.w("DragonWidget", "위젯을 못 그림 " + share, e); }
+                } catch (Exception e) { Log.w("DragonWidget", "위젯을 못 그림 " + most, e); }
             }
         }
     }
@@ -73,130 +78,144 @@ public class DragonWidget extends AppWidgetProvider {
     /** 0 밤, 1 낮, 2 저녁 */
     private static int partOfDay() { int h = LocalTime.now().getHour(); return h < 6 || h >= 21 ? 0 : h < 18 ? 1 : 2; }
 
-    static RemoteViews build(Context c, int w, int h, double share) throws Exception {
-        try { return build(c, Art.load(c), w, h, share); }
-        catch (OutOfMemoryError | RuntimeException e) { return build(c, Art.bundled(c), w, h, share / 2); }
+    static RemoteViews build(Context c, int kind, int w, int h, int most) throws Exception {
+        try { return build(c, Art.load(c, kind), w, h, most); }
+        catch (OutOfMemoryError | RuntimeException e) { return build(c, Art.bundled(c, kind), w, h, Math.max(2, most / 2)); }
     }
 
-    private static RemoteViews build(Context c, Art art, int w, int h, double share) throws Exception {
+    /** w, h는 위젯 크기(픽셀), most는 도트 하나를 가장 크게 몇 픽셀로 그릴지 */
+    private static RemoteViews build(Context c, Art art, int w, int h, int most) throws Exception {
         DisplayMetrics d = c.getResources().getDisplayMetrics();
-        int level = Store.level(c), bar = Math.round(BAR_DP * d.density), sh = Math.max(1, h - bar);
-        boolean done = Store.done(c), poked = System.currentTimeMillis() < Store.of(c).getLong("pokeUntil", 0);
-        Art.Clip clip = art.clip(Math.max(0, level), poked ? (done ? "play" : "poke") : (done ? "awake" : "sleep"),
-                poked ? Store.of(c).getInt("pokes", 0) : partOfDay());
-
-        // 도트 하나를 화면 점 몇 개로 그릴지: 정수로만 키워야 안 뭉개진다. 홈 화면이 받는 그림 용량을 안 넘게 줄인다
-        double limit = 6.0 * d.widthPixels * d.heightPixels * share;
-        int most = Math.max(2, Math.min(w / 92, sh / 78)), b = most;
-        int half = 1;   // 큰 칸은 그림을 절반 크기로 넘기고 홈 화면이 두 배로 키우게 한다
-        while (b > 2 && weight(art, clip, w, sh, b, half) > limit) {
-            if (half == 1 && most >= 6) half = 2; else b--;
-        }
-
-        boolean nest = !done || art.kind(clip.steps.get(0).frame).stay;
-        int caveW = art.cave.getWidth(), caveH = art.cave.getHeight() / 2, anchor = nest ? art.nest : art.floor;
-        int cam = Math.max(0, Math.min(caveW * b - w, anchor * b - w / 2));
-        int slack = Math.max(0, w - caveW * b) / 2;   // 굴보다 넓은 칸은 가운데로
-        double room = Math.max(0, Math.min(18.0, (w / (double) b - 68) / 2)) * b;   // 걸어 다니는 폭
-
+        long now = System.currentTimeMillis();
+        int level = Math.max(0, Store.level(c)), part = partOfDay();
+        boolean cave = art.cave != null, narrow = w < 90 * d.density, done = Store.done(c);
+        boolean poked = now < Store.of(c).getLong("pokeUntil", 0), info = now < Store.of(c).getLong("infoUntil", 0);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-        Paint sharp = new Paint();
-        sharp.setFilterBitmap(false);
-        sharp.setAntiAlias(false);
 
-        Bitmap back = Bitmap.createBitmap(w + Math.round(8 * d.density), h, Bitmap.Config.RGB_565);
-        Canvas g = new Canvas(back);
-        g.drawColor(DARK);
-        g.drawBitmap(art.cave, new Rect(0, 0, caveW, caveH), new Rect(slack - cam, sh - caveH * b, slack - cam + caveW * b, sh), sharp);
-        Paint p = new Paint();
-        p.setColor(BAR);
-        g.drawRect(0, sh, back.getWidth(), h, p);
-        put(v, R.id.back, back, 0, 0, d, 1);
+        // 화면 자리: 게임기가 들어갈 만한 칸이면 게임기 안쪽, 아니면 위젯 전체
+        double p = Math.min(w / (double) art.back.getWidth(), h / (double) art.back.getHeight());
+        boolean device = !cave && !narrow && h >= w * 1.05;
+        int sx = 0, sy = 0, sw = w, sh = h, edge = Math.round((narrow ? 9 : 13) * d.density);
+        if (device) {
+            if (most < 5) p = Math.min(p, 1);
+            Bitmap body = Bitmap.createScaledBitmap(art.back, (int) Math.round(art.back.getWidth() * p), (int) Math.round(art.back.getHeight() * p), true);
+            int ox = (w - body.getWidth()) / 2, oy = (h - body.getHeight()) / 2;
+            put(v, R.id.back, body, ox, oy, d);
+            sx = ox + (int) Math.round(art.screen[0] * p); sy = oy + (int) Math.round(art.screen[1] * p);
+            sw = (int) Math.round(art.screen[2] * p); sh = (int) Math.round(art.screen[3] * p); edge = Math.round(sw * .06f);
+            v.setViewPadding(R.id.keys, sx, oy + (int) (art.keys[0] * p), w - sx - sw, h - oy - (int) (art.keys[1] * p));
+        } else v.setImageViewBitmap(R.id.back, null);
+        v.setInt(android.R.id.background, "setBackgroundResource", device ? 0 : cave ? R.drawable.cave : R.drawable.lcd);
+        v.setViewVisibility(R.id.keys, device ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.open, device ? View.GONE : View.VISIBLE);
 
-        // 둥지 앞쪽 테두리는 용 위에 겹친다
-        if (nest) {
-            Rect r = bounds(art.cave, 0, caveH, caveW, caveH);
-            Bitmap front = Bitmap.createBitmap(r.width() * b, r.height() * b, Bitmap.Config.ARGB_8888);
-            new Canvas(front).drawBitmap(art.cave, new Rect(r.left, caveH + r.top, r.right, caveH + r.bottom), new Rect(0, 0, front.getWidth(), front.getHeight()), sharp);
-            put(v, R.id.front, front, slack - cam + r.left * b, sh - (caveH - r.top) * b, d, 1);
-        } else v.setImageViewBitmap(R.id.front, null);
+        // 윗줄: 레벨, 오늘 했으면 체크, 자는 중이면 z
+        float text = Math.max(8 * d.density, Math.min(20 * d.density, Math.min(sh * .15f, sw * .15f)));
+        int head = edge / 2 + Math.round(text * 1.25f), ink = cave ? 0xFFFFF3DC : 0xFF262E28;
+        v.setViewPadding(R.id.top, sx + edge, sy + (device ? edge / 2 : edge * 3 / 4), w - sx - sw + edge, 0);
+        v.setTextViewText(R.id.level, Store.level(c) < 0 ? "앱 열기" : "Lv." + level);
+        v.setTextViewText(R.id.mark, done ? "✓" : "z z");
+        v.setTextColor(R.id.level, ink);
+        v.setTextColor(R.id.mark, cave && done ? 0xFFFFCB3D : ink);
+        v.setTextColor(R.id.info, ink);
+        v.setTextViewTextSize(R.id.level, TypedValue.COMPLEX_UNIT_PX, text);
+        v.setTextViewTextSize(R.id.mark, TypedValue.COMPLEX_UNIT_PX, text * .9f);
+        v.setContentDescription(R.id.poke, done ? "용, 깨어 있음" : "용, 자는 중");
+
+        // 가운데 버튼: 다음 진화까지 남은 횟수를 잠깐 보여 줌
+        info &= device;
+        int left = art.left(level);
+        v.setViewVisibility(R.id.info, info ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.pet, info ? View.INVISIBLE : View.VISIBLE);
+        v.setViewPadding(R.id.info, sx, sy + head, w - sx - sw, h - sy - sh);
+        v.setTextViewText(R.id.info, left > 0 ? "진화까지\n운동 " + left + "번" : "다 컸어요");
+        v.setTextViewTextSize(R.id.info, TypedValue.COMPLEX_UNIT_PX, text);
+
+        String mood = poked ? (done ? "play" : "poke") : (done ? "awake" : "sleep");
+        int turn = poked ? Store.of(c).getInt("pokes", 0) : part, u, middle, walk, ground = 0;
+        boolean nest = false;
+        Art.Clip clip = art.clip(level, mood, turn);
+        int[] size = art.room(level);
+        if (cave) {
+            // 동굴과 용은 같은 크기의 도트로. 넓은 칸은 둥지까지 다 보이고, 좁은 칸은 둥지만 보인다
+            int cw = art.back.getWidth(), ch = art.back.getHeight() / 2, home = art.cave.getInt("nest");
+            u = Math.min(most, Math.max(2, Math.min(w / 155, h / 100)));
+            int view = (int) Math.ceil(w / (double) u), cam = view < 120 ? home - view / 2 : view < 200 ? home + 25 - view : home + 59 - view;
+            cam = Math.max(0, Math.min(cw - view, cam));
+            int slack = Math.max(0, w - cw * u) / 2, from = cam + size[0] / 2 + 3, to = Math.min(art.cave.getInt("nestLeft") - 16, cam + view - size[0] / 2 - 3);
+            boolean small = to - from < 20;
+            nest = small || art.stays(level) || !done;
+            for (int i = 1; small && i < 4 && moves(clip); i++) clip = art.clip(level, mood, turn + i);   // 좁은 칸에서는 걷는 장면을 뺌
+            Bitmap scene = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
+            Canvas g = new Canvas(scene);
+            g.drawColor(0xFF0E1824);
+            g.drawBitmap(art.back, new Rect(0, 0, cw, ch), new Rect(slack - cam * u, h - ch * u, slack - cam * u + cw * u, h), SHARP);
+            put(v, R.id.back, scene, 0, 0, d);
+            if (nest) {   // 둥지 앞쪽 테두리는 용 위에 겹친다
+                int x0 = Math.max(cam, home - 52), x1 = Math.min(cw, Math.min(cam + view, home + 52));
+                put(v, R.id.front, big(art.back, new Rect(x0, ch + ch * 2 / 3, x1, ch * 2), u, false), slack + (x0 - cam) * u, h - (ch - ch * 2 / 3) * u, d);
+            }
+            middle = slack + ((nest ? home : (from + to) / 2) - cam) * u;
+            walk = nest ? 0 : (to - from) / 2 * u;
+        } else {
+            // 도트 하나를 화면 점 몇 개로 그릴지는 정수로만. 걸어 다닐 자리가 남게 화면 폭의 2/3까지만
+            ground = Math.max(edge / 2, 2);
+            u = Math.max(1, Math.min(most, Math.min((int) (sw * (narrow ? .82 : .68) / size[0]), (sh - ground - head) / (size[1] + 2))));
+            middle = sx + sw / 2;
+            walk = Math.max(0, (sw - size[0] * u) / 2 - Math.max(2, edge / 3));
+        }
+        if (!nest) v.setImageViewBitmap(R.id.front, null);
 
         v.removeAllViews(R.id.pet);
         v.setInt(R.id.pet, "setFlipInterval", clip.ms);
         Map<String, Bitmap> cache = new HashMap<>();
-        Map<Integer, Rect> trims = new HashMap<>();
         for (Art.Step s : clip.steps) {
-            Art.Kind k = art.kind(s.frame);
-            int u = unit(k, b, half), n = u / half, cx = s.frame % art.cols * art.cw, cy = s.frame / art.cols * art.ch;
-            Rect r = trims.get(s.frame);
-            if (r == null) trims.put(s.frame, r = bounds(art.dragon, cx, cy, art.cw, art.ch));
-            int pad = s.tilt == 0 ? 0 : 5 * u, bw = r.width() * u + pad * 2, bh = r.height() * u + pad;
-            Bitmap pet = cache.get(s.key());
-            if (pet == null) {
-                int pw = bw / half, ph = bh / half, in = pad / half;
-                pet = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888);
-                Canvas q = new Canvas(pet);
-                if (s.tilt != 0) q.rotate(s.tilt, pw / 2f, ph);
-                if (s.flip) q.scale(-1, 1, pw / 2f, 0);
-                q.drawBitmap(art.dragon, new Rect(cx + r.left, cy + r.top, cx + r.right, cy + r.bottom), new Rect(in, in, in + r.width() * n, ph), sharp);
-                cache.put(s.key(), pet);
+            Rect r = art.bounds(s.frame);
+            Bitmap one = cache.get(s.key());
+            if (one == null) {
+                int x = s.frame % art.cols * art.cw, y = s.frame / art.cols * art.ch;
+                cache.put(s.key(), one = big(art.pet, new Rect(x + r.left, y + r.top, x + r.right, y + r.bottom), u, s.flip));
             }
-            int center = slack - cam + anchor * b + (int) Math.round(room * s.x / 100);
+            int up = !cave ? 0 : nest ? art.cave.getJSONObject("up").optInt(String.valueOf(s.frame), art.cave.getInt("nestUp")) : art.cave.getInt("floor");
             int fromLeft = s.flip ? art.cw - r.right : r.left;
-            int left = center - art.cw * u / 2 + fromLeft * u - pad;
-            int top = sh - (nest ? k.nest : k.floor) * b - (art.ch - r.bottom) * u - bh;
-            RemoteViews one = new RemoteViews(c.getPackageName(), R.layout.frame);
-            put(one, R.id.f, pet, left, top, d, half);
-            v.addView(R.id.pet, one);
+            int x = middle + walk * s.x / 100 + (fromLeft - art.cw / 2 + s.dx) * u;
+            int y = sy + sh - ground - (art.ch - r.top + s.up + up) * u;
+            RemoteViews f = new RemoteViews(c.getPackageName(), R.layout.frame);
+            put(f, R.id.f, one, x, y, d);
+            v.addView(R.id.pet, f);
         }
 
-        v.setTextViewText(R.id.level, level < 0 ? "시작 전" : "Lv." + level);
-        v.setTextViewTextSize(R.id.level, android.util.TypedValue.COMPLEX_UNIT_SP, level < 0 ? 15 : 17);
-        v.setViewVisibility(R.id.today, level < 0 ? android.view.View.GONE : android.view.View.VISIBLE);
-        v.setImageViewResource(R.id.mark, done ? R.drawable.ic_done : R.drawable.ic_yet);
-        v.setTextViewText(R.id.word, done ? "오늘 완료" : "오늘 아직");
-        v.setTextColor(R.id.word, done ? 0xFFFFCB3D : 0xFFC9DAE0);
-        v.setContentDescription(R.id.poke, done ? "용, 깨어 있음" : "용, 자는 중");
-
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-        v.setOnClickPendingIntent(R.id.poke, PendingIntent.getBroadcast(c, 1, new Intent(c, DragonWidget.class).setAction(POKE).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags));
         PendingIntent app = PendingIntent.getActivity(c, 2, new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags);
+        PendingIntent poke = tap(c, cave ? CaveWidget.class : DragonWidget.class, 1, POKE, flags);
+        v.setOnClickPendingIntent(R.id.poke, Store.level(c) < 0 ? app : poke);
+        v.setOnClickPendingIntent(R.id.key1, poke);
+        v.setOnClickPendingIntent(R.id.key2, tap(c, DragonWidget.class, 4, INFO, flags));
+        v.setOnClickPendingIntent(R.id.key3, app);
         v.setOnClickPendingIntent(R.id.open, app);
-        v.setOnClickPendingIntent(R.id.bar, app);
         return v;
     }
 
-    private static int unit(Art.Kind k, int b, int half) { return Math.max(half, (int) Math.round(b * k.size / half) * half); }
+    private static boolean moves(Art.Clip k) { for (Art.Step s : k.steps) if (s.x != 0) return true; return false; }
 
-    /** 이 배율로 그리면 그림이 모두 몇 바이트인지 */
-    private static double weight(Art art, Art.Clip clip, int w, int sh, int b, int half) {
-        Set<String> seen = new HashSet<>();
-        double sum = w * (double) (sh + 200) * 2 + 95 * 30 * 4.0 * b * b;
-        for (Art.Step s : clip.steps) {
-            if (!seen.add(s.key())) continue;
-            Rect r = bounds(art.dragon, s.frame % art.cols * art.cw, s.frame / art.cols * art.ch, art.cw, art.ch);
-            int u = unit(art.kind(s.frame), b, half) / half, pad = s.tilt == 0 ? 0 : 5;
-            sum += (r.width() + pad * 2) * (double) (r.height() + pad) * u * u * 4;
-        }
-        return sum;
+    private static final Paint SHARP = new Paint();
+    static { SHARP.setFilterBitmap(false); SHARP.setAntiAlias(false); }
+
+    private static PendingIntent tap(Context c, Class<?> to, int code, String action, int flags) {
+        return PendingIntent.getBroadcast(c, code, new Intent(c, to).setAction(action).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags);
     }
 
-    /** 칸 안에서 실제로 그림이 있는 자리(칸 왼쪽 위 기준) */
-    private static Rect bounds(Bitmap b, int x, int y, int w, int h) {
-        int[] px = new int[w * h];
-        b.getPixels(px, 0, w, x, y, w, h);
-        Rect r = new Rect(w, h, 0, 0);
-        for (int i = 0; i < px.length; i++) if ((px[i] >>> 24) > 40) {
-            int cx = i % w, cy = i / w;
-            r.left = Math.min(r.left, cx); r.right = Math.max(r.right, cx + 1);
-            r.top = Math.min(r.top, cy); r.bottom = Math.max(r.bottom, cy + 1);
-        }
-        if (r.isEmpty()) r.set(0, 0, 1, 1);
-        return r;
+    /** 그림의 한 자리를 도트가 뭉개지지 않게 정수배로 키움 */
+    private static Bitmap big(Bitmap from, Rect at, int u, boolean flip) {
+        Bitmap b = Bitmap.createBitmap(at.width() * u, at.height() * u, Bitmap.Config.ARGB_8888);
+        Canvas q = new Canvas(b);
+        if (flip) q.scale(-1, 1, b.getWidth() / 2f, 0);
+        q.drawBitmap(from, at, new Rect(0, 0, b.getWidth(), b.getHeight()), SHARP);
+        return b;
     }
 
-    private static void put(RemoteViews v, int id, Bitmap b, int left, int top, DisplayMetrics d, int half) {
-        b.setDensity(d.densityDpi / half);
+    private static void put(RemoteViews v, int id, Bitmap b, int left, int top, DisplayMetrics d) {
+        b.setDensity(d.densityDpi);
         v.setImageViewBitmap(id, b);
         v.setViewPadding(id, Math.max(0, left), Math.max(0, top), 0, 0);
     }
