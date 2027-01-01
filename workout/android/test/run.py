@@ -35,7 +35,9 @@ sh('input tap 280 470'); time.sleep(.5); many('home-2-poke', 6); time.sleep(5); 
 sh(f'am start -n {PKG}/.MainActivity'); time.sleep(2)
 js("WorkoutApp.dragon(5,true,new Date().toLocaleDateString('sv'))"); sh('input keyevent HOME'); time.sleep(2); many('home-4-awake', 8)
 sh('input keyevent SLEEP'); time.sleep(1); sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); time.sleep(2); many('home-5-afterlock', 3)
-sh('input tap 440 730'); time.sleep(3); shot('app-2')
+sh('input tap 199 703'); time.sleep(1); many('key-1-play', 4); time.sleep(6)
+sh('input tap 287 721'); time.sleep(1); shot('key-2-info'); time.sleep(5); shot('key-2-after')
+sh('input tap 372 703'); time.sleep(3); shot('app-2')
 DATA = '{"url":"https://script.google.com/macros/s/AAA/exec","key":"abc","keep":{}}'
 print(sh("am start -a android.intent.action.VIEW -d workoutapp://setup -p " + PKG + " --es data '" + DATA + "'")); time.sleep(4); shot('setup')
 js("WorkoutApp.dragon(6,true,new Date().toLocaleDateString('sv'));WorkoutApp.remind(true)"); sh('input keyevent HOME'); adb('root'); time.sleep(4); adb('wait-for-device')
