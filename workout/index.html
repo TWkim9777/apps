@@ -1133,7 +1133,7 @@
       const dress = a => { ({ SIT, WALK, OPEN, NOD, SHUT, PEEP, LOOK, LIE, BLINK, RISE, POKE, DOZE, pace, step, speed } = LOOKS[Math.max(2, a)]); };   // 그 단계 그림으로 갈아입음
       dress(2);
       const isSide = f => Object.values(LOOKS).some(l => f >= l.side[0] && f <= l.side[1]);
-      const LIFT = 316;                      // 3단계 아령: +0 머리 위 → +10 가슴. 들 때는 거꾸로
+      const LIFT = 316;                      // 3단계 역기: +0 가슴 → +16 머리 위. +9, +10은 눈을 질끈 감음
       const EGG = 18, HEAD = [21, 22, 23, 24, 25, 26];   // HEAD: 얼굴 내밈 → 껍질 속으로 숨음
       const PUSH = 27;                       // 27~33 팔굽혀펴기: +0 서 있음, +4 바닥, +6 거의 다 올라옴
       const SWEAT = { dgDrop1: 35, dgDrop2: 36, dgDrop3: 37 };   // 땀 그림. 세트가 늘수록 더 나옴
@@ -1288,22 +1288,23 @@
           await p(3, 120); await shake(3, n(8)); await p(5, 150); await shake(5, n(6)); await p(6, 160); await p(0, 500 + 700 * t);   // 겨우 성공
         }
       }
-      // 3단계: 아령을 머리 위로. 꼭대기에서 날개를 파닥이며 버팀
+      // 3단계: 역기를 머리 위로. 꼭대기에서 날개를 파닥이며 버팀
       async function lifting(at) {
         const p = (i, ms, dx) => at(LIFT + i, ms, dx);
         for (;;) {
-          const t = tired();
-          await p(10, 260 + 600 * t);
-          for (const i of [9, 8, 7, 6]) await p(i, 90 + 40 * t);
-          if (t > .5) {   // 지치면 턱 앞에서 한 번 걸려 부들거림
-            for (let k = 0; k < 10 * t; k++) await p(5, 60, k % 2);
-            await p(6, 120); await p(7, 260);
-            await p(6, 120);
+          const t = tired(), go = async (list, ms) => { for (const i of list) await p(i, ms); };
+          await p(0, 450 + 500 * t);
+          await go([1, 2, 3, 4], 90 + 30 * t);
+          if (t > .9) {   // 마지막 세트에만 코앞에서 잠깐 걸렸다가 다시 듦
+            await go([5, 6], 110);
+            for (let k = 0; k < 6; k++) await p(6, 70, k % 2);
+            await go([5, 4, 3], 90); await p(3, 300); await p(4, 100);
           }
-          for (const i of [5, 4, 3, 2]) await p(i, 110 + 40 * t);
-          for (let k = 1 + Math.round(2 * t); k > 0; k--) for (const i of [1, 0, 1, 2]) await p(i, 120);   // 날개를 파닥이며 버팀
-          await p(1, 120); await p(0, 130);
-          for (const i of [2, 3, 4, 5, 6, 7, 8, 9]) await p(i, 90);
+          await go([5, 6, 7, 8], 90 + 30 * t);
+          await go([9, 10], 100 + 60 * t);
+          await p(16, 450);                                                       // +11~+15는 팔이 너무 늘어나 보여서 안 씀
+          for (let k = 0; k < Math.round(6 * t); k++) await p(16, 80, k % 2);      // 지칠수록 살짝 떪
+          await go([10, 8, 7, 5, 4, 2, 1], 80);
         }
       }
       async function flop(at) {
@@ -1373,7 +1374,7 @@
       function still(a) {
         if (a === 0) return EGG;
         if (a === 1) return now === 'work' || now === 'roam' ? HEAD[0] : HEAD[5];
-        return now === 'work' ? (a === 2 ? PUSH : LIFT) : now === 'roam' ? SIT : LIE[0];
+        return now === 'work' ? (a === 2 ? PUSH : LIFT + 16) : now === 'roam' ? SIT : LIE[0];
       }
 
       // 자다가 깸: 1단계는 껍질에서 얼굴을 내밀고, 2단계는 앉아서 졸다가 눈을 뜸
