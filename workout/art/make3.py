@@ -27,6 +27,7 @@ z = np.array(Image.open(os.path.join(H, '용_03단계_잠.png')).convert('RGBA')
 for i in range(3): put(z[:, 92*i:92*(i+1)], 46, 76, 'LIE')                       # 13~15 누움, 숨 들이쉼, 실눈
 for a in frames('픽셀랩_3단계_역기.gif'): put(a, 52, 89, 'LIFT')                   # 16~32 가슴(16) → 머리 위(32)
 put(z[:, 92*3:92*4], 46, 76, 'LIE')                                             # 33 눈이 거의 감김
+put(frames('픽셀랩_3단계_8방향.gif')[0], 32, 61, 'TURN')                         # 34 비스듬히(몸을 돌릴 때)
 s = Image.new('RGBA', (CW*N, CH*((len(cells)+N-1)//N)))
 for i, (_, c) in enumerate(cells): s.alpha_composite(c, (i % N * CW, i // N * CH))
 s.save(os.path.join(H, '..', 'dragon3.png')); print(s.size, [f'{i}{n}' for i, (n, _) in enumerate(cells)])
