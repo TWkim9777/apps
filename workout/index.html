@@ -86,14 +86,14 @@
     }
 
     /* 세트 */
-    .set-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
-    .set-count { font-size: 44px; font-weight: 900; color: var(--accent-2); line-height: 1; }
+    .set-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .set-tools { display: flex; gap: 6px; }
+    .set-tools button { min-width: 46px; min-height: 44px; padding: 6px 9px; white-space: nowrap; }
+    .set-tools #resetBtn { min-width: 62px; font-size: 13.5px; }
+    .set-bar { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; font-weight: 800; white-space: nowrap; }
+    .set-count { white-space: nowrap; font-size: 40px; font-weight: 900; color: var(--accent-2); line-height: 1; }
     .set-count small { font-size: 17px; color: var(--muted); font-weight: 700; }
-    .pill {
-      padding: 6px 11px; border-radius: 999px; font-size: 13px; font-weight: 800;
-      background: var(--card-2); border: 1px solid var(--border); white-space: nowrap;
-    }
-    .progress { height: 8px; background: var(--card-2); border-radius: 999px; margin-top: 12px; overflow: hidden; }
+    .progress { flex: 1; min-width: 0; height: 8px; background: var(--card-2); border-radius: 999px; overflow: hidden; }
     .progress-bar { height: 100%; width: 0; background: var(--accent-2); border-radius: 999px; transition: width .25s ease; }
     .btn-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
     .btn-secondary {
@@ -111,9 +111,9 @@
     }
     .stepper input { text-align: center; font-size: 22px; font-weight: 800; padding: 6px 4px; min-height: 50px; }
 
-    .action-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
     .action-btn {
-      min-height: 66px; border: none; border-radius: 14px;
+      min-height: 76px; border: none; border-radius: 14px;
       font-size: 18px; font-weight: 800; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 2px;
       transition: transform .05s ease;
@@ -124,8 +124,8 @@
     .btn-press { background: var(--accent-2); color: #09140c; }
 
     .timer-box {
-      margin-top: 14px; background: var(--card-2); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px; text-align: center;
+      margin-top: 12px; background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px 12px 12px; text-align: center;
     }
     .timer-label { font-size: 14px; color: var(--muted); }
     .timer-num {
@@ -138,8 +138,9 @@
     @keyframes flash { 50% { background: rgba(34, 197, 94, 0.25); } }
 
     /* 기록 폼 */
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    .f-date, .f-press, .f-pullup, .f-note { grid-column: 1 / -1; }
+    .form-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.1fr) minmax(0, .8fr); gap: 10px 8px; margin-top: 10px; }
+    .f-date input, .f-kg select { padding-left: 10px; padding-right: 6px; font-size: 15px; }
+    .f-press, .f-pullup, .f-note { grid-column: 1 / -1; }
     label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
     input, select {
       width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 10px;
@@ -147,16 +148,17 @@
       font-size: 16px; font-family: inherit;
     }
     input::placeholder { color: #6b7790; }
-    .save-actions { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+    .save-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 14px; }
     .save-btn {
       min-height: 52px; border: none; border-radius: 12px; background: var(--accent);
       color: #fff; font-size: 16px; font-weight: 800;
     }
     .save-btn.saved-locked { background: #2b3a55; color: #cbd5e1; cursor: default; }
     .open-sheet-btn {
-      min-height: 46px; border: 1px solid var(--border); border-radius: 12px;
+      min-height: 46px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px;
       background: var(--card-2); color: #b7d0ff; font-size: 14.5px; font-weight: 800;
     }
+    .status:empty { display: none; }
     .status { margin-top: 10px; font-size: 14px; min-height: 20px; color: #86efac; }
 
     /* 주간 루틴 */
@@ -181,6 +183,7 @@
     .is-desktop .week-row.editing { grid-template-columns: 30px 1fr; }
     .is-desktop .week-row.editing .kg-edit { grid-column: 2; }
     .set-kgs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+    .set-kgs[hidden] { display: none; }
     .set-kgs b { color: var(--text); }
     .set-kgs .mixed { color: var(--warn); }
     .set-kgs button { min-height: 32px; padding: 4px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--card-2); color: #b7d0ff; font-size: 13px; font-weight: 700; }
@@ -209,6 +212,9 @@
     body[data-tab="log"] [data-in]:not([data-in="log"]) { display: none !important; }
     html { scroll-padding-top: 222px; }
     html:has(.top.stuck) { scroll-padding-top: 122px; }
+    /* 내리다 멈추면 칸 머리가 탭 줄 바로 아래에 맞아서 한 칸이 통째로 보임 */
+    html:has(body[data-tab="do"] .top:not(.stuck)) { scroll-snap-type: y proximity; }
+    .card[data-in="do"] { scroll-snap-align: start; }
     /* 맨 위에 붙어 있는 것: 용 + 탭 줄. 내려도 안 줄고 그대로 남음. 글자판이 떠서 화면이 낮을 때만 작은 칸(mini)으로 바뀜(stuck) */
     .top { --gap: 12px; position: sticky; top: 0; z-index: 45; margin-bottom: var(--gap); background: #141924; border-bottom: 1px solid var(--border);
       padding-top: env(safe-area-inset-top, 0px); }
@@ -277,7 +283,6 @@
     .is-desktop .top { --gap: 24px; }
     .is-desktop .card { padding: 20px; }
     .is-desktop h1 { font-size: 22px; }
-    .is-desktop .action-grid { grid-template-columns: 1fr 1fr; }
     .is-desktop .form-grid { grid-template-columns: repeat(6, 1fr); }
     .is-desktop .f-date, .is-desktop .f-kg, .is-desktop .f-target { grid-column: span 2; }
     .is-desktop .f-press, .is-desktop .f-pullup { grid-column: span 3; }
@@ -344,7 +349,6 @@
   <div class="wrap">
     <div class="card" data-in="do">
       <h1>풀업 + 인클라인 프레스</h1>
-      <p class="sub">풀업 끝 → 30초 휴식 · 프레스 끝 → 세트 +1, 75초 휴식</p>
 
       <div class="head-tools">
         <div class="mode-switch">
@@ -365,23 +369,18 @@
 
     <div class="card" data-in="do">
       <div class="set-head">
-        <div>
-          <div class="label-sm">완료 세트</div>
-          <div class="set-count"><span id="setNum">0</span><small> / <span id="targetSetNum">6</span>세트</small></div>
+        <div class="set-count"><span id="setNum">0</span><small> / <span id="targetSetNum">6</span>세트</small><span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">풀업 끝을 누르면 30초, 프레스 끝을 누르면 세트가 하나 오르고 75초를 쉬어요.<br>+1은 아래 두 횟수를 같이 기록하고, −1은 마지막 기록을 같이 지워요.</span></span></div>
+        <div class="set-tools">
+          <button type="button" class="btn-secondary" aria-label="세트 하나 빼기" onclick="changeSet(-1)">−1</button>
+          <button type="button" class="btn-secondary" aria-label="세트 하나 더하기" onclick="changeSet(1)">+1</button>
+          <button type="button" class="btn-secondary" id="resetBtn" onclick="resetSets()">초기화</button>
         </div>
-        <span class="pill" id="extraSetBadge"></span>
       </div>
-      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
-      <div class="btn-row3">
-        <button type="button" class="btn-secondary" onclick="changeSet(-1)">−1</button>
-        <button type="button" class="btn-secondary" onclick="changeSet(1)">+1</button>
-        <button type="button" class="btn-secondary" id="resetBtn" onclick="resetSets()">초기화</button>
-      </div>
-      <div class="hint">+1은 아래 두 횟수를 같이 기록하고, −1은 마지막 기록을 같이 지워요.</div>
+      <div class="set-bar"><div class="progress"><div class="progress-bar" id="progressBar"></div></div><span id="extraSetBadge"></span></div>
 
       <div class="rep-quick">
         <div>
-          <div class="label-sm">방금 풀업 횟수</div>
+          <div class="label-sm">풀업 횟수</div>
           <div class="stepper">
             <button type="button" onclick="stepRep('lastPullupRep', -1)">−</button>
             <input type="number" inputmode="numeric" id="lastPullupRep" min="0" value="6" oninput="repTouched = true; persist()" />
@@ -389,7 +388,7 @@
           </div>
         </div>
         <div>
-          <div class="label-sm">방금 프레스 횟수</div>
+          <div class="label-sm">프레스 횟수</div>
           <div class="stepper">
             <button type="button" onclick="stepRep('lastPressRep', -1)">−</button>
             <input type="number" inputmode="numeric" id="lastPressRep" min="0" value="11" oninput="repTouched = true; persist()" />
@@ -403,14 +402,14 @@
           풀업 끝<small>30초 휴식</small>
         </button>
         <button type="button" class="action-btn btn-press" onclick="onPressDone()">
-          프레스 끝<small>+1세트 · 75초 휴식</small>
+          프레스 끝<small>75초 휴식</small>
         </button>
       </div>
 
       <div class="timer-box" id="timerBox">
         <div class="timer-label" id="timerMode">대기 중</div>
         <div class="timer-num" id="timerDisplay">00:00</div>
-        <div class="btn-row3" style="margin-top:6px;">
+        <div class="btn-row3">
           <button type="button" class="btn-secondary" onclick="startTimer(30, '풀업 후 휴식 (30초)')">30초</button>
           <button type="button" class="btn-secondary" onclick="startTimer(75, '세트 간 휴식 (75초)')">75초</button>
           <button type="button" class="btn-secondary" onclick="stopTimer()">정지</button>
@@ -422,7 +421,7 @@
       <h2>오늘 운동 기록 저장</h2>
       <div class="form-grid">
         <div class="f-date">
-          <label for="workoutDate">운동 날짜</label>
+          <label for="workoutDate">날짜</label>
           <input type="date" id="workoutDate" oninput="onFormChanged()" />
         </div>
         <div class="f-kg">
@@ -440,23 +439,23 @@
           <input type="number" inputmode="numeric" id="targetSetsInput" min="1" value="6" oninput="updateSetDisplay(); onFormChanged();" />
         </div>
         <div class="f-press">
-          <label for="actualPressReps">프레스 횟수 (쉼표로 구분)</label>
+          <label for="actualPressReps">프레스 횟수</label>
           <input type="text" id="actualPressReps" placeholder="예: 12, 11, 10, 10, 9" oninput="onFormChanged()" />
           <div class="set-kgs" id="setKgLine" hidden></div>
         </div>
         <div class="f-pullup">
-          <label for="actualPullupReps">풀업 횟수 (쉼표로 구분)</label>
+          <label for="actualPullupReps">풀업 횟수</label>
           <input type="text" id="actualPullupReps" placeholder="예: 6, 6, 5, 5, 5" oninput="onFormChanged()" />
         </div>
         <div class="f-note">
-          <label for="note">메모 (컨디션 / 음주 여부 / 적응 주차 등)</label>
-          <input type="text" id="note" placeholder="예: 75초 휴식 템포 좋음" oninput="onFormChanged()" />
+          <label for="note">메모</label>
+          <input type="text" id="note" placeholder="컨디션, 음주 여부 등" oninput="onFormChanged()" />
         </div>
       </div>
 
       <div class="save-actions">
         <button type="button" class="save-btn" id="saveBtn" onclick="saveLog()">시트에 기록 저장</button>
-        <button type="button" class="open-sheet-btn" onclick="openLogSheet()">기록 시트 보기 ↗</button>
+        <button type="button" class="open-sheet-btn" onclick="openLogSheet()">시트 ↗</button>
       </div>
       <div class="status" id="statusMsg"></div>
       <button type="button" class="btn-secondary to-end" id="toEndBtn" onclick="goTab('end')" hidden>마무리 스트레칭 하러 가기 →</button>
@@ -1698,7 +1697,7 @@
     function recHtml(r, plan) {
       if (!historyLoaded) return '';
       const main = `<div class="rec-main">오늘 추천: <b>${plan.kg}kg × ${plan.press}회</b> · 풀업 <b>${plan.pull}회</b></div>`;
-      if (!r.progress) return `<div class="rec">${main}<div class="rec-why">${r.light ? '가볍게 하는 날이라 힘이 남아도 여기까지만 해요.' : '리셋 날이라 무게와 횟수를 고정해요.'}</div></div>`;
+      if (!r.progress) return `<div class="rec">${main.replace('</div>', '')}<span class="tip" tabindex="0" role="button" aria-label="설명">i<span class="pop">${r.light ? '가볍게 하는 날이라 힘이 남아도 여기까지만 해요.' : '리셋 날이라 무게와 횟수를 고정해요.'}</span></span></div></div>`;
       if (!plan.count) return `<div class="rec"><div class="rec-why">이 요일 기록이 쌓이면 무게와 풀업 목표를 자동으로 추천해요.</div></div>`;
       const why = [];
       if (plan.pain) why.push('최근 메모에 통증이 있어 올리지 않았어요. 계속 아프면 쉬세요.');
