@@ -40,6 +40,7 @@ final class Art {
     final Bitmap pet, back;   // back: 게임기 몸체, 또는 동굴(위 절반은 배경, 아래 절반은 용 앞에 겹치는 둥지 테두리)
     final int cw, ch, cols;
     final int[] screen = new int[4], keys = new int[2];   // 게임기에서 화면 자리(왼쪽, 위, 폭, 높이)와 버튼 줄(위, 아래)
+    final double dot;        // 도트 하나의 크기(dp). 위젯을 늘려도 용이 이보다 커지지 않는다
     final JSONObject cave;   // 흑백이면 null
     private final JSONObject json;
 
@@ -52,6 +53,7 @@ final class Art {
         if (pet == null || back == null) throw new IOException("그림을 못 읽음");
         JSONArray cell = json.getJSONArray("cell");
         cw = cell.getInt(0); ch = cell.getInt(1); cols = cell.getInt(2);
+        dot = Math.max(.3, Math.min(3, json.optDouble("dot", .8)));
         cave = json.optJSONObject("cave");
         if (cave != null) { cave.getInt("nest"); cave.getInt("nestLeft"); cave.getInt("floor"); cave.getInt("nestUp"); cave.getJSONObject("up"); }
         else for (int i = 0; i < 4; i++) screen[i] = json.getJSONArray("screen").getInt(i);

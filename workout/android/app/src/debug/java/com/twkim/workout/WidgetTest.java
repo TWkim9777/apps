@@ -16,7 +16,7 @@ public class WidgetTest extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF7A8CA0);
         float d = getResources().getDisplayMetrics().density;
-        int[][] at = {{8, 40, 125, 173, 0}, {145, 40, 125, 78, 0}, {282, 40, 54, 78, 0}, {145, 130, 125, 78, 1}, {282, 130, 54, 78, 1}, {8, 225, 125, 173, 1}, {145, 225, 250, 173, 1}, {8, 410, 190, 260, 0}, {210, 410, 190, 120, 0}, {210, 540, 190, 190, 0}, {8, 740, 390, 90, 1}};
+        int[][] at = {{8, 40, 125, 173, 0}, {145, 40, 125, 78, 0}, {282, 40, 54, 78, 0}, {145, 130, 125, 78, 1}, {282, 130, 54, 78, 1}, {8, 225, 125, 173, 1}, {145, 225, 250, 173, 1}, {8, 410, 190, 260, 0}, {210, 410, 190, 120, 0}, {210, 540, 196, 173, 0}, {8, 740, 390, 90, 1}};
         for (int[] q : at) {
             int w = Math.round(q[2] * d), h = Math.round(q[3] * d);
             FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(w, h);

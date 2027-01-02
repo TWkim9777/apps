@@ -108,7 +108,7 @@ public class DragonWidget extends AppWidgetProvider {
         v.setViewVisibility(R.id.open, device ? View.GONE : View.VISIBLE);
 
         // 윗줄: 레벨, 오늘 했으면 체크, 자는 중이면 z
-        float text = Math.max(8 * d.density, Math.min(20 * d.density, Math.min(sh * .15f, sw * .15f)));
+        float text = Math.max(8 * d.density, Math.min(11.5f * d.density, Math.min(sh * .15f, sw * .15f)));
         int head = edge / 2 + Math.round(text * 1.25f), ink = cave ? 0xFFFFF3DC : 0xFF262E28;
         v.setViewPadding(R.id.top, sx + edge, sy + (device ? edge / 2 : edge * 3 / 4), w - sx - sw + edge, 0);
         v.setTextViewText(R.id.level, Store.level(c) < 0 ? "앱 열기" : "Lv." + level);
@@ -124,6 +124,7 @@ public class DragonWidget extends AppWidgetProvider {
         boolean nest = false;
         Art.Clip clip = art.clip(level, mood, turn);
         int[] size = art.room(level);
+        most = Math.min(most, Math.max(1, (int) Math.round(art.dot * d.density)));   // 칸이 넓어져도 용은 그대로, 돌아다닐 자리만 넓어진다
         if (cave) {
             // 동굴과 용은 같은 크기의 도트로. 넓은 칸은 둥지까지 다 보이고, 좁은 칸은 둥지만 보인다
             int cw = art.back.getWidth(), ch = art.back.getHeight() / 2, home = art.cave.getInt("nest");

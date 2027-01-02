@@ -118,6 +118,6 @@ names = lambda st: {str(k): v for k, v in st.items()}
 
 if __name__ == '__main__':
     sheet(cells, CW, CH, 'pet.png'); shell.save(os.path.join(HERE, 'shell.png'), optimize=True)
-    save('pet.json', {'v': 2, 'cell': [CW, CH, COLS], 'screen': SCREEN, 'keys': KEYS, 'evolve': EVOLVE, 'stages': names(STAGES)})
+    save('pet.json', {'v': 2, 'dot': .8, 'cell': [CW, CH, COLS], 'screen': SCREEN, 'keys': KEYS, 'evolve': EVOLVE, 'stages': names(STAGES)})
     cs, st, up = den(); sheet(cs, DW, DH, 'den.png')
-    save('den.json', {'v': 2, 'cell': [DW, DH, COLS], 'cave': {'nest': 260, 'nestLeft': 216, 'floor': 6, 'nestUp': 9, 'up': {str(k): v for k, v in up.items()}}, 'evolve': EVOLVE, 'stages': names(st)})
+    save('den.json', {'v': 2, 'dot': .8, 'cell': [DW, DH, COLS], 'cave': {'nest': 260, 'nestLeft': 216, 'floor': 6, 'nestUp': 9, 'up': {str(k): v for k, v in up.items()}}, 'evolve': EVOLVE, 'stages': names(st)})
