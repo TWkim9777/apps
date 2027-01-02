@@ -12,8 +12,7 @@ public class WidgetTest extends Activity {
         int level = getIntent().getIntExtra("level", 4);
         boolean done = getIntent().getBooleanExtra("done", false), poke = getIntent().getBooleanExtra("poke", false);
         Store.of(this).edit().putInt("level", level).putString("doneOn", done ? LocalDate.now().toString() : "")
-                .putLong("pokeUntil", poke ? System.currentTimeMillis() + 15000 : 0)
-                .putLong("infoUntil", getIntent().getBooleanExtra("info", false) ? System.currentTimeMillis() + 15000 : 0).commit();
+                .putLong("pokeUntil", poke ? System.currentTimeMillis() + 15000 : 0).commit();
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF7A8CA0);
         float d = getResources().getDisplayMetrics().density;

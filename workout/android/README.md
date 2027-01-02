@@ -4,7 +4,7 @@
 - 홈 화면 용 위젯(`DragonWidget`)은 화면이 `WorkoutApp.dragon(레벨, 오늘 했는지, 날짜)`를 부를 때 바로 바뀐다.
 
 ## 위젯 두 가지
-- `DragonWidget` 흑백: 세로로 길고 넓은 칸이면 게임기 안에, 작은 칸이면 액정 화면만. 버튼은 왼쪽 놀아 주기, 가운데 다음 진화까지 남은 횟수, 오른쪽 앱 열기
+- `DragonWidget` 흑백: 세로로 길고 넓은 칸이면 게임기 안에, 작은 칸이면 액정 화면만. 버튼은 왼쪽과 가운데 놀아 주기, 오른쪽 앱 열기
 - `CaveWidget` 동굴: 앱과 같은 색 그림을 작게. 좁은 칸은 둥지만 보임
 - 둘 다 `DragonWidget.build` 하나로 그린다. 그림과 움직임은 저장소의 `widget/pet.*`, `widget/shell.png`, `widget/den.*`, `cave.png`를 앱을 열 때 받아 온다
 

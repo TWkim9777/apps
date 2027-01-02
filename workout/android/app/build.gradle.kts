@@ -9,8 +9,8 @@ android {
         applicationId = "com.twkim.workout"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2          // 올릴 때마다 index.html의 APK_CODE도 같은 숫자로
-        versionName = "0.2"
+        versionCode = 3          // 올릴 때마다 index.html의 APK_CODE도 같은 숫자로
+        versionName = "0.3"
         buildConfigField("String", "SITE", "\"$site\"")
     }
     buildFeatures { buildConfig = true }

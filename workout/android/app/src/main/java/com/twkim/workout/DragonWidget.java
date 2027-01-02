@@ -29,29 +29,27 @@ import java.util.Map;
 public class DragonWidget extends AppWidgetProvider {
     static final int LCD = 0, CAVE = 1;
     private static final Class<?>[] KINDS = {DragonWidget.class, CaveWidget.class};
-    private static final String POKE = "com.twkim.workout.POKE", INFO = "com.twkim.workout.INFO";
+    private static final String POKE = "com.twkim.workout.POKE";
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { Clock.schedule(c); draw(c, m, ids, kind()); }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { draw(c, m, new int[]{id}, kind()); }
     int kind() { return LCD; }
 
     @Override public void onReceive(Context c, Intent i) {
-        boolean info = INFO.equals(i.getAction());
-        if (!info && !POKE.equals(i.getAction())) { super.onReceive(c, i); return; }
-        String key = info ? "infoUntil" : "pokeUntil";
-        long now = System.currentTimeMillis(), until = Store.of(c).getLong(key, 0), ms = info ? 4000 : 6000;
+        if (!POKE.equals(i.getAction())) { super.onReceive(c, i); return; }
+        long now = System.currentTimeMillis(), until = Store.of(c).getLong("pokeUntil", 0), ms = 6000;
         boolean start = now >= until || until > now + 20_000;   // 반응 중에 또 누르면 바로 돌아옴
-        if (!info) try {   // 움직임이 중간에 끊기지 않게 한 바퀴가 끝나는 때에 맞춘다
+        try {   // 움직임이 중간에 끊기지 않게 한 바퀴가 끝나는 때에 맞춘다
             Art.Clip k = Art.load(c, kind()).clip(Math.max(0, Store.level(c)), Store.done(c) ? "play" : "poke", Store.of(c).getInt("pokes", 0) + 1);
             long one = (long) k.ms * k.steps.size();
             ms = one * Math.max(1, Math.round(5000.0 / one));
         } catch (Exception ignored) { }
         long next = start ? now + ms : 0;
-        Store.of(c).edit().putLong("pokeUntil", 0).putLong("infoUntil", 0).putLong(key, next)
-                .putInt("pokes", Store.of(c).getInt("pokes", 0) + (start && !info ? 1 : 0)).commit();
+        Store.of(c).edit().putLong("pokeUntil", next)
+                .putInt("pokes", Store.of(c).getInt("pokes", 0) + (start ? 1 : 0)).commit();
         refresh(c);
         if (start) new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            if (Store.of(c).getLong(key, 0) == next) refresh(c);
+            if (Store.of(c).getLong("pokeUntil", 0) == next) refresh(c);
         }, ms + 50);
     }
 
@@ -89,7 +87,7 @@ public class DragonWidget extends AppWidgetProvider {
         long now = System.currentTimeMillis();
         int level = Math.max(0, Store.level(c)), part = partOfDay();
         boolean cave = art.cave != null, narrow = w < 90 * d.density, done = Store.done(c);
-        boolean poked = now < Store.of(c).getLong("pokeUntil", 0), info = now < Store.of(c).getLong("infoUntil", 0);
+        boolean poked = now < Store.of(c).getLong("pokeUntil", 0);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
 
         // 화면 자리: 게임기가 들어갈 만한 칸이면 게임기 안쪽, 아니면 위젯 전체
@@ -117,19 +115,9 @@ public class DragonWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.mark, done ? "✓" : "z z");
         v.setTextColor(R.id.level, ink);
         v.setTextColor(R.id.mark, cave && done ? 0xFFFFCB3D : ink);
-        v.setTextColor(R.id.info, ink);
         v.setTextViewTextSize(R.id.level, TypedValue.COMPLEX_UNIT_PX, text);
         v.setTextViewTextSize(R.id.mark, TypedValue.COMPLEX_UNIT_PX, text * .9f);
         v.setContentDescription(R.id.poke, done ? "용, 깨어 있음" : "용, 자는 중");
-
-        // 가운데 버튼: 다음 진화까지 남은 횟수를 잠깐 보여 줌
-        info &= device;
-        int left = art.left(level);
-        v.setViewVisibility(R.id.info, info ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.pet, info ? View.INVISIBLE : View.VISIBLE);
-        v.setViewPadding(R.id.info, sx, sy + head, w - sx - sw, h - sy - sh);
-        v.setTextViewText(R.id.info, left > 0 ? "진화까지\n운동 " + left + "번" : "다 컸어요");
-        v.setTextViewTextSize(R.id.info, TypedValue.COMPLEX_UNIT_PX, text);
 
         String mood = poked ? (done ? "play" : "poke") : (done ? "awake" : "sleep");
         int turn = poked ? Store.of(c).getInt("pokes", 0) : part, u, middle, walk, ground = 0;
@@ -190,7 +178,7 @@ public class DragonWidget extends AppWidgetProvider {
         PendingIntent poke = tap(c, cave ? CaveWidget.class : DragonWidget.class, 1, POKE, flags);
         v.setOnClickPendingIntent(R.id.poke, Store.level(c) < 0 ? app : poke);
         v.setOnClickPendingIntent(R.id.key1, poke);
-        v.setOnClickPendingIntent(R.id.key2, tap(c, DragonWidget.class, 4, INFO, flags));
+        v.setOnClickPendingIntent(R.id.key2, poke);
         v.setOnClickPendingIntent(R.id.key3, app);
         v.setOnClickPendingIntent(R.id.open, app);
         return v;

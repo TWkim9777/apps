@@ -133,13 +133,6 @@ final class Art {
         return r;
     }
 
-    /** 다음 단계까지 남은 운동 횟수. 다 컸으면 0 */
-    int left(int level) throws Exception {
-        JSONArray evolve = json.getJSONArray("evolve");
-        for (int i = 0; i < evolve.length(); i++) if (level < evolve.getInt(i)) return evolve.getInt(i) - level;
-        return 0;
-    }
-
     static Art load(Context c, int kind) throws Exception {
         try {
             byte[][] f = new byte[3][];

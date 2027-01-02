@@ -21,7 +21,7 @@ def tap(word):
 sh('settings put global hide_error_dialogs 1'); time.sleep(30)   # 가상 폰이 막 켜져 느릴 때를 넘김
 adb('reverse', 'tcp:8000', 'tcp:8000'); sh('settings put global window_animation_scale 0'); sh('cmd uimode night yes')
 for name, ex in {'egg': '--ei level 0', 'shell-sleep': '--ei level 1', 'shell-awake': '--ei level 2 --ez done true', 'sleep': '--ei level 4', 'poke': '--ei level 4 --ez poke true',
-                 'awake': '--ei level 5 --ez done true', 'play': '--ei level 5 --ez done true --ez poke true', 'three': '--ei level 8 --ez done true', 'big': '--ei level 90 --ez done true', 'last': '--ei level 188 --ez done true --ez poke true', 'info': '--ei level 4 --ez done true --ez info true'}.items():
+                 'awake': '--ei level 5 --ez done true', 'play': '--ei level 5 --ez done true --ez poke true', 'three': '--ei level 8 --ez done true', 'big': '--ei level 90 --ez done true', 'last': '--ei level 188 --ez done true --ez poke true'}.items():
     sh(f'am force-stop {PKG}'); print(name, sh(f'am start -W -n {PKG}/.WidgetTest {ex}').strip().splitlines()[-1:]); time.sleep(3); many(name, 5)
 sh(f'pm clear {PKG}')
 sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS')
@@ -36,7 +36,7 @@ sh(f'am start -n {PKG}/.MainActivity'); time.sleep(2)
 js("WorkoutApp.dragon(5,true,new Date().toLocaleDateString('sv'))"); sh('input keyevent HOME'); time.sleep(2); many('home-4-awake', 8)
 sh('input keyevent SLEEP'); time.sleep(1); sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); time.sleep(2); many('home-5-afterlock', 3)
 sh('input tap 199 703'); time.sleep(1); many('key-1-play', 4); time.sleep(6)
-sh('input tap 287 721'); time.sleep(1); shot('key-2-info'); time.sleep(5); shot('key-2-after')
+sh('input tap 287 721'); time.sleep(1); many('key-2-play', 3); time.sleep(6)
 sh('input tap 372 703'); time.sleep(3); shot('app-2')
 DATA = '{"url":"https://script.google.com/macros/s/AAA/exec","key":"abc","keep":{}}'
 print(sh("am start -a android.intent.action.VIEW -d workoutapp://setup -p " + PKG + " --es data '" + DATA + "'")); time.sleep(4); shot('setup')
