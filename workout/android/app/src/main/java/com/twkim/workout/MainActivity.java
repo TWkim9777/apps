@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public boolean pin() {
             AppWidgetManager m = AppWidgetManager.getInstance(getApplicationContext());
-            return m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(getApplicationContext(), DragonWidget.class), null, null);
+            return m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(getApplicationContext(), SoloWidget.class), null, null);
         }
 
         @JavascriptInterface public boolean reminding() { return Store.of(getApplicationContext()).getBoolean("remind", false); }

@@ -122,15 +122,18 @@ def sheet(cs, w, h, name):
     o.save(os.path.join(HERE, name), optimize=True); print(name, len(cs), '칸', o.size)
 STEP = re.compile(r'\d+r?(@-?\d+)?(~-?\d+)?(\^\d+)?(\*(\d+))?')   # Art.java와 같은 규칙
 def solid(c):
-    """흑백 그림의 몸 안을 밝은 색으로 채움(상자 없는 위젯용). 선이 몇 점 끊긴 그림은 이어질 때까지 틈을 더 넓게 메워 본다"""
+    """흑백 그림의 몸 안만 밝은 색으로 채움(상자 없는 위젯용). 먼저 선 그대로 채워 보고, 선이 끊겨 몸이 새는 그림만 틈을 메워 채움"""
     from scipy import ndimage as N
     ln = np.pad(np.asarray(c)[..., 3] > 40, 8); best = None
-    for k in range(1, 6):
-        lab, _ = N.label(~N.binary_closing(ln, np.ones((3, 3)), iterations=k)); out = lab == lab[0, 0]
-        if k > 1: out = N.binary_dilation(out, iterations=k, mask=~ln)   # 넓게 메운 만큼 바깥의 오목한 자리는 돌려줌
+    for k in range(0, 5):
+        lab, _ = N.label(~(N.binary_closing(ln, np.ones((3, 3)), iterations=k) if k else ln)); out = lab == lab[0, 0]
+        if k: out = N.binary_dilation(out, iterations=2 * k - 1, mask=~ln)   # 메우느라 덮인 바깥의 오목한 자리는 돌려줌
         body = ~out & ~ln
-        if best is None or body.sum() > best.sum() * 1.4: best = body
-    body = best[8:-8, 8:-8]; ln = ln[8:-8, 8:-8]; o = np.zeros(ln.shape + (4,), 'uint8'); o[body] = (250, 246, 236, 255); o[ln] = (34, 30, 40, 255); return Image.fromarray(o)
+        if best is None or body.sum() > best.sum() * 1.25: best, used, edge = body, k, body & N.binary_dilation(out)
+    ln |= edge; best &= ~edge   # 선 없이 바깥과 맞닿은 자리는 선으로 이어 줌
+    body = best[8:-8, 8:-8]; ln = ln[8:-8, 8:-8]; o = np.zeros(ln.shape + (4,), 'uint8'); o[body] = (250, 246, 236, 255); o[ln] = (34, 30, 40, 255)
+    if used: print('틈 메움', used)
+    return Image.fromarray(o)
 def save(name, d):
     for st in d['stages'].values():
         for mood in ('sleep', 'poke', 'awake', 'play'):
