@@ -24,7 +24,7 @@ import java.util.Map;
 
 /**
  * 홈 화면의 용. 세 가지가 있다. 흑백: 세로로 길고 넓은 칸이면 게임기 안에, 아니면 액정 화면만. 동굴(CaveWidget): 앱과 같은 그림을 작게.
- * 용만(SoloWidget): 상자 없이 바탕화면 위를 걸어 다니고, 레벨이 아이콘 이름처럼 발밑을 따라다닌다.
+ * 용만(SoloWidget): 상자 없이 바탕화면 위를 걸어 다니고, 레벨은 아이콘 이름처럼 가운데 밑에 고정.
  * 그림 여러 장을 ViewFlipper에 넣어 두면 홈 화면이 스스로 넘긴다. 그래서 앱이 꺼져 있어도 움직이고, 홈 화면이 안 보이면 멈춘다.
  */
 public class DragonWidget extends AppWidgetProvider {
@@ -152,7 +152,9 @@ public class DragonWidget extends AppWidgetProvider {
             walk = nest ? 0 : (to - from) / 2 * u;
         } else if (solo) {
             text = 11 * d.density;
-            ground = Math.round(text * 1.25f + 5 * d.density);   // 이름표 자리
+            ground = Math.round(text * 1.25f + 5 * d.density);   // 이름표 자리. 이름표는 안 움직이고 용만 걷는다
+            v.setTextViewText(R.id.name, label);
+            v.setTextViewTextSize(R.id.name, TypedValue.COMPLEX_UNIT_PX, text);
             u = Math.max(1, Math.min(most, Math.min((int) (w * .96 / size[0]), (h - ground) / (size[1] + 2))));
             middle = w / 2;
             walk = Math.max(0, (w - size[0] * u) / 2 - Math.round(2 * d.density));
@@ -179,13 +181,7 @@ public class DragonWidget extends AppWidgetProvider {
             int fromLeft = s.flip ? art.cw - r.right : r.left;
             int x = middle + walk * s.x / 100 + (fromLeft - art.cw / 2 + s.dx) * u;
             int y = sy + sh - ground - (art.ch - r.top + s.up + up) * u;
-            RemoteViews f = new RemoteViews(c.getPackageName(), solo ? R.layout.frame_solo : R.layout.frame);
-            if (solo) {   // 이름표는 용의 가운데 밑을 따라다님
-                int off = 2 * (walk * s.x / 100);
-                f.setTextViewText(R.id.n, label);
-                f.setTextViewTextSize(R.id.n, TypedValue.COMPLEX_UNIT_PX, text);
-                f.setViewPadding(R.id.n, Math.max(0, off), 0, Math.max(0, -off), Math.round(2 * d.density));
-            }
+            RemoteViews f = new RemoteViews(c.getPackageName(), R.layout.frame);
             put(f, R.id.f, one, x, y, d);
             v.addView(R.id.pet, f);
         }

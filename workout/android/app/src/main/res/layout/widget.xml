@@ -12,7 +12,7 @@
     </LinearLayout>
     <FrameLayout android:id="@+id/poke" android:layout_width="match_parent" android:layout_height="match_parent" />
     <FrameLayout android:id="@+id/open" android:layout_width="match_parent" android:layout_height="32dp" android:contentDescription="운동 앱 열기" />
-    <FrameLayout android:id="@+id/name" android:layout_width="match_parent" android:layout_height="22dp" android:layout_gravity="bottom" android:contentDescription="운동 앱 열기" android:visibility="gone" />
+    <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="22dp" android:layout_gravity="bottom" android:fontFamily="sans-serif-medium" android:gravity="bottom|center_horizontal" android:includeFontPadding="false" android:maxLines="1" android:paddingBottom="2dp" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:textColor="#FFFFFF" android:contentDescription="운동 앱 열기" android:visibility="gone" />
     <LinearLayout android:id="@+id/keys" android:layout_width="match_parent" android:layout_height="match_parent" android:baselineAligned="false" android:orientation="horizontal" android:visibility="gone">
         <FrameLayout android:id="@+id/key1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:contentDescription="놀아 주기" />
         <FrameLayout android:id="@+id/key2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:contentDescription="놀아 주기" />
