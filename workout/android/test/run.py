@@ -29,7 +29,8 @@ for name, ex in {'egg': '--ei level 0', 'shell-sleep': '--ei level 1', 'shell-aw
     sh(f'am force-stop {PKG}'); print(name, sh(f'am start -W -n {PKG}/.WidgetTest {ex}').strip().splitlines()[-1:]); time.sleep(3); many(name, 5)
 sh(f'pm clear {PKG}')
 sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS')
-sh(f'am force-stop {PKG}'); print(sh(f'am start -n {PKG}/.MainActivity'))
+sh('input keyevent HOME'); time.sleep(10)   # 자료를 지운 직후에 켜면 지우는 작업이 새로 켜지는 앱까지 끔(remove task). 다 끝난 뒤에 켬
+print(sh(f'am start -n {PKG}/.MainActivity'))
 for i in range(12):   # 첫 화면이 뜰 때까지. 안 뜨면 멈춘 자리를 남김
     time.sleep(10); top = sh('dumpsys activity activities | grep -m1 topResumedActivity'); print(i, top.strip()[:120])
     if 'MainActivity' in top and i: break
