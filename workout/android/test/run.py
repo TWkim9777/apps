@@ -25,7 +25,13 @@ for name, ex in {'egg': '--ei level 0', 'shell-sleep': '--ei level 1', 'shell-aw
     sh(f'am force-stop {PKG}'); print(name, sh(f'am start -W -n {PKG}/.WidgetTest {ex}').strip().splitlines()[-1:]); time.sleep(3); many(name, 5)
 sh(f'pm clear {PKG}')
 sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS')
-print(sh(f'am start -W -n {PKG}/.MainActivity')); time.sleep(8); shot('app-1')
+sh(f'am force-stop {PKG}'); print(sh(f'am start -n {PKG}/.MainActivity'))
+for i in range(12):   # 첫 화면이 뜰 때까지. 안 뜨면 멈춘 자리를 남김
+    time.sleep(10); top = sh('dumpsys activity activities | grep -m1 topResumedActivity'); print(i, top.strip()[:120])
+    if 'MainActivity' in top and i: break
+else:
+    (OUT / 'stuck.txt').write_text(sh(f'logcat -d -t 400') + sh('dumpsys activity processes | grep -A30 twkim | head -60') + sh('uptime; dumpsys cpuinfo | head -15'), encoding='utf-8')
+shot('app-1')
 js("document.title='x'; WorkoutApp.pin()"); time.sleep(2); shot('pin')
 tap('add automatically') or tap('add to home') or tap('add'); time.sleep(3)
 sh('input keyevent HOME'); time.sleep(3); shot('home-0-처음')
