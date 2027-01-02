@@ -1,0 +1,91 @@
+egg ['Complete']
+shell-sleep ['Complete']
+shell-awake ['Complete']
+sleep ['Complete']
+poke ['Complete']
+awake ['Complete']
+play ['Complete']
+three ['Complete']
+big ['Complete']
+last ['Complete']
+Starting: Intent { cmp=com.twkim.workout/.MainActivity }
+
+0 topResumedActivity=ActivityRecord{619cfed u0 com.twkim.workout/.MainActivity t18}
+1 topResumedActivity=ActivityRecord{619cfed u0 com.twkim.workout/.MainActivity t18}
+Failed to write while dumping service 
+못 찾음: add automatically [('운동', ''), ('Touch &amp; hold the widget to move it around the home screen', ''), ('운동 용 (용만)', '운동 용 (용만) widget'), ('3 × 1', '3 wide by 1 high'), ('Cancel', ''), ('Add to home screen', '')]
+옆 장으로
+Starting: Intent { act=android.intent.action.VIEW dat=workoutapp://setup/... pkg=com.twkim.workout (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+
+Sat Jan  2 08:18:00 UTC 2027
+ Sat Jan  2 23:59:50 UTC 2027
+
+Sun Jan  3 00:00:16 UTC 2027
+
+Sun Jan  3 18:19:50 UTC 2027
+
+위젯 상태   [27] provider ProviderId{user:0, app:10192, cmp:ComponentInfo{com.twkim.workout/com.twkim.workout.DragonWidget}}
+    min=(28161x28161)   minResize=(10241x10241) updatePeriodMillis=0 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f050001 initialKeyguardLayout=#0   zombie=false
+  [28] provider ProviderId{user:0, app:10192, cmp:ComponentInfo{com.twkim.workout/com.twkim.workout.SoloWidget}}
+    min=(28161x15361)   minResize=(10241x10241) updatePeriodMillis=0 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f050001 initialKeyguardLayout=#0   zombie=false
+  [29] provider ProviderId{user:0, app:10192, cmp:ComponentInfo{com.twkim.workout/com.twkim.workout.CaveWidget}}
+    min=(28161x15361)   minResize=(10241x10241) updatePeriodMillis=0 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f050001 initialKeyguardLayout=#0   zombie=false
+  [30] provider ProviderId{user:0, app:10156, cmp:ComponentInfo{com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.player.widget.gm3.NowPlayingWidgetProvider}}
+    min=(71681x30721)   minResize=(64001x10241) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e0045 initialKeyguardLayout=#0   zombie=false
+ 
+Widgets:
+  [0] id=2
+    host=HostId{user:0, app:10168, hostId:1024, pkg:com.google.android.apps.nexuslauncher}
+    provider=ProviderId{user:0, app:10192, cmp:ComponentInfo{com.twkim.workout/com.twkim.workout.SoloWidget}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@b119c15
+    views=android.widget.RemoteViews@14c0b2a
+ 
+Hosts:
+  [0] hostId=HostId{user:0, app:10168, hostId:1024, pkg:com.google.android.apps.nexuslauncher}
+    callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@b119c15
+    widgets.size=1 zombie=false
+ 
+Grants:
+
+알람       operation=PendingIntent{1ffcc06: PendingIntentRecord{cb7e2c7 com.google.android.gms/com.google.android.gms.location_base broadcastIntent}}
+    RTC #20: Alarm{e4e60f4 type 1 origWhen 1799010005000 whenElapsed 10017678 com.twkim.workout}
+      tag=*alarm*:com.twkim.workout.TICK
+      type=RTC origWhen=2027-01-03 21:00:05.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x1
+      policyWhenElapsed: requester=+2h39m50s687ms app_standby=-14s220ms device_idle=-- battery_saver=-14s220ms tare=-14s220ms
+      whenElapsed=+2h39m50s687ms maxWhenElapsed=+2h39m50s687ms
+      operation=PendingIntent{9a1d01d: PendingIntentRecord{abca292 com.twkim.workout broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED #21: Alarm{ac5e463 type 3 origWhen 10094840 whenElapsed 10094840 com.google.android.gms}
+      tag=*alarm*:com.google.android.location.ALARM_WAKEUP_SENSOR_COLLECTOR
+      type=ELAPSED origWhen=+2h41m7s849ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x0
+--
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC_WAKEUP #47: Alarm{b6c109e type 0 origWhen 1799086800000 whenElapsed 86812678 com.twkim.workout}
+      tag=*walarm*:com.twkim.workout.REMIND
+      type=RTC_WAKEUP origWhen=2027-01-04 18:20:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
+      policyWhenElapsed: requester=+23h59m45s687ms app_standby=-14s219ms device_idle=-- battery_saver=-14s219ms tare=-14s219ms
+      whenElapsed=+23h59m45s687ms maxWhenElapsed=+23h59m45s687ms
+      operation=PendingIntent{247677f: PendingIntentRecord{529f34c com.twkim.workout broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED_WAKEUP #48: Alarm{3c5ef95 type 2 origWhen 315360062019 whenElapsed 315360062019 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms/.auth.proximity.firstparty.SystemMemoryCacheService
+      type=ELAPSED_WAKEUP origWhen=+3649d23h53m55s28ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x0
+--
+    com.android.providers.calendar, u0: -19s295ms, -46s610ms, -6m7s858ms, 
+    com.twkim.workout, u0: -24s313ms, -36s704ms, -51s704ms, 
+    com.google.android.gms, u0: -41s704ms, -1m22s194ms, -1m34s146ms, -1m57s73ms, -2m17s993ms, -2m44s596ms, -3m3s859ms, -3m19s637ms, -3m54s350ms, -4m3s562ms, -4m5s575ms, -4m8s758ms, -4m14s233ms, -4m16s474ms, -4m22s842ms, -4m30s16ms, -5m4s641ms, -5m5s705ms, -5m13s645ms, -5m21s645ms, -5m41s4ms, -5m46s594ms, -5m48s513ms, -5m57s847ms, -6m7s637ms, -6m7s994ms, -6m8s612ms, -6m17s474ms, 
+    com.google.android.apps.wallpaper, u0: -5m5s705ms, 
+  
+  Temporary Quota Reserves:
+--
+      *walarm*:ReverseChargingControl
+    +1s280ms running, 0 wakeups, 3 alarms: u0a192:com.twkim.workout
+      *alarm*:com.twkim.workout.TICK
+    +788ms running, 3 wakeups, 3 alarms: u0a89:com.android.providers.calendar
+      *walarm*:com.android.providers.calendar.intent.CalendarProvider2
+    +528ms running, 0 wakeups, 1 alarms: u0a159:com.google.android.apps.wallpaper
+      *alarm*:com.google.android.apps.wallpaper/com.android.wallpaper.module.DailyLoggingAlarmReceiver
+--
+      *walarm*:ReverseChargingControl
+
