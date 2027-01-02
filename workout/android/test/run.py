@@ -1,7 +1,7 @@
 """가상 폰에서 위젯과 앱을 돌려 보고 화면을 out/ 에 남긴다"""
 import os, re, subprocess, time, pathlib
 OUT = pathlib.Path(os.environ['OUT']); SITE = pathlib.Path(os.environ['SITE']); PKG = 'com.twkim.workout'
-def adb(*a, **k): return subprocess.run(['adb', *a], capture_output=True, timeout=90, **k)
+def adb(*a, **k): return subprocess.run(['adb', *a], capture_output=True, timeout=240, **k)
 def sh(cmd): r = adb('shell', cmd); return (r.stdout + r.stderr).decode(errors='replace')
 def shot(name): (OUT / f'{name}.png').write_bytes(adb('exec-out', 'screencap', '-p').stdout)
 def many(name, n): [shot(f'{name}-{i}') for i in range(n)]
