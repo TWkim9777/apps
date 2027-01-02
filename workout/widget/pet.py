@@ -19,18 +19,31 @@ def add(img):
 line = Image.open(os.path.join(ART, '위젯_흑백_진화12단계.png'))
 for i in range(12): add(line.crop((i % 4 * CW, i // 4 * CH, i % 4 * CW + CW, i // 4 * CH + CH)))
 
-def poses(name, dot, left, center=()):
-    """제미나이가 그린 동작 12개(가로 4, 세로 3)를 도트 하나가 한 점이 되게 줄여 넣음. dot: 원본에서 도트 하나의 픽셀 수,
-    left: 코끝을 맞출 자리, center: 정면 그림이라 가운데에 맞출 번호. 줄마다 바닥을 맞춰서 뛰는 그림은 떠 있게 남김"""
-    a = np.asarray(Image.open(os.path.join(ART, name)).convert('L')).astype(float); H, W = round(a.shape[0] / dot), round(a.shape[1] / dot)
-    g = np.array([[a[int(y * dot + dot * .3):int(y * dot + dot * .7) + 1, int(x * dot + dot * .3):int(x * dot + dot * .7) + 1].mean() < 128 for x in range(W)] for y in range(H)])
-    out = []
+def dots(q, lo, hi):
+    """그림 하나(흰 바탕 0~255)를 도트 하나가 한 점이 되게 줄임. 도트 크기와 시작 자리는 어중간한 칸이 가장 적은 것으로 고름"""
+    k = (255 - q) / 255; sm = np.pad(k.cumsum(0).cumsum(1), ((1, 0), (1, 0))); best = None
+    def at(v, n): v = np.clip(v, 0, n); f = np.floor(v).astype(int); return f, np.minimum(f + 1, n), v - f
+    for d in np.arange(lo, hi + .001, .02):
+        for oy in np.arange(0, d, .4):
+            for ox in np.arange(0, d, .4):
+                y0, y1, fy = at(np.arange(-d + oy, q.shape[0] + d, d), q.shape[0]); x0, x1, fx = at(np.arange(-d + ox, q.shape[1] + d, d), q.shape[1])
+                fy, fx = fy[:, None], fx[None]   # 누적합으로 칸마다 검은 정도를 한 번에
+                c = (1-fy)*(1-fx)*sm[np.ix_(y0, x0)] + (1-fy)*fx*sm[np.ix_(y0, x1)] + fy*(1-fx)*sm[np.ix_(y1, x0)] + fy*fx*sm[np.ix_(y1, x1)]
+                m = np.diff(np.diff(c, axis=0), axis=1) / d / d; bad = np.minimum(m, 1 - m).clip(0).sum() * d * d
+                if best is None or bad < best[0]: best = (bad, m > .47, d)
+    g = best[1]; ys, xs = np.nonzero(g); return g[ys.min():ys.max() + 1, xs.min():xs.max() + 1], best[2], best[0] / max(1, k.sum())
+
+def poses(name, lo, hi, left, center=()):
+    """제미나이가 그린 동작 12개(가로 4, 세로 3)를 넣음. lo~hi: 원본에서 도트 하나의 픽셀 수(그림마다 조금씩 다름),
+    left: 코끝을 맞출 자리, center: 정면 그림이라 가운데에 맞출 번호. 모두 바닥에 붙이고, 뛰는 그림(7번)만 그린 만큼 띄움"""
+    a = np.asarray(Image.open(os.path.join(ART, name)).convert('L')).astype(float); H, W = a.shape; out = []
     for row in range(3):
-        band = g[H * row // 3:H * (row + 1) // 3]; floor = np.nonzero(band.any(1))[0].max() + 1
+        band = a[H * row // 3:H * (row + 1) // 3]; floor = np.nonzero((band < 128).any(1))[0].max() + 1
         for col in range(4):
-            q = band[:floor, W * col // 4:W * (col + 1) // 4]; xs = np.nonzero(q.any(0))[0]; q = q[:, xs.min():xs.max() + 1]
-            c = np.full((CH, CW), 255, 'uint8'); x = (CW - q.shape[1]) // 2 if row * 4 + col in center else left
-            c[CH - 1 - q.shape[0]:CH - 1, x:x + q.shape[1]][q] = 0; out.append(add(Image.fromarray(c)))
+            n = row * 4 + col; q = band[:, W * col // 4:W * (col + 1) // 4]; end = np.nonzero((q < 128).any(1))[0].max() + 1
+            g, d, bad = dots(q, lo, hi); up = round((floor - end) / d); up = up if n == 7 and up > 1 else 0   # 뛰는 그림만 띄움
+            c = np.full((CH, CW), 255, 'uint8'); x = (CW - g.shape[1]) // 2 if n in center else left; y = CH - 1 - up - g.shape[0]
+            c[y:y + g.shape[0], x:x + g.shape[1]][g] = 0; out.append(add(Image.fromarray(c))); print(name[6:9], n, g.shape[::-1], f'{d:.2f} 어중간 {bad:.0%} 띄움 {up}')
     return out
 
 clip = lambda ms, steps: {'ms': ms, 'steps': steps.strip()}
@@ -56,8 +69,8 @@ def acting(sit, p):
                        clip(260, f'{sit}*10 {shut} {sit}*6 {shut}*3 {sit}*5 {front}*9 {sit}*2')],
                 play=[clip(300, f'{front}*2 {glad} {glad}^2 {glad} {glad}^2 {front}*2 {jump}^2 {st} {jump}^2 {st} {glad}*3'),
                       party])
-STAGES[2] = acting(2, poses('원본_위젯_2단계_동작12개.webp', 5.76, 19, (5, 6)))
-p3 = poses('원본_위젯_3단계_동작12개.webp', 5.76, 19, (5, 6)); STAGES[3] = acting(3, p3[:10] + [None, None])   # 아령 드는 두 장은 본인이 별로라고 해서 안 씀
+STAGES[2] = acting(2, poses('원본_위젯_2단계_동작12개.webp', 5.4, 5.8, 19, (5, 6)))
+p3 = poses('원본_위젯_3단계_동작12개.webp', 5.06, 5.22, 19, (5, 6)); STAGES[3] = acting(3, p3[:10] + [None, None])   # 아령 드는 두 장은 본인이 별로라고 해서 안 씀
 # 알과 껍질은 걸어 다니지 않고 기우뚱거림
 STAGES[0] = dict(sleep=[clip(160, '0*16 0~1 0 0~-1 0 0~1 0')], poke=[clip(110, '0~2 0 0~-2 0 0~2 0 0~-2 0 0^2 0*6')],
                  awake=[clip(150, '0*10 0~1 0~2 0~1 0 0~-1 0~-2 0~-1 0')], play=[clip(110, '0~2 0 0~-2 0 0~3 0 0~-3 0 0^3 0 0^2 0*6')])
@@ -108,6 +121,16 @@ def sheet(cs, w, h, name):
     for i, c in enumerate(cs): o.paste(c, (i % COLS * w, i // COLS * h))
     o.save(os.path.join(HERE, name), optimize=True); print(name, len(cs), '칸', o.size)
 STEP = re.compile(r'\d+r?(@-?\d+)?(~-?\d+)?(\^\d+)?(\*(\d+))?')   # Art.java와 같은 규칙
+def solid(c):
+    """흑백 그림의 몸 안을 밝은 색으로 채움(상자 없는 위젯용). 선이 몇 점 끊긴 그림은 이어질 때까지 틈을 더 넓게 메워 본다"""
+    from scipy import ndimage as N
+    ln = np.pad(np.asarray(c)[..., 3] > 40, 8); best = None
+    for k in range(1, 6):
+        lab, _ = N.label(~N.binary_closing(ln, np.ones((3, 3)), iterations=k)); out = lab == lab[0, 0]
+        if k > 1: out = N.binary_dilation(out, iterations=k, mask=~ln)   # 넓게 메운 만큼 바깥의 오목한 자리는 돌려줌
+        body = ~out & ~ln
+        if best is None or body.sum() > best.sum() * 1.4: best = body
+    body = best[8:-8, 8:-8]; ln = ln[8:-8, 8:-8]; o = np.zeros(ln.shape + (4,), 'uint8'); o[body] = (250, 246, 236, 255); o[ln] = (34, 30, 40, 255); return Image.fromarray(o)
 def save(name, d):
     for st in d['stages'].values():
         for mood in ('sleep', 'poke', 'awake', 'play'):
@@ -119,5 +142,7 @@ names = lambda st: {str(k): v for k, v in st.items()}
 if __name__ == '__main__':
     sheet(cells, CW, CH, 'pet.png'); shell.save(os.path.join(HERE, 'shell.png'), optimize=True)
     save('pet.json', {'v': 2, 'dot': .8, 'cell': [CW, CH, COLS], 'screen': SCREEN, 'keys': KEYS, 'evolve': EVOLVE, 'stages': names(STAGES)})
+    sheet([solid(c) for c in cells], CW, CH, 'solo.png')
+    save('solo.json', {'v': 2, 'dot': .8, 'solo': True, 'cell': [CW, CH, COLS], 'screen': SCREEN, 'keys': KEYS, 'evolve': EVOLVE, 'stages': names(STAGES)})
     cs, st, up = den(); sheet(cs, DW, DH, 'den.png')
     save('den.json', {'v': 2, 'dot': .8, 'cell': [DW, DH, COLS], 'cave': {'nest': 260, 'nestLeft': 216, 'floor': 6, 'nestUp': 9, 'up': {str(k): v for k, v in up.items()}}, 'evolve': EVOLVE, 'stages': names(st)})

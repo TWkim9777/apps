@@ -34,14 +34,15 @@ final class Art {
 
     private static final Pattern STEP = Pattern.compile("(\\d+)(r?)(?:@(-?\\d+))?(?:~(-?\\d+))?(?:\\^(\\d+))?(?:\\*(\\d+))?");
     private static final String[] MOODS = {"sleep", "poke", "awake", "play"};
-    private static final String[][] FILES = {{"pet.json", "pet.png", "shell.png"}, {"den.json", "den.png", "cave.png"}},
-            FROM = {{"widget/pet.json", "widget/pet.png", "widget/shell.png"}, {"widget/den.json", "widget/den.png", "cave.png"}};
+    private static final String[][] FILES = {{"pet.json", "pet.png", "shell.png"}, {"den.json", "den.png", "cave.png"}, {"solo.json", "solo.png", "shell.png"}},
+            FROM = {{"widget/pet.json", "widget/pet.png", "widget/shell.png"}, {"widget/den.json", "widget/den.png", "cave.png"}, {"widget/solo.json", "widget/solo.png", "widget/shell.png"}};
 
     final Bitmap pet, back;   // back: 게임기 몸체, 또는 동굴(위 절반은 배경, 아래 절반은 용 앞에 겹치는 둥지 테두리)
     final int cw, ch, cols;
     final int[] screen = new int[4], keys = new int[2];   // 게임기에서 화면 자리(왼쪽, 위, 폭, 높이)와 버튼 줄(위, 아래)
     final double dot;        // 도트 하나의 크기(dp). 위젯을 늘려도 용이 이보다 커지지 않는다
     final JSONObject cave;   // 흑백이면 null
+    final boolean solo;      // 상자 없이 용만
     private final JSONObject json;
 
     private Art(byte[][] files) throws Exception {
@@ -55,6 +56,7 @@ final class Art {
         cw = cell.getInt(0); ch = cell.getInt(1); cols = cell.getInt(2);
         dot = Math.max(.3, Math.min(3, json.optDouble("dot", .8)));
         cave = json.optJSONObject("cave");
+        solo = json.optBoolean("solo");
         if (cave != null) { cave.getInt("nest"); cave.getInt("nestLeft"); cave.getInt("floor"); cave.getInt("nestUp"); cave.getJSONObject("up"); }
         else for (int i = 0; i < 4; i++) screen[i] = json.getJSONArray("screen").getInt(i);
         if (cave == null) for (int i = 0; i < 2; i++) keys[i] = json.getJSONArray("keys").getInt(i);
@@ -156,7 +158,7 @@ final class Art {
     }
 
     /** 저장소의 그림이 바뀌었으면 세 파일을 함께 받아 확인한 뒤 바꿔 넣는다 */
-    static boolean refresh(Context c) { return refresh(c, 0) | refresh(c, 1); }
+    static boolean refresh(Context c) { return refresh(c, 0) | refresh(c, 1) | refresh(c, 2); }
     private static synchronized boolean refresh(Context c, int kind) {
         try {
             SharedPreferences p = c.getSharedPreferences("art", Context.MODE_PRIVATE);

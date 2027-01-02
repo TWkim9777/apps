@@ -23,12 +23,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 홈 화면의 용. 두 가지가 있다. 흑백: 세로로 길고 넓은 칸이면 게임기 안에, 아니면 액정 화면만. 동굴(CaveWidget): 앱과 같은 그림을 작게.
+ * 홈 화면의 용. 세 가지가 있다. 흑백: 세로로 길고 넓은 칸이면 게임기 안에, 아니면 액정 화면만. 동굴(CaveWidget): 앱과 같은 그림을 작게.
+ * 용만(SoloWidget): 상자 없이 바탕화면 위를 걸어 다니고, 레벨이 아이콘 이름처럼 발밑을 따라다닌다.
  * 그림 여러 장을 ViewFlipper에 넣어 두면 홈 화면이 스스로 넘긴다. 그래서 앱이 꺼져 있어도 움직이고, 홈 화면이 안 보이면 멈춘다.
  */
 public class DragonWidget extends AppWidgetProvider {
-    static final int LCD = 0, CAVE = 1;
-    private static final Class<?>[] KINDS = {DragonWidget.class, CaveWidget.class};
+    static final int LCD = 0, CAVE = 1, SOLO = 2;
+    private static final Class<?>[] KINDS = {DragonWidget.class, CaveWidget.class, SoloWidget.class};
     private static final String POKE = "com.twkim.workout.POKE";
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { Clock.schedule(c); draw(c, m, ids, kind()); }
@@ -54,7 +55,7 @@ public class DragonWidget extends AppWidgetProvider {
     }
 
     private static int[] ids(Context c, int kind) { return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, KINDS[kind])); }
-    static boolean any(Context c) { return ids(c, LCD).length + ids(c, CAVE).length > 0; }
+    static boolean any(Context c) { for (int k = 0; k < KINDS.length; k++) if (ids(c, k).length > 0) return true; return false; }
     static void refresh(Context c) { for (int k = 0; k < KINDS.length; k++) draw(c, AppWidgetManager.getInstance(c), ids(c, k), k); }
 
     private static void draw(Context c, AppWidgetManager m, int[] ids, int kind) {
@@ -86,13 +87,13 @@ public class DragonWidget extends AppWidgetProvider {
         DisplayMetrics d = c.getResources().getDisplayMetrics();
         long now = System.currentTimeMillis();
         int level = Math.max(0, Store.level(c)), part = partOfDay();
-        boolean cave = art.cave != null, narrow = w < 90 * d.density, done = Store.done(c);
+        boolean cave = art.cave != null, solo = art.solo, narrow = w < 90 * d.density, done = Store.done(c);
         boolean poked = now < Store.of(c).getLong("pokeUntil", 0);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
 
         // 화면 자리: 게임기가 들어갈 만한 칸이면 게임기 안쪽, 아니면 위젯 전체
         double p = Math.min(w / (double) art.back.getWidth(), h / (double) art.back.getHeight());
-        boolean device = !cave && !narrow && h >= w * 1.05;
+        boolean device = !cave && !solo && !narrow && h >= w * 1.05;
         int sx = 0, sy = 0, sw = w, sh = h, edge = Math.round((narrow ? 9 : 13) * d.density);
         if (device) {
             if (most < 5) p = Math.min(p, 1);
@@ -103,15 +104,18 @@ public class DragonWidget extends AppWidgetProvider {
             sw = (int) Math.round(art.screen[2] * p); sh = (int) Math.round(art.screen[3] * p); edge = Math.round(sw * .06f);
             v.setViewPadding(R.id.keys, sx, oy + (int) (art.keys[0] * p), w - sx - sw, h - oy - (int) (art.keys[1] * p));
         } else v.setImageViewBitmap(R.id.back, null);
-        v.setInt(android.R.id.background, "setBackgroundResource", device ? 0 : cave ? R.drawable.cave : R.drawable.lcd);
+        v.setInt(android.R.id.background, "setBackgroundResource", device || solo ? 0 : cave ? R.drawable.cave : R.drawable.lcd);
         v.setViewVisibility(R.id.keys, device ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.open, device ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.open, device || solo ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.name, solo ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.top, solo ? View.GONE : View.VISIBLE);
 
         // 윗줄: 레벨, 오늘 했으면 체크, 자는 중이면 z
         float text = Math.max(8 * d.density, Math.min(11.5f * d.density, Math.min(sh * .15f, sw * .15f)));
         int head = edge / 2 + Math.round(text * 1.25f), ink = cave ? 0xFFFFF3DC : 0xFF262E28;
         v.setViewPadding(R.id.top, sx + edge, sy + (device ? edge / 2 : edge * 3 / 4), w - sx - sw + edge, 0);
-        v.setTextViewText(R.id.level, Store.level(c) < 0 ? "앱 열기" : "Lv." + level);
+        String label = Store.level(c) < 0 ? "앱 열기" : "Lv." + level;
+        v.setTextViewText(R.id.level, label);
         v.setTextViewText(R.id.mark, done ? "✓" : "z z");
         v.setTextColor(R.id.level, ink);
         v.setTextColor(R.id.mark, cave && done ? 0xFFFFCB3D : ink);
@@ -146,6 +150,12 @@ public class DragonWidget extends AppWidgetProvider {
             }
             middle = slack + ((nest ? home : (from + to) / 2) - cam) * u;
             walk = nest ? 0 : (to - from) / 2 * u;
+        } else if (solo) {
+            text = 11 * d.density;
+            ground = Math.round(text * 1.25f + 5 * d.density);   // 이름표 자리
+            u = Math.max(1, Math.min(most, Math.min((int) (w * .96 / size[0]), (h - ground) / (size[1] + 2))));
+            middle = w / 2;
+            walk = Math.max(0, (w - size[0] * u) / 2 - Math.round(2 * d.density));
         } else {
             // 도트 하나를 화면 점 몇 개로 그릴지는 정수로만. 걸어 다닐 자리가 남게 화면 폭의 2/3까지만
             ground = Math.max(edge / 2, 2);
@@ -169,19 +179,26 @@ public class DragonWidget extends AppWidgetProvider {
             int fromLeft = s.flip ? art.cw - r.right : r.left;
             int x = middle + walk * s.x / 100 + (fromLeft - art.cw / 2 + s.dx) * u;
             int y = sy + sh - ground - (art.ch - r.top + s.up + up) * u;
-            RemoteViews f = new RemoteViews(c.getPackageName(), R.layout.frame);
+            RemoteViews f = new RemoteViews(c.getPackageName(), solo ? R.layout.frame_solo : R.layout.frame);
+            if (solo) {   // 이름표는 용의 가운데 밑을 따라다님
+                int off = 2 * (walk * s.x / 100);
+                f.setTextViewText(R.id.n, label);
+                f.setTextViewTextSize(R.id.n, TypedValue.COMPLEX_UNIT_PX, text);
+                f.setViewPadding(R.id.n, Math.max(0, off), 0, Math.max(0, -off), Math.round(2 * d.density));
+            }
             put(f, R.id.f, one, x, y, d);
             v.addView(R.id.pet, f);
         }
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         PendingIntent app = PendingIntent.getActivity(c, 2, new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags);
-        PendingIntent poke = tap(c, cave ? CaveWidget.class : DragonWidget.class, 1, POKE, flags);
+        PendingIntent poke = tap(c, solo ? SoloWidget.class : cave ? CaveWidget.class : DragonWidget.class, 1, POKE, flags);
         v.setOnClickPendingIntent(R.id.poke, Store.level(c) < 0 ? app : poke);
         v.setOnClickPendingIntent(R.id.key1, poke);
         v.setOnClickPendingIntent(R.id.key2, poke);
         v.setOnClickPendingIntent(R.id.key3, app);
         v.setOnClickPendingIntent(R.id.open, app);
+        v.setOnClickPendingIntent(R.id.name, app);
         return v;
     }
 
