@@ -46,8 +46,8 @@ sh('input tap 415 405'); time.sleep(.5); many('home-2-poke', 6); time.sleep(5); 
 sh(f'am start -n {PKG}/.MainActivity'); time.sleep(2)
 js("WorkoutApp.dragon(5,true,new Date().toLocaleDateString('sv'))"); home(); time.sleep(2); many('home-4-awake', 8)
 sh('input keyevent SLEEP'); time.sleep(1); sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); time.sleep(2); many('home-5-afterlock', 3)
-sh('input tap 415 405'); time.sleep(.5); many('key-1-play', 5); time.sleep(6)   # 용이 계속 움직여 화면 읽기(uiautomator)가 안 되므로 자리로 누름
-sh('input tap 415 474'); time.sleep(4); shot('app-2')
+sh('input tap 415 405'); time.sleep(.5); many('key-1-play', 5); time.sleep(7); shot('key-2-back'); sh('input tap 415 405'); time.sleep(1.5); shot('key-3-play')   # 용이 계속 움직여 화면 읽기(uiautomator)가 안 되므로 자리로 누름
+sh('input tap 415 405'); time.sleep(4); shot('app-2')   # 노는 중에 한 번 더: 앱 열기
 DATA = '{"url":"https://script.google.com/macros/s/AAA/exec","key":"abc","keep":{}}'
 print(sh("am start -a android.intent.action.VIEW -d workoutapp://setup -p " + PKG + " --es data '" + DATA + "'")); time.sleep(4); shot('setup')
 js("WorkoutApp.dragon(6,true,new Date().toLocaleDateString('sv'));WorkoutApp.remind(true)"); home(); adb('root'); time.sleep(4); adb('wait-for-device')

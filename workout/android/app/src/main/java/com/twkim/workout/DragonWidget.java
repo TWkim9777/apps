@@ -24,7 +24,7 @@ import java.util.Map;
 
 /**
  * 홈 화면의 용. 세 가지가 있다. 흑백: 세로로 길고 넓은 칸이면 게임기 안에, 아니면 액정 화면만. 동굴(CaveWidget): 앱과 같은 그림을 작게.
- * 용만(SoloWidget): 상자 없이 바탕화면 위를 걸어 다니고, 레벨은 아이콘 이름처럼 가운데 밑에 고정.
+ * 용만(SoloWidget): 상자 없이 바탕화면 위를 걸어 다닌다. 글자는 없다. 누르면 놀고, 노는 중에 한 번 더 누르면 앱이 열린다.
  * 그림 여러 장을 ViewFlipper에 넣어 두면 홈 화면이 스스로 넘긴다. 그래서 앱이 꺼져 있어도 움직이고, 홈 화면이 안 보이면 멈춘다.
  */
 public class DragonWidget extends AppWidgetProvider {
@@ -40,6 +40,7 @@ public class DragonWidget extends AppWidgetProvider {
         if (!POKE.equals(i.getAction())) { super.onReceive(c, i); return; }
         long now = System.currentTimeMillis(), until = Store.of(c).getLong("pokeUntil", 0), ms = 6000;
         boolean start = now >= until || until > now + 20_000;   // 반응 중에 또 누르면 바로 돌아옴
+        if (!start && kind() == SOLO) return;   // 용만: 반응 중에는 앱 열기로 바뀌어 있음. 그 전에 빠르게 두 번 누른 것은 넘김
         try {   // 움직임이 중간에 끊기지 않게 한 바퀴가 끝나는 때에 맞춘다
             Art.Clip k = Art.load(c, kind()).clip(Math.max(0, Store.level(c)), Store.done(c) ? "play" : "poke", Store.of(c).getInt("pokes", 0) + 1);
             long one = (long) k.ms * k.steps.size();
@@ -107,7 +108,7 @@ public class DragonWidget extends AppWidgetProvider {
         v.setInt(android.R.id.background, "setBackgroundResource", device || solo ? 0 : cave ? R.drawable.cave : R.drawable.lcd);
         v.setViewVisibility(R.id.keys, device ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.open, device || solo ? View.GONE : View.VISIBLE);
-        v.setViewVisibility(R.id.name, solo ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.name, solo && Store.level(c) < 0 ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.top, solo ? View.GONE : View.VISIBLE);
 
         // 윗줄: 레벨, 오늘 했으면 체크, 자는 중이면 z
@@ -121,7 +122,7 @@ public class DragonWidget extends AppWidgetProvider {
         v.setTextColor(R.id.mark, cave && done ? 0xFFFFCB3D : ink);
         v.setTextViewTextSize(R.id.level, TypedValue.COMPLEX_UNIT_PX, text);
         v.setTextViewTextSize(R.id.mark, TypedValue.COMPLEX_UNIT_PX, text * .9f);
-        v.setContentDescription(R.id.poke, done ? "용, 깨어 있음" : "용, 자는 중");
+        v.setContentDescription(R.id.poke, solo && poked ? "운동 앱 열기" : done ? "용, 깨어 있음" : "용, 자는 중");
 
         String mood = poked ? (done ? "play" : "poke") : (done ? "awake" : "sleep");
         int turn = poked ? Store.of(c).getInt("pokes", 0) : part, u, middle, walk, ground = 0;
@@ -152,7 +153,7 @@ public class DragonWidget extends AppWidgetProvider {
             walk = nest ? 0 : (to - from) / 2 * u;
         } else if (solo) {
             text = 11 * d.density;
-            ground = Math.round(text * 1.25f + 5 * d.density);   // 이름표 자리. 이름표는 안 움직이고 용만 걷는다
+            ground = Math.round(text * 1.25f + 5 * d.density);   // 옆 아이콘의 그림과 발 높이를 맞춤. 글자는 기록이 아직 없을 때의 '앱 열기'뿐
             v.setTextViewText(R.id.name, label);
             v.setTextViewTextSize(R.id.name, TypedValue.COMPLEX_UNIT_PX, text);
             u = Math.max(1, Math.min(most, Math.min((int) (w * .96 / size[0]), (h - ground) / (size[1] + 2))));
@@ -189,7 +190,7 @@ public class DragonWidget extends AppWidgetProvider {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         PendingIntent app = PendingIntent.getActivity(c, 2, new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags);
         PendingIntent poke = tap(c, solo ? SoloWidget.class : cave ? CaveWidget.class : DragonWidget.class, 1, POKE, flags);
-        v.setOnClickPendingIntent(R.id.poke, Store.level(c) < 0 ? app : poke);
+        v.setOnClickPendingIntent(R.id.poke, Store.level(c) < 0 || solo && poked ? app : poke);
         v.setOnClickPendingIntent(R.id.key1, poke);
         v.setOnClickPendingIntent(R.id.key2, poke);
         v.setOnClickPendingIntent(R.id.key3, app);
